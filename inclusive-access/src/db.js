@@ -50,6 +50,11 @@ CREATE TABLE IF NOT EXISTS saved_resources (
   saved_at    TIMESTAMP NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, resource_id)
 );
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
 CREATE TABLE IF NOT EXISTS feedback (
   id         SERIAL PRIMARY KEY,
   user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -64,18 +69,29 @@ async function init() {
   // Older databases may not have the state column yet
   await pool.query("ALTER TABLE resources ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT 'All India'");
 
-  const { n } = await one('SELECT COUNT(*)::int AS n FROM resources');
-  if (n === 0) {
-    const seed = require('./seedData');
-    for (const r of seed) {
+  // Sessions issued before a password change stop working (see middleware/auth.js)
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ');
+
+  // Keep the directory in step with seedData.js: add new entries, refresh the text and link of existing ones.
+  // Matching is by title, so entries added later by hand with other titles are left alone.
+  const seed = require('./seedData');
+  let added = 0;
+  for (const r of seed) {
+    const vals = [r.category, r.title, r.description, r.provider, r.url, r.tags, r.location || 'India', r.state || 'All India', r.cost || 'Free'];
+    const found = await one('SELECT id FROM resources WHERE title = $1', [r.title]);
+    if (found) {
+      await pool.query(
+        'UPDATE resources SET category=$1, description=$2, provider=$3, url=$4, tags=$5, location=$6, state=$7, cost=$8 WHERE id=$9',
+        [vals[0], ...vals.slice(2), found.id]
+      );
+    } else {
       await pool.query(
         `INSERT INTO resources (category,title,description,provider,url,tags,location,state,cost)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-        [r.category, r.title, r.description, r.provider, r.url, r.tags, r.location || 'India', r.state || 'All India', r.cost || 'Free']
-      );
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, vals);
+      added++;
     }
-    console.log(`Seeded ${seed.length} resources.`);
   }
+  if (added) console.log(`Added ${added} directory entries.`);
   console.log(persistent ? 'Connected to Postgres.' : 'Using in-memory database.');
 }
 

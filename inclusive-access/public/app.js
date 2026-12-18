@@ -230,18 +230,29 @@
   /* ---------- auth ---------- */
   let mode = 'login';
   const dlg = $('#authDialog');
+  let resetEnabled = false, resetToken = null;
+  api('/auth/config').then((c) => { resetEnabled = !!c.resetEnabled; if (dlg.open) setMode(mode); }).catch(() => {});
   function setMode(m) {
-    mode = m; const reg = m === 'register';
-    $('#authTitle').textContent = t(reg ? 'auth_create' : 'auth_login');
-    $('#authSubmit').textContent = t(reg ? 'auth_create' : 'auth_login');
-    $('#authSwitch').textContent = t(reg ? 'switch_have' : 'switch_new');
+    mode = m;
+    const reg = m === 'register', forgot = m === 'forgot', reset = m === 'reset', login = m === 'login';
+    $('#authTitle').textContent = t(reg ? 'auth_create' : forgot ? 'forgot_title' : reset ? 'reset_title' : 'auth_login');
+    $('#authSubmit').textContent = t(reg ? 'auth_create' : forgot ? 'send_link' : reset ? 'set_password' : 'auth_login');
+    $('#authSwitch').textContent = t(reg ? 'switch_have' : forgot || reset ? 'back_login' : 'switch_new');
     $('#nameField').hidden = !reg; $('#aName').required = reg;
+    $('#aEmail').closest('.field').hidden = reset; $('#aEmail').required = !reset;
+    $('#aPass').closest('.field').hidden = forgot || reset; $('#aPass').required = reg || login;
+    $('#newPassField').hidden = !reset; $('#aNewPass').required = reset;
     $('#aPass').autocomplete = reg ? 'new-password' : 'current-password';
-    $('#authError').textContent = '';
+    $('#authForgot').hidden = !(login && resetEnabled); $('#authForgot').textContent = t('forgot_link');
+    $('#authError').textContent = ''; $('#authInfo').textContent = '';
   }
   function openAuth() { setMode('login'); dlg.showModal(); $('#aEmail').focus(); }
   $('#authSwitch').onclick = () => setMode(mode === 'login' ? 'register' : 'login');
+  $('#authForgot').onclick = () => { setMode('forgot'); $('#aEmail').focus(); };
   $('#authCancel').onclick = () => dlg.close();
+  // The e-mailed link looks like https://site/#reset=TOKEN
+  const m = location.hash.match(/^#reset=([0-9a-f]{64})$/);
+  if (m) { resetToken = m[1]; window.history.replaceState(null, '', location.pathname); setMode('reset'); dlg.showModal(); $('#aNewPass').focus(); }
   function adoptServerPrefs() {
     if (user && Object.keys(user.preferences).length) {
       prefs = { ...prefs, ...user.preferences };
@@ -251,6 +262,18 @@
   }
   $('#authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (mode === 'forgot' || mode === 'reset') {
+      try {
+        if (mode === 'forgot') {
+          await api('/auth/forgot', { method: 'POST', body: { email: $('#aEmail').value } });
+          $('#authInfo').textContent = t('forgot_sent');
+        } else {
+          await api('/auth/reset', { method: 'POST', body: { token: resetToken, password: $('#aNewPass').value } });
+          resetToken = null; $('#aNewPass').value = ''; setMode('login'); $('#authInfo').textContent = t('reset_done'); $('#aEmail').focus();
+        }
+      } catch (err) { $('#authError').textContent = err.message; }
+      return;
+    }
     try {
       const body = { email: $('#aEmail').value, password: $('#aPass').value };
       if (mode === 'register') body.name = $('#aName').value;
@@ -289,6 +312,38 @@
   const go = (id) => { const el = document.getElementById(id); if (el) { el.scrollIntoView(); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
   const catTab = (c) => { go('hub'); $(`#tabs [data-cat="${c}"]`).click(); };
 
+  // Spoken commands in Hindi and Tamil (same actions as the English list below). Native-speaker review recommended.
+  const LOCAL_RULES = {
+    hi: [
+      [/शिक्षा|पढ़ाई|पढ़ाई|कोर्स/, () => catTab('education')],
+      [/रोज़गार|रोजगार|नौकरी|काम/, () => catTab('employment')],
+      [/सरकारी|योजना|सेवा/, () => catTab('services')],
+      [/जानकारी|अधिकार/, () => catTab('information')],
+      [/सहायक|असिस्टेंट|पूछ/, () => { go('assistant'); $('#chatInput').focus(); }],
+      [/सहेज/, () => go('saved')],
+      [/होम|ऊपर|शुरू/, () => go('top')],
+      [/पेज.*पढ़|पढ़.*पेज|पढ़कर सुनाओ|पढ़ो/, () => $('#readPageBtn').click()],
+      [/रुको|रुकिए|बंद करो|चुप/, stopSpeaking],
+      [/बड़ा|बड़े|बढ़ाओ|ज़ूम इन/, () => setSize(0.1)],
+      [/छोटा|छोटे|घटाओ|ज़ूम आउट/, () => setSize(-0.1)],
+      [/कॉन्ट्रास्ट|कंट्रास्ट|विरोधाभास/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }]
+    ],
+    ta: [
+      [/கல்வி|படிப்பு|பாடம்/, () => catTab('education')],
+      [/வேலை|வேலைவாய்ப்பு/, () => catTab('employment')],
+      [/அரசு|திட்டம்|சேவை/, () => catTab('services')],
+      [/தகவல்|உரிமை/, () => catTab('information')],
+      [/உதவியாளர்|கேள்/, () => { go('assistant'); $('#chatInput').focus(); }],
+      [/சேமித்த|சேமி/, () => go('saved')],
+      [/முகப்பு|மேலே/, () => go('top')],
+      [/பக்கத்தைப் படி|பக்கத்தை படி|படித்துக் காட்டு|படி/, () => $('#readPageBtn').click()],
+      [/நிறுத்து|அமைதி/, stopSpeaking],
+      [/பெரிய|பெரிதாக்கு|அதிகரி/, () => setSize(0.1)],
+      [/சிறிய|சிறிதாக்கு|குறை/, () => setSize(-0.1)],
+      [/கான்ட்ராஸ்ட்|மாறுபாடு|வேறுபாடு/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }]
+    ]
+  };
+
   function handleVoice(text) {
     text = text.toLowerCase().trim();
     const rules = [
@@ -308,8 +363,13 @@
       [/^ask (.+)/, (m) => { go('assistant'); ask(m[1]); }]
     ];
     for (const [re, fn] of rules) { const m = text.match(re); if (m) { fn(m); toast(t('heard', { t: text })); return; } }
-    // Hindi / Tamil: the English command list will not match, so treat speech as a question for the assistant
-    if (prefs.lang !== 'en') { go('assistant'); ask(text); return; }
+    // Hindi / Tamil: short phrases are commands; anything longer is a question for the assistant
+    if (prefs.lang !== 'en') {
+      if (text.split(/\s+/).length <= 5) {
+        for (const [re, fn] of (LOCAL_RULES[prefs.lang] || [])) { const m = text.match(re); if (m) { fn(m); toast(t('heard', { t: text })); return; } }
+      }
+      go('assistant'); ask(text); return;
+    }
     toast(t('not_understood', { t: text }));
   }
   function voiceLabel() { voiceBtn.textContent = t(listening ? 'voice_on' : 'voice'); }

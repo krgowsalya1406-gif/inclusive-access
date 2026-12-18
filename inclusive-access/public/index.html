@@ -156,11 +156,14 @@
       <div class="field" id="nameField" hidden><label for="aName" data-i18n="full_name">Full name</label><input id="aName" autocomplete="name" /></div>
       <div class="field"><label for="aEmail" data-i18n="email">Email</label><input id="aEmail" type="email" autocomplete="email" required /></div>
       <div class="field"><label for="aPass" data-i18n="password">Password (8+ characters)</label><input id="aPass" type="password" autocomplete="current-password" required minlength="8" /></div>
+      <div class="field" id="newPassField" hidden><label for="aNewPass" data-i18n="new_password">New password (8+ characters)</label><input id="aNewPass" type="password" autocomplete="new-password" minlength="8" /></div>
       <p id="authError" class="error" role="alert"></p>
+      <p id="authInfo" class="muted" role="status"></p>
       <div class="row">
         <button class="btn solid" type="submit" id="authSubmit">Log in</button>
         <button class="btn ghost" type="button" id="authCancel" data-i18n="cancel">Cancel</button>
       </div>
+      <button class="link" type="button" id="authForgot" data-i18n="forgot_link" hidden>Forgot your password?</button>
       <button class="link" type="button" id="authSwitch">New here? Create an account</button>
     </form>
   </dialog>

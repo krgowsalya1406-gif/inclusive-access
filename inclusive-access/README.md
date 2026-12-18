@@ -54,3 +54,9 @@ public/                   index.html, styles.css, app.js
 - Verify every directory link and eligibility note in `src/seedData.js`
 - Set a strong `JWT_SECRET`; serve over HTTPS
 - Test with a keyboard only, a screen reader (NVDA), and 200% zoom
+
+## Password reset by e-mail
+Set `SMTP_HOST` (plus `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `APP_URL`) and a "Forgot your password?" link appears on the log-in form. The link in the e-mail works once and expires after 1 hour; using it also signs out every existing session. Without `SMTP_HOST` the feature is switched off and the site says so honestly. The reset link is never returned by the API.
+
+## Local directory entries
+Entries in `src/seedData.js` are synced to the database at every start (matched by title): new ones are added and existing ones refreshed. The Tamil Nadu and Kanyakumari entries were checked against official sites on 18 Dec 2026. Phone numbers and scheme amounts change, so re-check them at least once a year.

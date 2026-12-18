@@ -54,6 +54,33 @@ const EMAIL = 't' + Date.now() + '@x.com';
   r = await call('/api/ai/chat', { method: 'POST', body: { message: 'scholarship for students', lang: 'ta' } });
   assert.strictEqual(r.status, 200); assert.ok(r.data.reply);
 
+  // ---- local Tamil Nadu / Kanyakumari entries
+  r = await call('/api/resources?state=Tamil%20Nadu&q=Kanyakumari');
+  assert.ok(r.data.resources.some((x) => /District Differently Abled Welfare Office/.test(x.title) && x.url.startsWith('https://kanniyakumari.nic.in')), 'Kanyakumari office listed');
+  r = await call('/api/resources?q=1800');
+  assert.ok(r.data.resources.some((x) => x.description.includes('1800 425 0111')), 'state helpline listed');
+  r = await call('/api/resources'); const titles = r.data.resources.map((x) => x.title);
+  assert.strictEqual(new Set(titles).size, titles.length, 'no duplicate titles after seed sync');
+
+  // ---- password reset
+  r = await call('/api/auth/config'); assert.strictEqual(r.data.resetEnabled, false, 'reset is off without SMTP');
+  r = await call('/api/auth/forgot', { method: 'POST', body: { email: EMAIL } }); assert.strictEqual(r.status, 503, 'honest message when e-mail is not set up');
+  r = await call('/api/auth/reset', { method: 'POST', body: { token: 'nope', password: 'newpassword1' } }); assert.strictEqual(r.status, 400, 'bad token');
+  const crypto = require('crypto'); const db = require('../src/db');
+  const raw = crypto.randomBytes(32).toString('hex');
+  const u = await db.one('SELECT id FROM users WHERE email = $1', [EMAIL]);
+  await db.query("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES ($1,$2, now() + interval '1 hour')", [crypto.createHash('sha256').update(raw).digest('hex'), u.id]);
+  r = await call('/api/auth/reset', { method: 'POST', body: { token: raw, password: 'short' } }); assert.strictEqual(r.status, 400, 'weak password rejected');
+  await new Promise((res) => setTimeout(res, 1100)); // tokens carry whole seconds
+  r = await call('/api/auth/reset', { method: 'POST', body: { token: raw, password: 'newpassword1' } }); assert.strictEqual(r.status, 200, 'reset works');
+  r = await call('/api/auth/reset', { method: 'POST', body: { token: raw, password: 'another-pass1' } }); assert.strictEqual(r.status, 400, 'link works only once');
+  r = await call('/api/auth/me', {}, token); assert.strictEqual(r.status, 401, 'old session ends after a reset');
+  r = await call('/api/auth/login', { method: 'POST', body: { email: EMAIL, password: 'password1' } }); assert.strictEqual(r.status, 401, 'old password no longer works');
+  r = await call('/api/auth/login', { method: 'POST', body: { email: EMAIL, password: 'newpassword1' } }); assert.strictEqual(r.status, 200, 'new password works');
+  const expired = crypto.randomBytes(32).toString('hex');
+  await db.query("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES ($1,$2, now() - interval '1 minute')", [crypto.createHash('sha256').update(expired).digest('hex'), u.id]);
+  r = await call('/api/auth/reset', { method: 'POST', body: { token: expired, password: 'newpassword2' } }); assert.strictEqual(r.status, 400, 'expired link');
+
   const html = await (await fetch(base + '/')).text(); assert.ok(html.includes('<html'));
   console.log('All smoke tests passed.');
   process.exit(0);

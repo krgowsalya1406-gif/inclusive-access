@@ -112,3 +112,19 @@ window.I18N = {
     err_generic: 'கோரிக்கை தோல்வியடைந்தது. மீண்டும் முயலுங்கள்.'
   }
 };
+
+Object.assign(I18N.en, {
+  new_password: 'New password (8+ characters)', forgot_link: 'Forgot your password?', forgot_title: 'Reset your password', send_link: 'Email me a reset link',
+  back_login: 'Back to log in', forgot_sent: 'If that email has an account, a reset link is on its way. It works for 1 hour. Check your spam folder too.',
+  reset_title: 'Choose a new password', set_password: 'Save new password', reset_done: 'Your password was changed. Please log in.'
+});
+Object.assign(I18N.hi, {
+  new_password: 'नया पासवर्ड (कम से कम 8 अक्षर)', forgot_link: 'पासवर्ड भूल गए?', forgot_title: 'पासवर्ड रीसेट करें', send_link: 'मुझे रीसेट लिंक ईमेल करें',
+  back_login: 'लॉग इन पर वापस जाएँ', forgot_sent: 'अगर इस ईमेल पर खाता है, तो रीसेट लिंक भेजा जा रहा है। यह 1 घंटे तक चलेगा। स्पैम फ़ोल्डर भी देखें।',
+  reset_title: 'नया पासवर्ड चुनें', set_password: 'नया पासवर्ड सहेजें', reset_done: 'आपका पासवर्ड बदल गया है। कृपया लॉग इन करें।'
+});
+Object.assign(I18N.ta, {
+  new_password: 'புதிய கடவுச்சொல் (8+ எழுத்துகள்)', forgot_link: 'கடவுச்சொல்லை மறந்துவிட்டீர்களா?', forgot_title: 'கடவுச்சொல்லை மீட்டமை', send_link: 'மீட்டமைப்பு இணைப்பை மின்னஞ்சலில் அனுப்பு',
+  back_login: 'உள்நுழைவுக்குத் திரும்பு', forgot_sent: 'இந்த மின்னஞ்சலுக்குக் கணக்கு இருந்தால், மீட்டமைப்பு இணைப்பு அனுப்பப்படும். அது 1 மணி நேரம் செல்லும். ஸ்பேம் கோப்புறையையும் பாருங்கள்.',
+  reset_title: 'புதிய கடவுச்சொல்லைத் தேர்வு செய்யுங்கள்', set_password: 'புதிய கடவுச்சொல்லைச் சேமி', reset_done: 'உங்கள் கடவுச்சொல் மாற்றப்பட்டது. உள்நுழையுங்கள்.'
+});

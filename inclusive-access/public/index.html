@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-contrast="normal" data-dyslexia="off" data-spacing="normal" data-motion="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inclusive Access - Breaking Barriers, Creating Equal Opportunities</title>
+  <meta name="description" content="A free directory of education, jobs, government services and essential information for differently abled people and underserved communities, with built-in accessibility tools." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Inclusive Access home">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="7.5" r="2.2" fill="currentColor"/><path d="M7 11.5h14M14 11.5v5.5m0 0-4 5m4-5 4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Inclusive Access</span>
+    </a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#hub">Find help</a></li>
+        <li><a href="#assistant">Ask the assistant</a></li>
+        <li><a href="#saved">Saved</a></li>
+        <li><a href="#feedback">Feedback</a></li>
+      </ul>
+    </nav>
+    <div class="header-actions">
+      <button type="button" id="voiceBtn" class="btn ghost" aria-pressed="false">Voice commands</button>
+      <button type="button" id="authBtn" class="btn solid">Log in</button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" id="top" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <h1 id="heroTitle">Breaking barriers, creating equal opportunities.</h1>
+        <p class="lead">One place to find courses, jobs, government schemes and the information you need, in a website that adapts to you.</p>
+        <div class="hero-cta">
+          <a class="btn solid large" href="#hub">Find education, jobs and services</a>
+          <button type="button" class="btn ghost large" id="readPageBtn">Read this page aloud</button>
+        </div>
+      </div>
+
+      <aside class="a11y-panel" aria-labelledby="a11yTitle">
+        <h2 id="a11yTitle">Make this site work for you</h2>
+        <p class="hint">Changes apply instantly and are remembered on this device.</p>
+        <div class="row">
+          <span id="lblSize">Text size</span>
+          <div role="group" aria-labelledby="lblSize" class="seg">
+            <button type="button" id="sizeDown" aria-label="Decrease text size">A-</button>
+            <output id="sizeOut" aria-live="polite">100%</output>
+            <button type="button" id="sizeUp" aria-label="Increase text size">A+</button>
+          </div>
+        </div>
+        <label class="switch"><input type="checkbox" id="optContrast" /><span>High contrast</span></label>
+        <label class="switch"><input type="checkbox" id="optDyslexia" /><span>Easy-read font</span></label>
+        <label class="switch"><input type="checkbox" id="optSpacing" /><span>Wider line spacing</span></label>
+        <label class="switch"><input type="checkbox" id="optMotion" /><span>Reduce motion</span></label>
+        <div class="row">
+          <button type="button" class="btn ghost" id="readSelBtn">Read selected text</button>
+          <button type="button" class="btn ghost" id="stopBtn">Stop reading</button>
+        </div>
+        <button type="button" class="link" id="resetA11y">Reset all</button>
+      </aside>
+    </section>
+
+    <section class="section" id="hub" aria-labelledby="hubTitle">
+      <h2 id="hubTitle">Find help</h2>
+      <p class="lead small">Search the directory or choose a topic. Every entry links to the official source.</p>
+
+      <form id="searchForm" class="filters" role="search" aria-label="Search the directory">
+        <div class="field grow">
+          <label for="q">What are you looking for?</label>
+          <input id="q" type="search" placeholder="For example: scholarship, UDID, screen reader" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="tag">Support needs</label>
+          <select id="tag">
+            <option value="">Any</option>
+            <option value="visual">Vision</option>
+            <option value="hearing">Hearing</option>
+            <option value="mobility">Mobility</option>
+            <option value="cognitive">Learning and thinking</option>
+            <option value="speech">Speech</option>
+          </select>
+        </div>
+        <button class="btn solid" type="submit">Search</button>
+      </form>
+
+      <div class="tabs" id="tabs" role="group" aria-label="Topic">
+        <button type="button" data-cat="" aria-pressed="true">All</button>
+        <button type="button" data-cat="education" aria-pressed="false">Education</button>
+        <button type="button" data-cat="employment" aria-pressed="false">Employment</button>
+        <button type="button" data-cat="services" aria-pressed="false">Government services</button>
+        <button type="button" data-cat="information" aria-pressed="false">Essential information</button>
+      </div>
+
+      <p id="resultCount" class="count" role="status" aria-live="polite"></p>
+      <ul id="results" class="results"></ul>
+    </section>
+
+    <section class="section tinted" id="assistant" aria-labelledby="aiTitle">
+      <h2 id="aiTitle">Ask the assistant</h2>
+      <p class="lead small">Ask in plain words, for example: "How do I get a disability certificate?" Answers use our directory. Always confirm details with the official office.</p>
+      <div class="chat">
+        <div id="chatLog" class="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <form id="chatForm" class="chat-form">
+          <label for="chatInput" class="sr">Your question</label>
+          <input id="chatInput" type="text" maxlength="1000" placeholder="Type or use voice commands, then press Send" autocomplete="off" />
+          <button class="btn solid" type="submit">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="section" id="saved" aria-labelledby="savedTitle">
+      <h2 id="savedTitle">Your saved resources</h2>
+      <p id="savedMsg" class="lead small">Log in to save resources and keep your accessibility settings on every device.</p>
+      <ul id="savedList" class="results"></ul>
+    </section>
+
+    <section class="section tinted" id="feedback" aria-labelledby="fbTitle">
+      <h2 id="fbTitle">Tell us what is missing</h2>
+      <p class="lead small">Know a service we should list, or found something hard to use? Let us know.</p>
+      <form id="fbForm" class="stack">
+        <div class="field"><label for="fbMsg">Your message</label><textarea id="fbMsg" rows="4" required></textarea></div>
+        <div class="field"><label for="fbContact">Email or phone (optional)</label><input id="fbContact" type="text" /></div>
+        <button class="btn solid" type="submit">Send feedback</button>
+        <p id="fbStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Inclusive Access - built for Reduced Inequalities. Information is a guide only; confirm eligibility with the official provider.</p>
+    <p>Voice commands (Chrome, Edge): say "go to assistant", "read page", "bigger text", "high contrast" or "stop".</p>
+  </footer>
+
+  <dialog id="authDialog" aria-labelledby="authTitle">
+    <form id="authForm" class="stack" method="dialog">
+      <h2 id="authTitle">Log in</h2>
+      <div class="field" id="nameField" hidden><label for="aName">Full name</label><input id="aName" autocomplete="name" /></div>
+      <div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required /></div>
+      <div class="field"><label for="aPass">Password (8+ characters)</label><input id="aPass" type="password" autocomplete="current-password" required minlength="8" /></div>
+      <p id="authError" class="error" role="alert"></p>
+      <div class="row">
+        <button class="btn solid" type="submit" id="authSubmit">Log in</button>
+        <button class="btn ghost" type="button" id="authCancel">Cancel</button>
+      </div>
+      <button class="link" type="button" id="authSwitch">New here? Create an account</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -71,7 +71,7 @@
     const dark = resolvedTheme() === 'dark';
     $('#themeBtn use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
     $('#themeBtn').setAttribute('aria-label', t(dark ? 'theme_to_light' : 'theme_to_dark'));
-    const meta = $('meta[name=theme-color]'); if (meta) meta.content = dark ? '#0d151b' : '#0b4f6c';
+    const meta = $('meta[name=theme-color]'); if (meta) meta.content = dark ? '#120e24' : '#5b3fd1';
     document.dispatchEvent(new CustomEvent('ia:prefs'));
   }
   mqDark.addEventListener('change', () => { if (prefs.theme === 'system') applyPrefs(); });

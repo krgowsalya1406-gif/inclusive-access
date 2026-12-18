@@ -4,7 +4,7 @@ const express = require('express');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
-require('./src/db'); // initialises schema + seed data
+const db = require('./src/db'); // schema + seed data
 
 const app = express();
 app.set('trust proxy', 1); // behind Render's proxy: use the real client IP for rate limiting
@@ -33,4 +33,6 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Inclusive Access running at http://localhost:${PORT}`));
+db.ready
+  .then(() => app.listen(PORT, () => console.log(`Inclusive Access running on port ${PORT}`)))
+  .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

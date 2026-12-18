@@ -3,6 +3,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = document.documentElement;
+  const I18N = window.I18N;
 
   /* ---------- helpers ---------- */
   const store = {
@@ -19,6 +20,20 @@
   let user = null;
   const savedIds = new Set();
 
+  /* ---------- language ---------- */
+  const detectLang = () => {
+    const l = (navigator.language || 'en').slice(0, 2).toLowerCase();
+    return I18N[l] && l !== 'langs' && l !== 'speech' ? l : 'en';
+  };
+  const defaults = { fontScale: 1, contrast: false, dyslexia: false, spacing: false, reduceMotion: false };
+  let prefs = { ...defaults, lang: detectLang(), state: '', ...store.get('ia_prefs', {}) };
+  if (!I18N.langs[prefs.lang]) prefs.lang = 'en';
+
+  const t = (key, vars = {}) => {
+    const s = (I18N[prefs.lang] && I18N[prefs.lang][key]) ?? I18N.en[key] ?? key;
+    return s.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : ''));
+  };
+
   async function api(path, opts = {}) {
     const res = await fetch('/api' + path, {
       ...opts,
@@ -26,14 +41,12 @@
       body: opts.body ? JSON.stringify(opts.body) : undefined
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Request failed. Please try again.');
+    if (!res.ok) throw new Error(data.error || t('err_generic'));
+    if (res.headers.get('X-Offline-Fallback') === '1') data.offlineFallback = true;
     return data;
   }
 
   /* ---------- accessibility settings ---------- */
-  const defaults = { fontScale: 1, contrast: false, dyslexia: false, spacing: false, reduceMotion: false };
-  let prefs = { ...defaults, ...store.get('ia_prefs', {}) };
-
   function applyPrefs() {
     root.style.setProperty('--fs', prefs.fontScale);
     root.dataset.contrast = prefs.contrast ? 'high' : 'normal';
@@ -56,63 +69,87 @@
   $('#sizeDown').onclick = () => setSize(-0.1);
   [['#optContrast', 'contrast'], ['#optDyslexia', 'dyslexia'], ['#optSpacing', 'spacing'], ['#optMotion', 'reduceMotion']]
     .forEach(([sel, key]) => $(sel).addEventListener('change', (e) => { prefs[key] = e.target.checked; savePrefs(); }));
-  $('#resetA11y').onclick = () => { prefs = { ...defaults }; savePrefs(); toast('Settings reset'); };
+  $('#resetA11y').onclick = () => { prefs = { ...defaults, lang: prefs.lang, state: prefs.state }; savePrefs(); toast(t('reset_done')); };
   if (window.matchMedia('(prefers-contrast: more)').matches && !store.get('ia_prefs', null)) prefs.contrast = true;
   applyPrefs();
 
-  /* ---------- text to speech ---------- */
+  /* ---------- text to speech (in the chosen language) ---------- */
   const synth = window.speechSynthesis;
+  const speechLang = () => I18N.speech[prefs.lang] || 'en-IN';
   function speak(text) {
-    if (!synth) return toast('Reading aloud is not supported in this browser.');
+    if (!synth) return toast(t('toast_no_tts'));
     synth.cancel();
     const chunks = text.replace(/\s+/g, ' ').match(/.{1,220}(\s|$)/g) || [];
-    chunks.forEach((c) => { const u = new SpeechSynthesisUtterance(c.trim()); u.lang = 'en-IN'; synth.speak(u); });
+    chunks.forEach((c) => { const u = new SpeechSynthesisUtterance(c.trim()); u.lang = speechLang(); synth.speak(u); });
   }
   const stopSpeaking = () => synth && synth.cancel();
   $('#readPageBtn').onclick = () => speak($('#main').innerText);
   $('#readSelBtn').onclick = () => {
     const sel = String(window.getSelection()).trim();
-    sel ? speak(sel) : toast('Select some text first, then press this button.');
+    sel ? speak(sel) : toast(t('toast_select'));
   };
   $('#stopBtn').onclick = stopSpeaking;
 
   /* ---------- directory ---------- */
   const state = { cat: '' };
-  const LABEL = { education: 'Education', employment: 'Employment', services: 'Government service', information: 'Information' };
-  const TAGNAME = { visual: 'Vision', hearing: 'Hearing', mobility: 'Mobility', cognitive: 'Learning', speech: 'Speech', all: 'Everyone' };
+  let lastResults = [];
+  let savedCache = [];
+  let states = [];
 
   function cardHTML(r) {
     const isSaved = savedIds.has(r.id);
-    const link = r.url && r.url !== '#' ? `<a class="btn solid" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Visit website<span class="sr"> (opens in a new tab)</span></a>` : '';
-    const tags = r.tags.split(',').map((t) => `<span class="badge">${esc(TAGNAME[t] || t)}</span>`).join('');
-    return `<li class="card" data-cat="${esc(r.category)}">
-      <p class="meta">${esc(LABEL[r.category])} &middot; ${esc(r.provider)}</p>
+    const link = r.url && r.url !== '#'
+      ? `<a class="btn solid" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(t('visit'))}<span class="sr"> ${esc(t('new_tab'))}</span></a>` : '';
+    const tags = r.tags.split(',').map((x) => `<span class="badge">${esc(t('t_' + x) === 't_' + x ? x : t('t_' + x))}</span>`).join('');
+    const place = r.state && r.state !== 'All India' ? r.state : r.location;
+    return `<li class="card" data-cat="${esc(r.category)}" data-url="${r.url && r.url !== "#" ? esc(r.url) : ""}">
+      <p class="meta">${esc(t('c_' + r.category))} &middot; ${esc(r.provider)}</p>
       <h3>${esc(r.title)}</h3>
       <p>${esc(r.description)}</p>
-      <div class="badges">${tags}<span class="badge">${esc(r.location)}</span><span class="badge">${esc(r.cost)}</span></div>
-      <div class="actions">${link}
-        <button type="button" class="btn ghost" data-save="${r.id}" aria-pressed="${isSaved}">${isSaved ? 'Saved' : 'Save'}<span class="sr"> ${esc(r.title)}</span></button>
-        <button type="button" class="btn ghost" data-read="${r.id}">Read aloud<span class="sr"> ${esc(r.title)}</span></button>
+      <div class="badges">${tags}<span class="badge">${esc(place)}</span><span class="badge">${esc(r.cost)}</span></div>
+      <div class="actions no-print">${link}
+        <button type="button" class="btn ghost" data-save="${r.id}" aria-pressed="${isSaved}">${esc(isSaved ? t('saved_btn') : t('save'))}<span class="sr"> ${esc(r.title)}</span></button>
+        <button type="button" class="btn ghost" data-read="${r.id}">${esc(t('read_aloud'))}<span class="sr"> ${esc(r.title)}</span></button>
+        <button type="button" class="btn ghost" data-share="${r.id}">${esc(t('share'))}<span class="sr"> ${esc(r.title)}</span></button>
       </div></li>`;
   }
 
-  let lastResults = [];
+  function renderResults() {
+    $('#results').innerHTML = lastResults.map(cardHTML).join('');
+    $('#resultCount').textContent = lastResults.length === 1 ? t('results_one')
+      : lastResults.length ? t('results_n', { n: lastResults.length }) : t('results_none');
+  }
+  function renderSaved() {
+    if (!token) { $('#savedList').innerHTML = ''; $('#savedMsg').textContent = t('saved_login'); return; }
+    $('#savedMsg').textContent = savedCache.length === 1 ? t('saved_one') : savedCache.length ? t('saved_n', { n: savedCache.length }) : t('saved_none');
+    $('#savedList').innerHTML = savedCache.map(cardHTML).join('');
+  }
+
+  // Offline: the service worker returns the full cached list, so apply the same filters here
+  function filterLocally(list) {
+    const q = $('#q').value.trim().toLowerCase(), tag = $('#tag').value, st = $('#stateSel').value;
+    return list.filter((r) =>
+      (!state.cat || r.category === state.cat) &&
+      (!tag || r.tags.split(',').includes(tag) || r.tags.includes('all')) &&
+      (!st || r.state === st || r.state === 'All India') &&
+      (!q || [r.title, r.description, r.provider].some((x) => x.toLowerCase().includes(q))));
+  }
+
   async function loadResources() {
     const p = new URLSearchParams();
     if (state.cat) p.set('category', state.cat);
     if ($('#tag').value) p.set('tag', $('#tag').value);
+    if ($('#stateSel').value) p.set('state', $('#stateSel').value);
     if ($('#q').value.trim()) p.set('q', $('#q').value.trim());
     try {
-      const { resources } = await api('/resources?' + p);
-      lastResults = resources;
-      $('#results').innerHTML = resources.map(cardHTML).join('');
-      $('#resultCount').textContent = resources.length
-        ? `${resources.length} result${resources.length === 1 ? '' : 's'} found.`
-        : 'No results. Try fewer words or choose "All" and "Any".';
+      const data = await api('/resources?' + p);
+      lastResults = data.offlineFallback ? filterLocally(data.resources) : data.resources;
+      renderResults();
     } catch (e) { $('#resultCount').textContent = e.message; }
   }
   $('#searchForm').addEventListener('submit', (e) => { e.preventDefault(); loadResources(); });
   $('#tag').addEventListener('change', loadResources);
+  $('#stateSel').addEventListener('change', () => { prefs.state = $('#stateSel').value; savePrefs(); loadResources(); });
   $('#tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-cat]'); if (!b) return;
     state.cat = b.dataset.cat;
@@ -120,33 +157,53 @@
     loadResources();
   });
 
-  async function toggleSave(id, btn) {
-    if (!token) { toast('Please log in to save resources.'); return openAuth(); }
+  async function loadStates() {
+    try { states = (await api('/resources/states')).states; } catch { /* keep any earlier list */ }
+    const sel = $('#stateSel');
+    sel.innerHTML = `<option value="">${esc(t('state_all'))}</option>` + states.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    sel.value = states.includes(prefs.state) ? prefs.state : '';
+  }
+
+  async function toggleSave(id) {
+    if (!token) { toast(t('toast_login_save')); return openAuth(); }
     const was = savedIds.has(id);
     try {
       await api('/saved/' + id, { method: was ? 'DELETE' : 'POST' });
       was ? savedIds.delete(id) : savedIds.add(id);
-      toast(was ? 'Removed from saved' : 'Saved');
-      loadResources(); loadSaved();
+      toast(was ? t('toast_removed') : t('toast_saved'));
+      renderResults(); loadSaved();
     } catch (e) { toast(e.message); }
   }
-  document.addEventListener('click', (e) => {
-    const s = e.target.closest('[data-save]'); if (s) return toggleSave(+s.dataset.save, s);
-    const r = e.target.closest('[data-read]');
-    if (r) {
-      const item = [...lastResults, ...savedCache].find((x) => x.id === +r.dataset.read);
-      if (item) speak(`${item.title}. Provided by ${item.provider}. ${item.description}`);
-    }
-  });
 
-  let savedCache = [];
+  /* share: native share sheet where available, otherwise WhatsApp */
+  async function shareItem(item) {
+    const url = item.url && item.url !== '#' ? item.url : location.origin;
+    const text = t('share_text', { title: item.title, desc: item.description.slice(0, 160) });
+    if (navigator.share) {
+      try { await navigator.share({ title: item.title, text, url }); } catch { /* cancelled */ }
+      return;
+    }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + url), '_blank', 'noopener');
+  }
+
+  document.addEventListener('click', (e) => {
+    const find = (id) => [...lastResults, ...savedCache].find((x) => x.id === +id);
+    const s = e.target.closest('[data-save]'); if (s) return toggleSave(+s.dataset.save);
+    const r = e.target.closest('[data-read]');
+    if (r) { const i = find(r.dataset.read); if (i) speak(`${i.title}. ${t('provided_by')} ${i.provider}. ${i.description}`); return; }
+    const sh = e.target.closest('[data-share]');
+    if (sh) { const i = find(sh.dataset.share); if (i) shareItem(i); return; }
+    const pr = e.target.closest('[data-printlist]');
+    if (pr) { document.body.dataset.print = pr.dataset.printlist; window.print(); }
+  });
+  window.addEventListener('afterprint', () => { delete document.body.dataset.print; });
+
   async function loadSaved() {
-    if (!token) { $('#savedList').innerHTML = ''; return; }
+    if (!token) { savedCache = []; renderSaved(); return; }
     try {
-      const { resources } = await api('/saved');
-      savedCache = resources; savedIds.clear(); resources.forEach((r) => savedIds.add(r.id));
-      $('#savedMsg').textContent = resources.length ? `You have ${resources.length} saved resource${resources.length === 1 ? '' : 's'}.` : 'Nothing saved yet. Use the Save button on any result.';
-      $('#savedList').innerHTML = resources.map(cardHTML).join('');
+      savedCache = (await api('/saved')).resources;
+      savedIds.clear(); savedCache.forEach((r) => savedIds.add(r.id));
+      renderSaved();
     } catch (e) { $('#savedMsg').textContent = e.message; }
   }
 
@@ -156,12 +213,12 @@
     const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text;
     $('#chatLog').appendChild(d); $('#chatLog').scrollTop = 1e6; return d;
   }
-  addMsg('Hello! I can help you find courses, jobs, government schemes and rights information. What do you need today?', 'bot');
+  const hello = addMsg(t('hello'), 'bot');
   async function ask(text) {
     addMsg(text, 'me'); history.push({ role: 'user', text });
-    const wait = addMsg('Thinking...', 'bot');
+    const wait = addMsg(t('thinking'), 'bot');
     try {
-      const { reply } = await api('/ai/chat', { method: 'POST', body: { message: text, history: history.slice(0, -1) } });
+      const { reply } = await api('/ai/chat', { method: 'POST', body: { message: text, history: history.slice(0, -1), lang: prefs.lang } });
       wait.textContent = reply; history.push({ role: 'model', text: reply });
     } catch (e) { wait.textContent = e.message; }
   }
@@ -175,9 +232,9 @@
   const dlg = $('#authDialog');
   function setMode(m) {
     mode = m; const reg = m === 'register';
-    $('#authTitle').textContent = reg ? 'Create account' : 'Log in';
-    $('#authSubmit').textContent = reg ? 'Create account' : 'Log in';
-    $('#authSwitch').textContent = reg ? 'Already have an account? Log in' : 'New here? Create an account';
+    $('#authTitle').textContent = t(reg ? 'auth_create' : 'auth_login');
+    $('#authSubmit').textContent = t(reg ? 'auth_create' : 'auth_login');
+    $('#authSwitch').textContent = t(reg ? 'switch_have' : 'switch_new');
     $('#nameField').hidden = !reg; $('#aName').required = reg;
     $('#aPass').autocomplete = reg ? 'new-password' : 'current-password';
     $('#authError').textContent = '';
@@ -185,6 +242,13 @@
   function openAuth() { setMode('login'); dlg.showModal(); $('#aEmail').focus(); }
   $('#authSwitch').onclick = () => setMode(mode === 'login' ? 'register' : 'login');
   $('#authCancel').onclick = () => dlg.close();
+  function adoptServerPrefs() {
+    if (user && Object.keys(user.preferences).length) {
+      prefs = { ...prefs, ...user.preferences };
+      if (!I18N.langs[prefs.lang]) prefs.lang = 'en';
+      store.set('ia_prefs', prefs); applyPrefs(); applyLang();
+    }
+  }
   $('#authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
@@ -192,22 +256,20 @@
       if (mode === 'register') body.name = $('#aName').value;
       const data = await api('/auth/' + mode, { method: 'POST', body });
       token = data.token; store.set('ia_token', token); user = data.user;
-      if (Object.keys(user.preferences).length) { prefs = { ...prefs, ...user.preferences }; store.set('ia_prefs', prefs); applyPrefs(); }
-      dlg.close(); renderAuth(); loadSaved(); toast('Welcome, ' + user.name.split(' ')[0]);
+      // a brand-new account takes this device's settings; an existing one brings its own
+      if (mode === 'register') api('/auth/preferences', { method: 'PUT', body: prefs }).catch(() => {}); else adoptServerPrefs();
+      dlg.close(); renderAuth(); loadSaved(); toast(t('toast_welcome', { name: user.name.split(' ')[0] }));
     } catch (err) { $('#authError').textContent = err.message; }
   });
   $('#authBtn').onclick = () => {
     if (!user) return openAuth();
     token = null; user = null; store.set('ia_token', null); savedIds.clear(); savedCache = [];
-    renderAuth(); loadSaved(); loadResources(); toast('You are logged out.');
+    renderAuth(); renderSaved(); loadResources(); toast(t('toast_out'));
   };
-  function renderAuth() {
-    $('#authBtn').textContent = user ? 'Log out' : 'Log in';
-    $('#savedMsg').textContent = user ? '' : 'Log in to save resources and keep your accessibility settings on every device.';
-  }
+  function renderAuth() { $('#authBtn').textContent = t(user ? 'logout' : 'login'); renderSaved(); }
   async function restoreSession() {
     if (!token) return;
-    try { user = (await api('/auth/me')).user; if (Object.keys(user.preferences).length) { prefs = { ...prefs, ...user.preferences }; applyPrefs(); } renderAuth(); await loadSaved(); }
+    try { user = (await api('/auth/me')).user; adoptServerPrefs(); renderAuth(); await loadSaved(); }
     catch { token = null; store.set('ia_token', null); }
   }
 
@@ -216,7 +278,7 @@
     e.preventDefault();
     try {
       await api('/feedback', { method: 'POST', body: { message: $('#fbMsg').value, contact: $('#fbContact').value } });
-      $('#fbStatus').textContent = 'Thank you. Your message was sent.'; $('#fbForm').reset();
+      $('#fbStatus').textContent = t('fb_thanks'); $('#fbForm').reset();
     } catch (err) { $('#fbStatus').textContent = err.message; }
   });
 
@@ -227,8 +289,8 @@
   const go = (id) => { const el = document.getElementById(id); if (el) { el.scrollIntoView(); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
   const catTab = (c) => { go('hub'); $(`#tabs [data-cat="${c}"]`).click(); };
 
-  function handleVoice(t) {
-    t = t.toLowerCase().trim();
+  function handleVoice(text) {
+    text = text.toLowerCase().trim();
     const rules = [
       [/(go to|open|show).*(education|learn|course)/, () => catTab('education')],
       [/(go to|open|show).*(employment|job|work)/, () => catTab('employment')],
@@ -245,19 +307,51 @@
       [/^search (for )?(.+)/, (m) => { go('hub'); $('#q').value = m[2]; loadResources(); }],
       [/^ask (.+)/, (m) => { go('assistant'); ask(m[1]); }]
     ];
-    for (const [re, fn] of rules) { const m = t.match(re); if (m) { fn(m); toast('Heard: ' + t); return; } }
-    toast('Sorry, I did not understand: ' + t);
+    for (const [re, fn] of rules) { const m = text.match(re); if (m) { fn(m); toast(t('heard', { t: text })); return; } }
+    // Hindi / Tamil: the English command list will not match, so treat speech as a question for the assistant
+    if (prefs.lang !== 'en') { go('assistant'); ask(text); return; }
+    toast(t('not_understood', { t: text }));
   }
+  function voiceLabel() { voiceBtn.textContent = t(listening ? 'voice_on' : 'voice'); }
   voiceBtn.addEventListener('click', () => {
-    if (!SR) return toast('Voice commands need Chrome or Edge.');
+    if (!SR) return toast(t('toast_no_voice'));
     if (listening) { rec.stop(); return; }
-    rec = new SR(); rec.lang = 'en-IN'; rec.continuous = true; rec.interimResults = false;
+    rec = new SR(); rec.lang = speechLang(); rec.continuous = true; rec.interimResults = false;
     rec.onresult = (e) => handleVoice(e.results[e.results.length - 1][0].transcript);
-    rec.onend = () => { listening = false; voiceBtn.setAttribute('aria-pressed', 'false'); voiceBtn.textContent = 'Voice commands'; };
-    rec.onerror = () => toast('Microphone unavailable. Check browser permission.');
-    rec.start(); listening = true; voiceBtn.setAttribute('aria-pressed', 'true'); voiceBtn.textContent = 'Listening - click to stop';
+    rec.onend = () => { listening = false; voiceBtn.setAttribute('aria-pressed', 'false'); voiceLabel(); };
+    rec.onerror = () => toast(t('toast_mic'));
+    rec.start(); listening = true; voiceBtn.setAttribute('aria-pressed', 'true'); voiceLabel();
   });
 
+  /* ---------- apply language to the page ---------- */
+  function applyLang() {
+    root.lang = prefs.lang;
+    $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    const sel = $('#langSel');
+    sel.innerHTML = Object.entries(I18N.langs).map(([k, v]) => `<option value="${k}" lang="${k}">${esc(v)}</option>`).join('');
+    sel.value = prefs.lang;
+    if (!history.length) hello.textContent = t('hello');
+    voiceLabel(); setMode(mode); renderAuth(); renderResults(); loadStates();
+    document.title = t('hero_title') + ' - Inclusive Access';
+    stopSpeaking();
+  }
+  $('#langSel').addEventListener('change', (e) => { prefs.lang = e.target.value; savePrefs(); applyLang(); });
+
+  /* ---------- offline + install (PWA) ---------- */
+  const syncOnline = () => { $('#offlineBanner').hidden = navigator.onLine; };
+  window.addEventListener('online', () => { syncOnline(); loadResources(); });
+  window.addEventListener('offline', syncOnline);
+  syncOnline();
+
+  let installEvent = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; $('#installBtn').hidden = false; });
+  $('#installBtn').onclick = async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent = null; $('#installBtn').hidden = true; };
+  window.addEventListener('appinstalled', () => { $('#installBtn').hidden = true; });
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+
   /* ---------- init ---------- */
+  applyLang();
   restoreSession().finally(loadResources);
 })();

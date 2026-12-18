@@ -49,7 +49,7 @@ html[data-contrast="high"] .brand svg { color: var(--accent); }
 nav ul { display: flex; gap: .25rem 1.25rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 nav a { color: var(--ink); text-decoration: none; padding: .5rem .25rem; display: inline-block; min-height: 44px; }
 nav a:hover { text-decoration: underline; }
-.header-actions { display: flex; gap: .5rem; }
+.header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 
 .btn { font: inherit; font-weight: 600; min-height: 44px; padding: .55rem 1.1rem; border-radius: 8px; border: 2px solid var(--brand); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
 .btn.solid { background: var(--brand); color: var(--brand-ink); }
@@ -124,3 +124,25 @@ html[data-contrast="high"] .site-footer { border-top: 2px solid #fff; }
 .site-footer p { margin: .25rem 0; }
 .toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: .7rem 1.2rem; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 50; border: 2px solid var(--accent); }
 .toast.show { opacity: 1; }
+
+/* language switcher, offline banner, list header */
+.lang-select { width: auto; min-width: 7rem; padding: .4rem .6rem; font-weight: 600; }
+.offline { background: var(--accent); color: #000; text-align: center; font-weight: 700; padding: .6rem 1rem; }
+.offline[hidden] { display: none; }
+.list-head { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
+[hidden] { display: none !important; }
+
+/* printing: only the chosen list, large and plain */
+@media print {
+  body[data-print] .site-header, body[data-print] .hero, body[data-print] .site-footer, body[data-print] .offline,
+  body[data-print] #assistant, body[data-print] #feedback, body[data-print] .filters, body[data-print] .tabs,
+  body[data-print] .toast, body[data-print] .skip, .no-print { display: none !important; }
+  body[data-print="results"] #saved, body[data-print="saved"] #hub { display: none !important; }
+  body[data-print] .tinted { background: none; }
+  html { font-size: 130%; }
+  body { background: #fff; color: #000; }
+  .results { display: block; }
+  .card { break-inside: avoid; border: 2px solid #000; border-left-width: 6px; margin-bottom: 1rem; background: #fff; }
+  .card::after { content: attr(data-url); }
+  .section { padding: 0; }
+}

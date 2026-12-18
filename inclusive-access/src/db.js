@@ -55,6 +55,33 @@ CREATE TABLE IF NOT EXISTS password_resets (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at TIMESTAMPTZ NOT NULL
 );
+CREATE TABLE IF NOT EXISTS comm_cards (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  label      TEXT NOT NULL,
+  text_en    TEXT NOT NULL DEFAULT '',
+  text_ta    TEXT NOT NULL DEFAULT '',
+  icon       TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS activity (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS barrier_reports (
+  id          SERIAL PRIMARY KEY,
+  user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  lat         DOUBLE PRECISION NOT NULL,
+  lng         DOUBLE PRECISION NOT NULL,
+  category    TEXT NOT NULL,
+  place_name  TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'new',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS feedback (
   id         SERIAL PRIMARY KEY,
   user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -95,4 +122,7 @@ async function init() {
   console.log(persistent ? 'Connected to Postgres.' : 'Using in-memory database.');
 }
 
-module.exports = { query, one, pool, ready: init() };
+// Admin = an email listed in ADMIN_EMAILS (comma separated). Checked on every request, so no database flag can be forged.
+const isAdminEmail = (email) => (process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean).includes(String(email || '').toLowerCase());
+
+module.exports = { query, one, pool, isAdminEmail, ready: init() };

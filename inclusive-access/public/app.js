@@ -25,7 +25,7 @@
     const l = (navigator.language || 'en').slice(0, 2).toLowerCase();
     return I18N[l] && l !== 'langs' && l !== 'speech' ? l : 'en';
   };
-  const defaults = { fontScale: 1, lineHeight: 1.6, contrast: false, dyslexia: false, spacing: false, reduceMotion: false, theme: 'system', cb: 'none', ttsRate: 1, ttsVoice: '' };
+  const defaults = { fontScale: 1, lineHeight: 1.6, contrast: false, dyslexia: false, spacing: false, reduceMotion: false, theme: 'system', cb: 'none', ttsRate: 1, ttsVoice: '', simpleMode: false, readingMode: 'normal', needs: [] };
   const storedPrefs = store.get('ia_prefs', {});
   let prefs = { ...defaults, lang: detectLang(), state: '', ...storedPrefs };
   if (storedPrefs.lineHeight === undefined && storedPrefs.spacing) prefs.lineHeight = 2; // older versions used one 'wide spacing' switch
@@ -60,6 +60,7 @@
     root.dataset.motion = prefs.reduceMotion ? 'reduce' : 'auto';
     root.dataset.theme = resolvedTheme();
     root.dataset.cb = prefs.cb || 'none';
+    root.dataset.simple = prefs.simpleMode ? 'on' : 'off';
     $('#sizeOut').textContent = Math.round(prefs.fontScale * 100) + '%';
     $('#optContrast').checked = prefs.contrast;
     $('#optDyslexia').checked = prefs.dyslexia;
@@ -100,16 +101,16 @@
   const loadVoices = () => { voices = synth ? synth.getVoices() : []; document.dispatchEvent(new CustomEvent('ia:voices')); };
   if (synth) { loadVoices(); if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices); }
   const voicesForLang = () => voices.filter((v) => v.lang.toLowerCase().startsWith(speechLang().slice(0, 2).toLowerCase()));
-  function pickVoice() {
+  function pickVoice(forLang) {
     if (!voices.length) loadVoices(); // some browsers fill the list late
-    const lang = speechLang().toLowerCase(), base = lang.slice(0, 2);
+    const lang = (forLang || speechLang()).toLowerCase(), base = lang.slice(0, 2);
     const chosen = prefs.ttsVoice && voices.find((v) => v.voiceURI === prefs.ttsVoice);
     if (chosen && chosen.lang.toLowerCase().startsWith(base)) return chosen;
     return voices.find((v) => v.lang.toLowerCase() === lang) || voices.find((v) => v.lang.toLowerCase().startsWith(base)) || null;
   }
   // The text is read in short pieces. Pause stops after the current piece is cancelled and Resume starts that piece again,
   // which works the same in every browser (native pause is unreliable on some phones).
-  const tts = { chunks: [], i: 0, state: 'idle', id: 0, label: '' };
+  const tts = { chunks: [], i: 0, state: 'idle', id: 0, label: '', lang: '' };
   function ttsUI() {
     const bar = $('#ttsBar'); bar.hidden = tts.state === 'idle';
     $('#barToggle').textContent = t(tts.state === 'paused' ? 'resume' : 'pause');
@@ -120,8 +121,8 @@
     if (i >= tts.chunks.length) { tts.state = 'idle'; tts.chunks = []; return ttsUI(); }
     const id = tts.id; tts.i = i;
     const u = new SpeechSynthesisUtterance(tts.chunks[i]);
-    u.lang = speechLang(); u.rate = Math.min(2, Math.max(0.5, Number(prefs.ttsRate) || 1));
-    const v = pickVoice(); if (v) u.voice = v;
+    u.lang = tts.lang || speechLang(); u.rate = Math.min(2, Math.max(0.5, Number(prefs.ttsRate) || 1));
+    const v = pickVoice(tts.lang); if (v) u.voice = v;
     u.onend = () => { if (id === tts.id && tts.state === 'speaking') playFrom(i + 1); };
     u.onerror = (e) => {
       if (id !== tts.id || e.error === 'canceled' || e.error === 'interrupted') return;
@@ -129,11 +130,12 @@
     };
     synth.speak(u);
   }
-  function speak(text, label = '') {
+  // lang (optional): 'en' | 'ta' | 'hi' reads the text in that language instead of the page language
+  function speak(text, label = '', lang = '') {
     if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return toast(t('toast_no_tts'));
     const chunks = (String(text).replace(/\s+/g, ' ').trim().match(/.{1,220}(\s|$)/g) || []).map((c) => c.trim()).filter(Boolean);
     if (!chunks.length) return;
-    synth.cancel(); tts.id++; tts.chunks = chunks; tts.state = 'speaking'; tts.label = label.slice(0, 40);
+    synth.cancel(); tts.id++; tts.chunks = chunks; tts.state = 'speaking'; tts.label = label.slice(0, 40); tts.lang = lang ? (I18N.speech[lang] || lang) : '';
     ttsUI(); playFrom(0);
   }
   function pauseSpeaking() { if (tts.state !== 'speaking') return; tts.state = 'paused'; tts.id++; synth.cancel(); ttsUI(); }
@@ -381,7 +383,7 @@
   const voiceBtn = $('#voiceBtn');
   let rec = null, listening = false;
   /* ---------- pages (hash routes like #/settings) and in-page anchors (#hub) ---------- */
-  const VIEWS = ['home', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile'];
+  const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin'];
   let currentView = 'home';
   const viewTitle = (v) => (v === 'home' ? t('hero_title') : t('nav_' + v)) + ' - Inclusive Access';
   function showView(name) {
@@ -414,8 +416,10 @@
   }
   window.addEventListener('hashchange', route);
   const menuBtn = $('#menuBtn');
-  function closeMenu() { $('#siteNav').classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }
-  menuBtn.onclick = () => { const open = $('#siteNav').classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(open)); };
+  const sidebar = $('#sidebar'), scrim = $('#scrim');
+  function closeMenu() { $('#siteNav').classList.remove('open'); sidebar.classList.remove('open'); scrim.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
+  menuBtn.onclick = () => { const open = $('#siteNav').classList.toggle('open'); sidebar.classList.toggle('open', open); scrim.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); if (open) $('#siteNav a').focus(); };
+  scrim.onclick = () => { closeMenu(); menuBtn.focus(); };
   $('#siteNav').addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#siteNav').classList.contains('open')) { closeMenu(); menuBtn.focus(); } });
   const catTab = (c) => { go('hub'); $(`#tabs [data-cat="${c}"]`).click(); };
@@ -519,6 +523,7 @@
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    $$('[data-i18n-alt]').forEach((el) => { el.setAttribute('alt', t(el.dataset.i18nAlt)); });
     const sel = $('#langSel');
     sel.innerHTML = Object.entries(I18N.langs).map(([k, v]) => `<option value="${k}" lang="${k}">${esc(v)}</option>`).join('');
     sel.value = prefs.lang;

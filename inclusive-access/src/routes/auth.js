@@ -7,7 +7,7 @@ const wrap = require('../middleware/wrap');
 const { sign, requireAuth } = require('../middleware/auth');
 
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, preferences: JSON.parse(u.preferences || '{}') });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, preferences: JSON.parse(u.preferences || '{}'), isAdmin: db.isAdminEmail(u.email) });
 
 router.post('/register', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim();
@@ -41,7 +41,7 @@ router.post('/login', wrap(async (req, res) => {
 }));
 
 // The page asks this so it only shows "Forgot password?" when e-mail can really be sent.
-router.get('/config', (req, res) => res.json({ resetEnabled: mailer.enabled() }));
+router.get('/config', (req, res) => res.json({ resetEnabled: mailer.enabled(), aiEnabled: !!process.env.GEMINI_API_KEY }));
 
 const hashToken = (t) => crypto.createHash('sha256').update(t).digest('hex');
 
@@ -98,7 +98,11 @@ const PREF_RULES = {
   lang: (v) => ['en', 'hi', 'ta'].includes(v),
   state: (v) => typeof v === 'string' && v.length <= 60,
   ttsRate: (v) => typeof v === 'number' && v >= 0.5 && v <= 2,
-  ttsVoice: (v) => typeof v === 'string' && v.length <= 200
+  ttsVoice: (v) => typeof v === 'string' && v.length <= 200,
+  // Accessibility Passport
+  simpleMode: (v) => typeof v === 'boolean',
+  needs: (v) => Array.isArray(v) && v.length <= 5 && v.every((x) => ['visual', 'hearing', 'speech', 'cognitive', 'physical'].includes(x)),
+  readingMode: (v) => ['normal', 'focus'].includes(v)
 };
 router.put('/preferences', requireAuth, wrap(async (req, res) => {
   const prefs = {};
@@ -123,6 +127,27 @@ router.put('/password', requireAuth, wrap(async (req, res) => {
   await db.query('UPDATE users SET password_hash = $1, password_changed_at = now() WHERE id = $2', [await bcrypt.hash(password, 12), req.userId]);
   // other devices are signed out; this one gets a fresh token
   res.json({ token: sign(user), ok: true });
+}));
+
+// Privacy: people can download everything held about them, and delete it all.
+router.get('/export', requireAuth, wrap(async (req, res) => {
+  const user = await db.one('SELECT * FROM users WHERE id = $1', [req.userId]);
+  res.setHeader('Content-Disposition', 'attachment; filename="inclusive-access-my-data.json"');
+  res.json({
+    exportedAt: new Date().toISOString(), profile: { name: user.name, email: user.email, createdAt: user.created_at }, preferences: JSON.parse(user.preferences || '{}'),
+    saved: await db.query('SELECT r.title, s.saved_at FROM saved_resources s JOIN resources r ON r.id = s.resource_id WHERE s.user_id = $1', [req.userId]),
+    communicationCards: await db.query('SELECT label, text_en, text_ta, icon FROM comm_cards WHERE user_id = $1', [req.userId]),
+    activity: await db.query('SELECT kind, title, created_at FROM activity WHERE user_id = $1 ORDER BY id DESC', [req.userId]),
+    barrierReports: await db.query('SELECT category, place_name, description, status, created_at FROM barrier_reports WHERE user_id = $1', [req.userId])
+  });
+}));
+
+router.delete('/me', requireAuth, wrap(async (req, res) => {
+  const user = await db.one('SELECT * FROM users WHERE id = $1', [req.userId]);
+  if (!user || !(await bcrypt.compare(String(req.body.password || ''), user.password_hash))) return res.status(400).json({ error: 'Your password is not correct.' });
+  // reports stay for other people's safety but lose the link to the account (ON DELETE SET NULL)
+  await db.query('DELETE FROM users WHERE id = $1', [req.userId]);
+  res.json({ deleted: true });
 }));
 
 module.exports = router;

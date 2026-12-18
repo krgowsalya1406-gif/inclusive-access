@@ -29,6 +29,14 @@ async function requireAuth(req, res, next) {
   }
 }
 
+async function requireAdmin(req, res, next) {
+  requireAuth(req, res, async () => {
+    const u = await db.one('SELECT email FROM users WHERE id = $1', [req.userId]);
+    if (!u || !db.isAdminEmail(u.email)) return res.status(403).json({ error: 'This area is for administrators.' });
+    next();
+  });
+}
+
 async function optionalAuth(req, res, next) {
   const token = readToken(req);
   if (token) {
@@ -37,4 +45,4 @@ async function optionalAuth(req, res, next) {
   next();
 }
 
-module.exports = { sign, requireAuth, optionalAuth };
+module.exports = { sign, requireAuth, requireAdmin, optionalAuth };

@@ -1,0 +1,23 @@
+// A plain, rule-based reader for pasted or scanned forms. It is used only when no AI key is set,
+// and it says so. It finds lines that look like blanks to fill in (a label followed by ":" or a line of "____").
+function parseForm(text) {
+  const lines = String(text).split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const fields = [], seen = new Set();
+  for (const raw of lines) {
+    if (raw.length > 160) continue;
+    const blank = /(_{3,}|\.{4,}|\[\s*\]|☐|□)/.test(raw);
+    const colon = /^(.{2,80}?)\s*:\s*$/.test(raw) || /^(.{2,80}?)\s*:\s*(_{2,}|\.{3,})/.test(raw);
+    if (!blank && !colon) continue;
+    let label = raw.replace(/(_{2,}|\.{3,}|\[\s*\]|☐|□)/g, ' ').replace(/^[\d]+[.)]\s*/, '').replace(/[:*\s]+$/g, '').trim();
+    if (label.length < 2 || label.length > 90) continue;
+    const required = /\*|\(required\)|\(mandatory\)|\bmandatory\b|\brequired\b/i.test(raw);
+    label = label.replace(/\(required\)|\(mandatory\)|\*/gi, '').trim();
+    if (seen.has(label.toLowerCase())) continue;
+    seen.add(label.toLowerCase());
+    fields.push({ question: label, simple: '', required, example: '' });
+  }
+  const steps = fields.map((f, i) => `Step ${i + 1}: Fill in "${f.question}".${f.required ? ' This one is required.' : ''}`);
+  return { summary: '', questions: fields, steps, warnings: ['The AI service is not switched on, so this is only a plain list of the blanks found. Questions are not explained.'] };
+}
+const splitSentences = (text) => String(text).replace(/\s+/g, ' ').split(/(?<=[.!?\u0964])\s+/).map((s) => s.trim()).filter(Boolean);
+module.exports = { parseForm, splitSentences };

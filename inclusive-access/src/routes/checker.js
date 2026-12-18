@@ -6,7 +6,7 @@ const router = express.Router();
 
 // POST /api/checker { url }  or  { html }   (html is limited to 1 MB)
 router.post('/', wrap(async (req, res) => {
-  const { url, html } = req.body || {};
+  const { url, html, includeHtml } = req.body || {};
   let source, markup, finalUrl;
   if (html !== undefined && html !== '') {
     if (typeof html !== 'string') return res.status(400).json({ error: 'The HTML must be text.' });
@@ -19,7 +19,8 @@ router.post('/', wrap(async (req, res) => {
     catch (e) { return res.status(e instanceof FetchError ? e.status : 502).json({ error: e.message }); }
   } else return res.status(400).json({ error: 'Enter a web address or upload an HTML file.' });
   const result = analyze(markup);
-  res.json({ source, url: finalUrl, bytes: markup.length, ...result });
+  // The page source is returned only when asked for, so the browser can run the axe-core engine on it
+  res.json({ source, url: finalUrl, bytes: markup.length, ...result, ...(includeHtml === true && source === 'url' ? { html: markup } : {}) });
 }));
 
 router.get('/rules', (req, res) => res.json({ rules: Object.entries(RULES).map(([id, r]) => ({ id, ...r })) }));

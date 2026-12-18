@@ -9,8 +9,18 @@ const db = require('./src/db'); // schema + seed data
 const app = express();
 app.set('trust proxy', 1); // behind Render's proxy: use the real client IP for rate limiting
 app.disable('x-powered-by');
-// Same defaults as helmet, plus blob: images so a chosen picture can be previewed before it is described
-app.use(helmet({ contentSecurityPolicy: { directives: { ...helmet.contentSecurityPolicy.getDefaultDirectives(), 'img-src': ["'self'", 'data:', 'blob:'] } } }));
+// Same defaults as helmet, plus what the tools need:
+//  - blob: images (preview of a chosen picture), OpenStreetMap map tiles
+//  - worker-src + wasm-unsafe-eval: the in-browser OCR engine (Tesseract.js, served from this site)
+//  - connect-src: OpenStreetMap's Overpass and Nominatim services for the Route Intelligence map
+const d = helmet.contentSecurityPolicy.getDefaultDirectives();
+app.use(helmet({ contentSecurityPolicy: { directives: {
+  ...d,
+  'script-src': [...d['script-src'], "'wasm-unsafe-eval'"],
+  'worker-src': ["'self'", 'blob:'],
+  'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
+  'connect-src': ["'self'", 'blob:', 'data:', 'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://nominatim.openstreetmap.org']
+} } }));
 // Larger bodies only where needed (HTML upload for the checker, a photo for image description)
 app.use('/api/checker', express.json({ limit: '1.2mb' }));
 app.use('/api/vision', express.json({ limit: '8mb' }));
@@ -31,7 +41,19 @@ app.use('/api/ai', require('./src/routes/ai'));
 app.use('/api/checker', require('./src/routes/checker'));
 app.use('/api/vision', require('./src/routes/vision'));
 app.use('/api/feedback', require('./src/routes/feedback'));
+app.use('/api/activity', require('./src/routes/activity'));
+app.use('/api/cards', require('./src/routes/cards'));
+app.use('/api/barriers', require('./src/routes/barriers'));
 
+// Third-party browser libraries are served from this site (installed with npm), never from a CDN
+const nm = (p) => path.join(__dirname, 'node_modules', p);
+const vendor = { maxAge: '7d' };
+app.use('/vendor/tesseract', express.static(nm('tesseract.js/dist'), vendor));
+app.use('/vendor/tesseract-core', express.static(nm('tesseract.js-core'), vendor));
+app.use('/vendor/tessdata', express.static(nm('@tesseract.js-data/eng/4.0.0_best_int'), vendor));
+app.use('/vendor/tessdata', express.static(nm('@tesseract.js-data/tam/4.0.0_best_int'), vendor));
+app.use('/vendor/leaflet', express.static(nm('leaflet/dist'), vendor));
+app.use('/vendor/axe', express.static(nm('axe-core'), vendor));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
 

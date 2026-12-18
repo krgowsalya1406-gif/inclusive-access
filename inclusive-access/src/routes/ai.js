@@ -36,12 +36,12 @@ const fallbackReply = (matches) =>
       matches.map((r) => `- ${r.title} (${r.provider}): ${r.description}`).join('\n')
     : 'I could not find a match in the directory. Try different words, such as "scholarship", "job", "UDID" or "screen reader".';
 
-async function gemini(system, contents, maxOut) {
+async function gemini(system, contents, maxOut, json = false) {
   const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
   const r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.3, maxOutputTokens: maxOut } }),
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.3, maxOutputTokens: maxOut, ...(json ? { responseMimeType: 'application/json' } : {}) } }),
     signal: AbortSignal.timeout(25000)
   });
   if (!r.ok) throw new Error(`Gemini ${r.status}`);
@@ -68,8 +68,52 @@ async function simplify(req, res) {
   }
 }
 
+const { parseForm, splitSentences } = require('../lib/formParse');
+const aiFail = (res, e, what) => { console.error(what + ' error:', e.message); res.status(502).json({ error: `The AI service could not ${what} right now. Please try again.` }); };
+const textOf = (req, max) => String(req.body.message || '').trim().slice(0, max);
+const jsonOf = (txt) => JSON.parse(String(txt).replace(/^```(?:json)?\s*|\s*```$/g, ''));
+
+// Form Guardian: explains the questions of a form that was read by OCR (the text, not the picture, is sent here)
+async function formHelp(req, res) {
+  const text = textOf(req, 8000); const lang = LANGS[req.body.lang] || 'English';
+  if (text.length < 10) return res.status(400).json({ error: 'I could not find enough text in the form. Try a clearer photo.' });
+  if (!process.env.GEMINI_API_KEY) return res.json({ ...parseForm(text), ai: false });
+  try {
+    const out = await gemini(`You help people with disabilities fill in official forms. The text below was read from a form by OCR and may contain small errors. Reply ONLY with JSON: {"summary": one or two plain sentences saying what this form is for, "questions": [{"question": the field or question as written, "simple": what it asks in very simple ${lang}, "required": true only if the form says it is required or mandatory (stars, the word required), else false, "example": a short example answer or "" if you cannot give a safe one}], "steps": [short numbered-style instructions in order, in simple ${lang}], "warnings": [things to check carefully, such as signatures, documents to attach, deadlines mentioned in the text]}. Use only what the text says. Never invent deadlines, fees or rules. Write all explanations in ${lang}.`, [{ role: 'user', parts: [{ text }] }], 2400, true);
+    const j = jsonOf(out);
+    res.json({ summary: String(j.summary || ''), questions: (Array.isArray(j.questions) ? j.questions : []).slice(0, 60).map((q) => ({ question: String(q.question || '').slice(0, 200), simple: String(q.simple || '').slice(0, 400), required: q.required === true, example: String(q.example || '').slice(0, 120) })).filter((q) => q.question),
+      steps: (Array.isArray(j.steps) ? j.steps : []).slice(0, 40).map((x) => String(x).slice(0, 300)), warnings: (Array.isArray(j.warnings) ? j.warnings : []).slice(0, 10).map((x) => String(x).slice(0, 300)), ai: true });
+  } catch (e) { aiFail(res, e, 'explain this form'); }
+}
+
+// Smart Mode: long instructions in small steps
+async function stepsHelp(req, res) {
+  const text = textOf(req, 4000); const lang = LANGS[req.body.lang] || 'English';
+  if (!text) return res.status(400).json({ error: 'Please paste some text first.' });
+  if (!process.env.GEMINI_API_KEY) return res.json({ steps: splitSentences(text).slice(0, 40), ai: false, note: 'The AI service is not switched on, so each sentence became one step.' });
+  try {
+    const j = jsonOf(await gemini(`Break the user's text into small steps for a person who finds long text hard. Reply ONLY with JSON {"steps": [strings]}. Each step: one short sentence in very simple ${lang}, one action only. Keep every fact, number, date and name. Do not add anything new. At most 25 steps.`, [{ role: 'user', parts: [{ text }] }], 1500, true));
+    res.json({ steps: (Array.isArray(j.steps) ? j.steps : []).slice(0, 25).map((x) => String(x).slice(0, 300)).filter(Boolean), ai: true });
+  } catch (e) { aiFail(res, e, 'make steps'); }
+}
+
+// World Reader: translate recognised text between Tamil and English
+async function translateText(req, res) {
+  const text = textOf(req, 4000); const to = req.body.to === 'ta' ? 'Tamil' : 'English';
+  if (!text) return res.status(400).json({ error: 'There is no text to translate.' });
+  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Translation needs the AI service, which is not switched on for this site yet.' });
+  try {
+    const out = await gemini(`Translate the user's text into ${to}. The text was read by OCR and may contain small errors; fix only obvious ones. If it is already in ${to}, return it unchanged. Output only the translation.`, [{ role: 'user', parts: [{ text }] }], 1500);
+    if (!out) throw new Error('empty');
+    res.json({ translation: out, to: req.body.to === 'ta' ? 'ta' : 'en' });
+  } catch (e) { aiFail(res, e, 'translate'); }
+}
+
 router.post('/chat', wrap(async (req, res) => {
   if (req.body.mode === 'simplify') return simplify(req, res);
+  if (req.body.mode === 'form') return formHelp(req, res);
+  if (req.body.mode === 'steps') return stepsHelp(req, res);
+  if (req.body.mode === 'translate') return translateText(req, res);
   const message = String(req.body.message || '').trim().slice(0, 1000);
   if (!message) return res.status(400).json({ error: 'Please type a question.' });
   const matched = pagesFor(message);

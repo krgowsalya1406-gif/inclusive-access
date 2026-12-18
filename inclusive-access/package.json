@@ -6,14 +6,18 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node test/smoke.js && node test/checker.js",
-    "test:checker": "node test/checker.js"
+    "test": "node test/smoke.js && node test/checker.js && node test/modules.js",
+    "test:checker": "node test/checker.js",
+    "test:modules": "node test/modules.js"
   },
   "engines": {
     "node": ">=18"
   },
   "license": "MIT",
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/tam": "^1.0.0",
+    "axe-core": "^4.14.1",
     "bcryptjs": "^2.4.3",
     "cheerio": "^1.2.0",
     "dotenv": "^16.4.5",
@@ -21,8 +25,11 @@
     "express-rate-limit": "^7.4.0",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
+    "leaflet": "^1.9.4",
     "nodemailer": "^6.9.16",
     "pg": "^8.13.0",
-    "pg-mem": "^3.0.5"
+    "pg-mem": "^3.0.5",
+    "tesseract.js": "^5.1.1",
+    "tesseract.js-core": "^5.1.1"
   }
 }

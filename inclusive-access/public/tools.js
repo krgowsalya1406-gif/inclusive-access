@@ -181,15 +181,16 @@
     e.preventDefault();
     const file = $('#chkFile').files[0], url = $('#chkUrl').value.trim(), btn = $('#chkGo'), st = $('#chkStatus');
     if (!file && !url) { st.textContent = t('chk_need'); $('#chkUrl').focus(); return; }
-    let body, target;
+    let body, target, rawHtml = null;
     if (file) {
       if (file.size > 1_000_000) { st.textContent = t('chk_file_big'); return; }
-      body = { html: await file.text() }; target = file.name;
-    } else { body = { url }; target = url; }
-    busy(btn, true); st.innerHTML = spinner(t('chk_working')); $('#chkOut').hidden = true;
+      rawHtml = await file.text(); body = { html: rawHtml }; target = file.name;
+    } else { body = { url, includeHtml: $('#chkDeep').checked }; target = url; }
+    busy(btn, true); st.innerHTML = spinner(t('chk_working')); $('#chkOut').hidden = true; $('#chkDeepOut').hidden = true;
     try {
       const r = await api('/checker', { method: 'POST', body });
       r.target = r.url || target; renderReport(r);
+      document.dispatchEvent(new CustomEvent('ia:checked', { detail: { report: r, html: rawHtml || r.html || null, deep: $('#chkDeep').checked, reportText } }));
       st.textContent = t('chk_done', { n: r.score });
       const hist = store.get('ia_checks', []); hist.unshift({ target: r.target, score: r.score, at: Date.now() }); store.set('ia_checks', hist.slice(0, 5));
       $('#chkOut').focus();

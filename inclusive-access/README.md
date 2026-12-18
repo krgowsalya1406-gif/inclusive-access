@@ -17,8 +17,28 @@
 - Location filter: choose your state to see its services plus nationwide ones
 - Installable offline-capable app (PWA); share any resource (native share sheet / WhatsApp) and print large-type lists
 
+## Platform modules (sidebar layout)
+- **Form Guardian** (`#/forms`): photo or scan of a form is read **in the browser** with Tesseract.js (English / Tamil); the text is then explained question by question by the AI service, with required-field check and a step-by-step wizard. Only the recognised text is sent to the server, never the picture. Without `GEMINI_API_KEY` it lists the blanks it finds and says plainly that nothing is explained.
+- **World Reader** (`#/reader`): photo, upload or live camera -> OCR -> listen (Tamil/English) -> translate Tamil <-> English (AI) -> "describe the surroundings" (Gemini vision).
+- **Barrier Radar** (`#/checker`): the original source checker plus the **axe-core** engine run in the browser on a cleaned, sandboxed copy of the page. Score, fixes, downloadable report.
+- **Smart Mode** (`#/smart`): simple interface switch, simple sentences, small tick-off steps with progress, one-piece-at-a-time reader.
+- **Communication Bridge** (`#/bridge`): picture cards in English and Tamil, your own cards (account or device), text-to-speech, speech-to-text "listen" for the other person.
+- **Accessibility Passport** (`#/passport`): needs -> suggested settings (applied only when you press Apply), quick controls, download / load a passport file, download all data, delete account.
+- **Accessible Routes** (`#/routes`): Leaflet map + OpenStreetMap data (wheelchair, ramps, entrances, lifts, toilets) shown exactly as recorded ("Not recorded" otherwise), community barrier reports (shown as unverified), admin review.
+- **My activity** (`#/activity`, titles only) and **Admin** (`#/admin`, emails in `ADMIN_EMAILS`).
+
 ## Stack
-HTML/CSS/vanilla JS - Node.js + Express - PostgreSQL (`pg`) - Gemini API - Web Speech API - Service worker
+HTML/CSS/vanilla JS - Node.js + Express - PostgreSQL (`pg`) - Gemini API - Web Speech API - Service worker - Tesseract.js (OCR) - axe-core - Leaflet. Browser libraries are served from this site (`/vendor/...`, from `node_modules`), never from a CDN.
+
+### Dependencies added for the platform modules
+| Package | Why |
+|---|---|
+| `tesseract.js`, `tesseract.js-core` | OCR in the browser, so photos of forms and signs never leave the device |
+| `@tesseract.js-data/eng`, `@tesseract.js-data/tam` | English and Tamil language data for the OCR (about 16 MB on disk) |
+| `axe-core` | accessibility rules engine for Barrier Radar |
+| `leaflet` | interactive map (tiles come from OpenStreetMap) |
+
+External services used from the browser: OpenStreetMap tiles, Overpass (place data) and Nominatim (place search). They are free and need no key, but are volunteer-run with fair-use limits. Reports and map data are only as good as what volunteers have recorded.
 
 ## Run
 ```bash
@@ -58,6 +78,14 @@ public/                   index.html, styles.css, theme-init.js, app.js (core), 
 | GET/POST/DELETE | /api/saved(/:id) | Bearer token |
 | POST | /api/ai/chat | `{message,history,lang}` or `{mode:'simplify',message,lang}` |
 | POST | /api/feedback | optional auth |
+| POST | /api/ai/chat | also `{mode:'form'}` (explain a form), `{mode:'steps'}`, `{mode:'translate',to:'ta'|'en'}` |
+| GET/POST/DELETE | /api/cards(/:id) | communication cards, Bearer token |
+| GET/POST/DELETE | /api/activity | private history (titles only), Bearer token |
+| GET | /api/barriers?lat=&lng=&km= | public community reports near a point (no reporter details) |
+| POST/DELETE | /api/barriers(/:id) | report / delete own report, Bearer token, 10 a day |
+| GET/PATCH | /api/barriers/admin/(list, stats, :id) | administrators only |
+| GET | /api/auth/export | download all my data |
+| DELETE | /api/auth/me | `{password}` deletes the account and its data |
 
 ## Before you present / deploy
 - Set `DATABASE_URL` to a persistent Postgres (Render Postgres free instances expire after 30 days - upgrade or migrate for long-term use)
@@ -75,6 +103,12 @@ Entries in `src/seedData.js` are synced to the database at every start (matched 
 
 ## Accessibility checker: what it does and does not do
 It reads the page source (no JavaScript is run) and reports missing page language and title, images without alt text, form fields and buttons without names, heading order, vague or empty links, positive tabindex, duplicate ids, tables without headers, frames without titles, videos without captions, autoplay, zoom disabled, missing main landmark / skip link, and low contrast for colours written in inline styles or simple `<style>` rules. It cannot test keyboard use, focus order, screen-reader output, meaning of content, or colours set by scripts. A high score is not proof of WCAG conformance. URL checks only fetch public web pages on ports 80/443; addresses that resolve to private, loopback or cloud-metadata ranges are refused, redirects are re-checked, and pages over 1.5 MB are refused.
+
+## Database
+New tables are created automatically at start (`CREATE TABLE IF NOT EXISTS`, no data is touched): `comm_cards`, `activity`, `barrier_reports`. Existing tables (`users`, `resources`, `saved_resources`, `password_resets`, `feedback`) are unchanged. Nothing to run by hand.
+
+## Administrators
+Set `ADMIN_EMAILS=you@example.com` (comma separated). Those accounts see the Admin page. It is checked on every request, so there is no database flag to forge.
 
 ## Needs an API key
 `GEMINI_API_KEY` switches on AI answers, Simplify and Image description. Without it the site still works, and those features say plainly that they are not switched on. The key lives only in the server environment.

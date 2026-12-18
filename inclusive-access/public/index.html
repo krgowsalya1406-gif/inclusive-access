@@ -1,36 +1,63 @@
 <!DOCTYPE html>
-<html lang="en" data-contrast="normal" data-dyslexia="off" data-spacing="normal" data-motion="auto">
+<html lang="en" data-contrast="normal" data-dyslexia="off" data-spacing="normal" data-motion="auto" data-theme="light" data-cb="none">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Inclusive Access - Breaking Barriers, Creating Equal Opportunities</title>
-  <meta name="description" content="A free directory of education, jobs, government services and essential information for differently abled people and underserved communities, with built-in accessibility tools." />
+  <meta name="description" content="An AI-powered accessibility platform: a free directory of education, jobs and government services, plus reading, speech, image description and website accessibility tools for people with disabilities." />
   <meta name="theme-color" content="#0b4f6c" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="theme-init.js"></script>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0014 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="2" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></symbol>
+</defs></svg>
   <a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
   <div id="offlineBanner" class="offline" role="status" hidden data-i18n="offline">You are offline.</div>
 
   <header class="site-header">
-    <a class="brand" href="#top" aria-label="Inclusive Access home">
+    <a class="brand" href="#/home" aria-label="Inclusive Access home">
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="7.5" r="2.2" fill="currentColor"/><path d="M7 11.5h14M14 11.5v5.5m0 0-4 5m4-5 4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <span>Inclusive Access</span>
     </a>
-    <nav aria-label="Main">
+    <button type="button" id="menuBtn" class="btn ghost menu-btn" aria-expanded="false" aria-controls="siteNav"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span data-i18n="menu">Menu</span></button>
+    <nav id="siteNav" aria-label="Main">
       <ul>
+        <li><a href="#/home" data-route="home" data-i18n="nav_home">Home</a></li>
         <li><a href="#hub" data-i18n="nav_find">Find help</a></li>
-        <li><a href="#assistant" data-i18n="nav_assistant">Ask the assistant</a></li>
-        <li><a href="#saved" data-i18n="nav_saved">Saved</a></li>
-        <li><a href="#feedback" data-i18n="nav_feedback">Feedback</a></li>
+        <li><a href="#/assistant" data-route="assistant" data-i18n="nav_assistant">AI assistant</a></li>
+        <li><a href="#/speech" data-route="speech" data-i18n="nav_speech">Speech tools</a></li>
+        <li><a href="#/image" data-route="image" data-i18n="nav_image">Image description</a></li>
+        <li><a href="#/checker" data-route="checker" data-i18n="nav_checker">Website checker</a></li>
+        <li><a href="#/dashboard" data-route="dashboard" data-i18n="nav_dashboard">Dashboard</a></li>
+        <li><a href="#/settings" data-route="settings" data-i18n="nav_settings">Settings</a></li>
       </ul>
     </nav>
     <div class="header-actions">
       <label class="sr" for="langSel" data-i18n="language">Language</label>
       <select id="langSel" class="lang-select"></select>
+      <button type="button" id="themeBtn" class="btn ghost icon-btn" data-i18n-aria="toggle_theme" aria-label="Switch between light and dark theme"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg></button>
       <button type="button" id="installBtn" class="btn ghost" hidden data-i18n="install">Install app</button>
       <button type="button" id="voiceBtn" class="btn ghost" aria-pressed="false" data-i18n="voice">Voice commands</button>
       <button type="button" id="authBtn" class="btn solid" data-i18n="login">Log in</button>
@@ -38,38 +65,45 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="hero" id="top" aria-labelledby="heroTitle">
-      <div class="hero-copy">
-        <h1 id="heroTitle" data-i18n="hero_title">Breaking barriers, creating equal opportunities.</h1>
-        <p class="lead" data-i18n="hero_lead">One place to find courses, jobs, government schemes and the information you need, in a website that adapts to you.</p>
-        <div class="hero-cta">
-          <a class="btn solid large" href="#hub" data-i18n="hero_cta">Find education, jobs and services</a>
-          <button type="button" class="btn ghost large" id="readPageBtn" data-i18n="read_page">Read this page aloud</button>
-        </div>
-      </div>
+    <p id="heardBar" class="heard-bar" role="status" aria-live="polite" hidden></p>
 
-      <aside class="a11y-panel" aria-labelledby="a11yTitle">
-        <h2 id="a11yTitle" data-i18n="a11y_title">Make this site work for you</h2>
-        <p class="hint" data-i18n="a11y_hint">Changes apply instantly and are remembered on this device.</p>
-        <div class="row">
-          <span id="lblSize" data-i18n="text_size">Text size</span>
-          <div role="group" aria-labelledby="lblSize" class="seg">
-            <button type="button" id="sizeDown" data-i18n-aria="size_down" aria-label="Decrease text size">A-</button>
-            <output id="sizeOut" aria-live="polite">100%</output>
-            <button type="button" id="sizeUp" data-i18n-aria="size_up" aria-label="Increase text size">A+</button>
+    <!-- ================= HOME / LANDING ================= -->
+    <div class="view" id="view-home" data-view="home">
+      <section class="hero" id="top" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="hero_eyebrow">AI-powered accessibility platform</p>
+          <h1 id="heroTitle" data-i18n="hero_title">Breaking barriers, creating equal opportunities.</h1>
+          <p class="lead" data-i18n="hero_lead">One place to find courses, jobs, government schemes and the information you need, in a website that adapts to you.</p>
+          <div class="hero-cta">
+            <a class="btn solid large" href="#hub" data-i18n="hero_cta">Find education, jobs and services</a>
+            <button type="button" class="btn ghost large" id="readPageBtn" data-i18n="read_page">Read this page aloud</button>
           </div>
         </div>
-        <label class="switch"><input type="checkbox" id="optContrast" /><span data-i18n="contrast">High contrast</span></label>
-        <label class="switch"><input type="checkbox" id="optDyslexia" /><span data-i18n="dyslexia">Easy-read font</span></label>
-        <label class="switch"><input type="checkbox" id="optSpacing" /><span data-i18n="spacing">Wider line spacing</span></label>
-        <label class="switch"><input type="checkbox" id="optMotion" /><span data-i18n="motion">Reduce motion</span></label>
-        <div class="row">
-          <button type="button" class="btn ghost" id="readSelBtn" data-i18n="read_sel">Read selected text</button>
-          <button type="button" class="btn ghost" id="stopBtn" data-i18n="stop_read">Stop reading</button>
-        </div>
-        <button type="button" class="link" id="resetA11y" data-i18n="reset">Reset all</button>
-      </aside>
-    </section>
+        <aside class="quick-card" aria-labelledby="quickTitle">
+          <h2 id="quickTitle" data-i18n="quick_title">Try it now</h2>
+          <p class="hint" data-i18n="quick_hint">Quick controls. Open Settings for everything.</p>
+          <div class="quick-grid">
+            <button type="button" class="btn ghost" data-act="size-down" data-i18n="qa_smaller">Smaller text</button>
+            <button type="button" class="btn ghost" data-act="size-up" data-i18n="qa_bigger">Bigger text</button>
+            <button type="button" class="btn ghost" data-act="theme" data-i18n="qa_theme">Dark / light</button>
+            <button type="button" class="btn ghost" data-act="contrast" data-i18n="qa_contrast">High contrast</button>
+            <button type="button" class="btn ghost" data-act="voice" data-i18n="qa_voice">Voice commands</button>
+            <a class="btn ghost" href="#/settings" data-i18n="qa_more">All settings</a>
+          </div>
+        </aside>
+      </section>
+
+      <section class="section" aria-labelledby="featTitle">
+        <h2 id="featTitle" data-i18n="feat_title">Tools that adapt to you</h2>
+        <ul class="features">
+        <li><a class="feature" href="#/assistant"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg></span><h3 data-i18n="nav_assistant">AI assistant</h3><p data-i18n="f_assistant">Ask in plain words, get answers from our directory, and turn hard text into simple language.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+        <li><a class="feature" href="#/speech"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg></span><h3 data-i18n="nav_speech">Speech tools</h3><p data-i18n="f_speech">Listen to any text, dictate by voice, search by voice and control the site by speaking.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+        <li><a class="feature" href="#/settings"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg></span><h3 data-i18n="nav_settings">Settings</h3><p data-i18n="f_settings">Text size, spacing, dark and high-contrast themes, colour-blind palettes and easy-read font.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+        <li><a class="feature" href="#/image"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-image"/></svg></span><h3 data-i18n="nav_image">Image description</h3><p data-i18n="f_image">Upload a photo and get a clear description you can read, copy or listen to.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+        <li><a class="feature" href="#/checker"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><h3 data-i18n="nav_checker">Website checker</h3><p data-i18n="f_checker">Check any web page or HTML file for common accessibility problems and get a fix list.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+        <li><a class="feature" href="#/dashboard"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg></span><h3 data-i18n="nav_dashboard">Dashboard</h3><p data-i18n="f_dashboard">Log in to see your saved help, your settings and shortcuts in one place.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+        </ul>
+      </section>
 
     <section class="section" id="hub" aria-labelledby="hubTitle">
       <h2 id="hubTitle" data-i18n="hub_title">Find help</h2>
@@ -113,27 +147,14 @@
       <ul id="results" class="results"></ul>
     </section>
 
-    <section class="section tinted" id="assistant" aria-labelledby="aiTitle">
-      <h2 id="aiTitle" data-i18n="ai_title">Ask the assistant</h2>
-      <p class="lead small" data-i18n="ai_lead">Ask in plain words, for example: "How do I get a disability certificate?" Answers use our directory. Always confirm details with the official office.</p>
-      <div class="chat">
-        <div id="chatLog" class="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
-        <form id="chatForm" class="chat-form">
-          <label for="chatInput" class="sr" data-i18n="chat_label">Your question</label>
-          <input id="chatInput" type="text" maxlength="1000" data-i18n-ph="chat_ph" placeholder="Type or use voice commands, then press Send" autocomplete="off" />
-          <button class="btn solid" type="submit" data-i18n="send">Send</button>
-        </form>
-      </div>
-    </section>
-
-    <section class="section" id="saved" aria-labelledby="savedTitle">
+    <section class="section tinted" id="saved" aria-labelledby="savedTitle">
       <h2 id="savedTitle" data-i18n="saved_title">Your saved resources</h2>
       <p id="savedMsg" class="lead small">Log in to save resources and keep your accessibility settings on every device.</p>
       <button type="button" class="btn ghost no-print" data-printlist="saved" data-i18n="print_list">Print this list</button>
       <ul id="savedList" class="results"></ul>
     </section>
 
-    <section class="section tinted" id="feedback" aria-labelledby="fbTitle">
+    <section class="section" id="feedback" aria-labelledby="fbTitle">
       <h2 id="fbTitle" data-i18n="fb_title">Tell us what is missing</h2>
       <p class="lead small" data-i18n="fb_lead">Know a service we should list, or found something hard to use? Let us know.</p>
       <form id="fbForm" class="stack">
@@ -143,7 +164,270 @@
         <p id="fbStatus" role="status" aria-live="polite"></p>
       </form>
     </section>
+    </div>
+
+    <!-- ================= AI ASSISTANT ================= -->
+    <div class="view" id="view-assistant" data-view="assistant" hidden>
+      <header class="page-head"><h1 id="h-assistant" tabindex="-1" data-i18n="nav_assistant">AI assistant</h1>
+        <p class="lead small" data-i18n="ai_page_lead">Ask about courses, jobs and schemes, learn how to use this site, or turn complicated text into simple words.</p></header>
+      <section class="section" id="assistant" aria-labelledby="aiTitle">
+        <h2 id="aiTitle" data-i18n="ai_title">Ask the assistant</h2>
+        <p class="lead small" data-i18n="ai_lead">Ask in plain words, for example: "How do I get a disability certificate?" Answers use our directory. Always confirm details with the official office.</p>
+        <div class="chips" role="group" aria-label="Suggested questions" data-i18n-aria="chips_label">
+          <button type="button" class="chip" data-q="What can this website do?" data-i18n="chip_site">What can this site do?</button>
+          <button type="button" class="chip" data-q="How do I change the text size or turn on dark mode?" data-i18n="chip_settings">Change text size or theme</button>
+          <button type="button" class="chip" data-q="How do I get a disability certificate?" data-i18n="chip_cert">Disability certificate</button>
+          <button type="button" class="chip" data-q="Which scholarships can I find here?" data-i18n="chip_schol">Scholarships</button>
+        </div>
+        <div class="chat">
+          <div id="chatLog" class="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+          <form id="chatForm" class="chat-form">
+            <label for="chatInput" class="sr" data-i18n="chat_label">Your question</label>
+            <input id="chatInput" type="text" maxlength="1000" data-i18n-ph="chat_ph" placeholder="Type or use voice commands, then press Send" autocomplete="off" />
+            <button class="btn solid" type="submit" id="chatSend" data-i18n="send">Send</button>
+          </form>
+        </div>
+      </section>
+      <section class="section tinted" aria-labelledby="simpTitle">
+        <h2 id="simpTitle" data-i18n="simp_title">Simplify difficult text</h2>
+        <p class="lead small" data-i18n="simp_lead">Paste a letter, form or notice. The assistant rewrites it in short sentences and everyday words in your chosen language.</p>
+        <div class="two-col">
+          <div class="field"><label for="simpIn" data-i18n="simp_in">Text to simplify</label><textarea id="simpIn" rows="8" maxlength="4000"></textarea>
+            <div class="row"><button type="button" class="btn solid" id="simpGo" data-i18n="simp_go">Simplify</button><span id="simpCount" class="hint" aria-hidden="true"></span></div></div>
+          <div class="field"><label for="simpOut" data-i18n="simp_out">Simple version</label><textarea id="simpOut" rows="8" readonly aria-live="polite"></textarea>
+            <div class="row"><button type="button" class="btn ghost" id="simpListen" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="simpCopy" data-i18n="copy">Copy</button></div></div>
+        </div>
+        <p id="simpStatus" class="hint" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <!-- ================= SPEECH TOOLS ================= -->
+    <div class="view" id="view-speech" data-view="speech" hidden>
+      <header class="page-head"><h1 id="h-speech" tabindex="-1" data-i18n="nav_speech">Speech tools</h1>
+        <p class="lead small" data-i18n="speech_lead">Listen to text, speak instead of typing, and search or move around the site with your voice. Works best in Chrome or Edge.</p></header>
+
+      <section class="section" aria-labelledby="ttsTitle">
+        <h2 id="ttsTitle" data-i18n="tts_title">Text to speech</h2>
+        <div class="two-col">
+          <div class="field"><label for="readText" data-i18n="tts_text">Text to read aloud</label>
+            <textarea id="readText" rows="7" maxlength="20000" data-i18n-ph="tts_ph" placeholder="Type or paste text here"></textarea>
+            <div class="btn-row">
+              <button type="button" class="btn solid" id="ttsPlay"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-play"/></svg><span data-i18n="play">Play</span></button>
+              <button type="button" class="btn ghost" id="ttsPause"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg><span data-i18n="pause">Pause</span></button>
+              <button type="button" class="btn ghost" id="ttsResume"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-play"/></svg><span data-i18n="resume">Resume</span></button>
+              <button type="button" class="btn ghost" id="ttsStop"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg><span data-i18n="stop">Stop</span></button>
+            </div>
+            <p id="ttsStatus" class="hint" role="status" aria-live="polite"></p></div>
+          <div class="panel">
+            <h3 data-i18n="voice_settings">Voice and speed</h3>
+            <div class="field"><label for="voiceSel" data-i18n="voice_label">Voice</label><select id="voiceSel"></select></div>
+            <div class="field"><label for="rateRange"><span data-i18n="rate_label">Speed</span>: <output id="rateOut" for="rateRange">1.0x</output></label>
+              <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1" /></div>
+            <div class="btn-row"><button type="button" class="btn ghost" id="voiceTest" data-i18n="voice_test">Hear a sample</button></div>
+            <p id="voiceNote" class="hint" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tinted" aria-labelledby="sttTitle">
+        <h2 id="sttTitle" data-i18n="stt_title">Speech to text</h2>
+        <p class="lead small" data-i18n="stt_lead">Press Start and speak. Your words appear below as you talk. Speech is recognised by your browser's speech service.</p>
+        <div class="two-col">
+          <div class="field"><label for="dictText" data-i18n="dict_label">Your words</label>
+            <textarea id="dictText" rows="7"></textarea>
+            <p id="dictInterim" class="interim" aria-hidden="true"></p>
+            <div class="btn-row">
+              <button type="button" class="btn solid" id="dictBtn" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span id="dictBtnText" data-i18n="dict_start">Start dictation</span></button>
+              <button type="button" class="btn ghost" id="dictCopy" data-i18n="copy">Copy</button>
+              <button type="button" class="btn ghost" id="dictRead" data-i18n="listen">Listen</button>
+              <button type="button" class="btn ghost" id="dictAsk" data-i18n="dict_ask">Ask the assistant</button>
+              <button type="button" class="btn ghost" id="dictClear" data-i18n="clear">Clear</button>
+            </div>
+            <p id="dictStatus" class="hint" role="status" aria-live="polite"></p></div>
+          <div class="panel">
+            <h3 data-i18n="vs_title">Voice search</h3>
+            <p class="hint" data-i18n="vs_lead">Say what you need, such as "scholarship for blind students". We search the directory for you.</p>
+            <button type="button" class="btn solid" id="vsBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="vs_btn">Search by voice</span></button>
+            <p class="heard-line"><span data-i18n="heard_label">Heard:</span> <strong id="vsHeard">-</strong></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="cmdTitle">
+        <h2 id="cmdTitle" data-i18n="cmd_title">Voice commands</h2>
+        <p class="lead small" data-i18n="cmd_lead">Turn on Voice commands in the top bar, then say one of these. The words we heard appear at the top of the page.</p>
+        <ul class="cmd-list">
+          <li><q>go to settings</q> / <q>go to checker</q> / <q>go to image</q> / <q>go to dashboard</q> / <q>go to speech</q></li>
+          <li><q>go to assistant</q>, <q>ask</q> + your question, <q>search for</q> + topic</li>
+          <li><q>read page</q>, <q>pause</q>, <q>resume</q>, <q>stop</q></li>
+          <li><q>bigger text</q>, <q>smaller text</q>, <q>high contrast</q>, <q>dark mode</q>, <q>light mode</q></li>
+        </ul>
+        <p class="hint" data-i18n="cmd_local">In Tamil or Hindi, short phrases such as "கல்வி" or "शिक्षा" also work. Longer sentences go to the assistant.</p>
+      </section>
+    </div>
+
+    <!-- ================= SETTINGS ================= -->
+    <div class="view" id="view-settings" data-view="settings" hidden>
+      <header class="page-head"><h1 id="h-settings" tabindex="-1" data-i18n="nav_settings">Settings</h1>
+        <p class="lead small" data-i18n="a11y_hint">Changes apply instantly and are remembered on this device.</p></header>
+      <section class="section settings-grid" aria-label="Accessibility settings">
+        <div class="panel" aria-labelledby="setText">
+          <h2 id="setText" data-i18n="set_text">Text and reading</h2>
+          <div class="row">
+            <span id="lblSize" data-i18n="text_size">Text size</span>
+            <div role="group" aria-labelledby="lblSize" class="seg">
+              <button type="button" id="sizeDown" data-i18n="qa_smaller">Smaller text</button>
+              <output id="sizeOut" aria-live="polite">100%</output>
+              <button type="button" id="sizeUp" data-i18n="qa_bigger">Bigger text</button>
+            </div>
+          </div>
+          <div class="field"><label for="lhRange"><span data-i18n="lh_label">Line spacing</span>: <output id="lhOut" for="lhRange">1.6</output></label>
+            <input type="range" id="lhRange" min="1.2" max="2.6" step="0.1" value="1.6" /></div>
+          <label class="switch"><input type="checkbox" id="optDyslexia" /><span data-i18n="dyslexia">Easy-read font</span></label>
+          <label class="switch"><input type="checkbox" id="optSpacing" /><span data-i18n="spacing">Wider letter and word spacing</span></label>
+        </div>
+        <div class="panel" aria-labelledby="setLook">
+          <h2 id="setLook" data-i18n="set_look">Colour and motion</h2>
+          <fieldset class="fieldset"><legend data-i18n="theme_label">Theme</legend>
+            <div class="radio-row">
+              <label class="radio"><input type="radio" name="theme" value="light" /><span data-i18n="theme_light">Light</span></label>
+              <label class="radio"><input type="radio" name="theme" value="dark" /><span data-i18n="theme_dark">Dark</span></label>
+              <label class="radio"><input type="radio" name="theme" value="system" /><span data-i18n="theme_system">Same as device</span></label>
+            </div></fieldset>
+          <div class="field"><label for="cbSel" data-i18n="cb_label">Colour palette</label>
+            <select id="cbSel">
+              <option value="none" data-i18n="cb_none">Standard</option>
+              <option value="rg" data-i18n="cb_rg">Red-green colour blindness friendly</option>
+              <option value="by" data-i18n="cb_by">Blue-yellow colour blindness friendly</option>
+              <option value="mono" data-i18n="cb_mono">Greyscale friendly</option>
+            </select><p class="hint" data-i18n="cb_hint">These palettes avoid relying on colour differences that are hard to tell apart. Text labels are always shown too.</p></div>
+          <label class="switch"><input type="checkbox" id="optContrast" /><span data-i18n="contrast">High contrast</span></label>
+          <label class="switch"><input type="checkbox" id="optMotion" /><span data-i18n="motion">Reduce motion</span></label>
+        </div>
+        <div class="panel" id="lang-settings" aria-labelledby="setLang">
+          <h2 id="setLang" data-i18n="set_lang">Language</h2>
+          <p class="hint" data-i18n="lang_hint">Changes the whole site, the assistant's answers, voice commands and reading voice.</p>
+          <div class="field"><label for="langSel2" data-i18n="language">Language</label><select id="langSel2"></select></div>
+          <p class="hint" data-i18n="lang_voice_note">Reading aloud in Tamil needs a Tamil voice installed on your device. See Speech tools for the voices found.</p>
+          <a class="btn ghost" href="#/speech" data-i18n="voice_settings_link">Voice and speed settings</a>
+        </div>
+        <div class="panel" aria-labelledby="setPrev">
+          <h2 id="setPrev" data-i18n="set_preview">Preview</h2>
+          <p class="preview-text" id="previewText" data-i18n="preview_text">The quick brown fox jumps over the lazy dog. Reading should feel easy and comfortable.</p>
+          <div class="btn-row">
+            <button type="button" class="btn ghost" id="readSelBtn" data-i18n="read_sel">Read selected text</button>
+            <button type="button" class="btn ghost" id="stopBtn" data-i18n="stop_read">Stop reading</button>
+            <button type="button" class="btn ghost" id="resetA11y" data-i18n="reset">Reset all</button>
+          </div>
+          <p id="syncNote" class="hint" role="status"></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= IMAGE DESCRIPTION ================= -->
+    <div class="view" id="view-image" data-view="image" hidden>
+      <header class="page-head"><h1 id="h-image" tabindex="-1" data-i18n="nav_image">Image description</h1>
+        <p class="lead small" data-i18n="img_lead">Upload a photo or picture and get a description in plain words. Useful for people who cannot see the image and for writing alt text.</p></header>
+      <section class="section" aria-labelledby="imgTitle">
+        <h2 id="imgTitle" class="sr" data-i18n="img_title">Describe an image</h2>
+        <div class="two-col">
+          <form id="imgForm" class="stack" novalidate>
+            <div class="field"><label for="imgFile" data-i18n="img_file">Choose an image (JPG, PNG, WebP or GIF)</label><input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,image/gif" /></div>
+            <div class="field"><label for="imgDetail" data-i18n="img_detail">What do you need?</label>
+              <select id="imgDetail"><option value="full" data-i18n="img_full">Full description</option><option value="short" data-i18n="img_short">Short alt text</option></select></div>
+            <button type="submit" class="btn solid" id="imgGo" data-i18n="img_go">Describe image</button>
+            <p id="imgStatus" class="hint" role="status" aria-live="polite"></p>
+            <p class="hint" data-i18n="img_privacy">Your image is sent through our server to Google's Gemini service to be described. It is not stored by this site. Do not upload private photos of other people.</p>
+          </form>
+          <div>
+            <figure class="img-prev" id="imgPrevBox" hidden><img id="imgPrev" alt="Preview of the image you chose" /><figcaption data-i18n="img_prev">Your image</figcaption></figure>
+            <div class="field"><label for="imgOut" data-i18n="img_out">Description</label><textarea id="imgOut" rows="9" readonly></textarea>
+              <div class="btn-row"><button type="button" class="btn ghost" id="imgListen" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="imgCopy" data-i18n="copy">Copy</button></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= WEBSITE CHECKER ================= -->
+    <div class="view" id="view-checker" data-view="checker" hidden>
+      <header class="page-head"><h1 id="h-checker" tabindex="-1" data-i18n="nav_checker">Website accessibility checker</h1>
+        <p class="lead small" data-i18n="chk_lead">Check a public web page, or an HTML file from your computer, for common accessibility problems. You get a score and a list of fixes.</p></header>
+      <section class="section" aria-labelledby="chkFormTitle">
+        <h2 id="chkFormTitle" class="sr" data-i18n="chk_form">Run a check</h2>
+        <form id="chkForm" class="stack wide" novalidate>
+          <div class="field"><label for="chkUrl" data-i18n="chk_url">Web address</label><input id="chkUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com" /></div>
+          <p class="or" aria-hidden="true" data-i18n="or">or</p>
+          <div class="field"><label for="chkFile" data-i18n="chk_file">HTML file (up to 1 MB)</label><input id="chkFile" type="file" accept=".html,.htm,text/html" /></div>
+          <button type="submit" class="btn solid" id="chkGo" data-i18n="chk_go">Check accessibility</button>
+          <p id="chkStatus" class="hint" role="status" aria-live="polite"></p>
+        </form>
+        <div id="chkOut" class="chk-out" tabindex="-1" hidden></div>
+        <p class="hint limits" data-i18n="chk_limits">This is an automated first check of the page source. It cannot confirm WCAG compliance: it does not run scripts, test keyboard use or screen readers, or judge whether text makes sense. Contrast is only checked for simple colours written in the page. Real testing with people is still needed.</p>
+      </section>
+    </div>
+
+    <!-- ================= DASHBOARD ================= -->
+    <div class="view" id="view-dashboard" data-view="dashboard" hidden>
+      <header class="page-head"><h1 id="h-dashboard" tabindex="-1" data-i18n="nav_dashboard">Dashboard</h1>
+        <p id="dashLead" class="lead small"></p></header>
+      <section class="section" id="dashGuest" aria-labelledby="dgTitle" hidden>
+        <div class="panel centered"><h2 id="dgTitle" data-i18n="dash_guest_title">Log in to see your dashboard</h2>
+          <p data-i18n="dash_guest_text">Your saved help, settings and shortcuts will be here, and your settings follow you to every device.</p>
+          <div class="btn-row"><button type="button" class="btn solid" id="dashLogin" data-i18n="login">Log in</button><button type="button" class="btn ghost" id="dashRegister" data-i18n="auth_create">Create account</button></div></div>
+      </section>
+      <section class="section" id="dashUser" hidden>
+        <ul class="stats">
+          <li class="stat"><span class="stat-n" id="statSaved">0</span><span data-i18n="stat_saved">Saved resources</span></li>
+          <li class="stat"><span class="stat-n" id="statLang">English</span><span data-i18n="stat_lang">Language</span></li>
+          <li class="stat"><span class="stat-n" id="statSize">100%</span><span data-i18n="stat_size">Text size</span></li>
+          <li class="stat"><span class="stat-n" id="statTheme">Light</span><span data-i18n="stat_theme">Theme</span></li>
+        </ul>
+        <div class="dash-grid">
+          <div class="panel" aria-labelledby="dsTitle"><h2 id="dsTitle" data-i18n="dash_saved">Recently saved</h2><ul id="dashSaved" class="plain-list"></ul>
+            <a class="btn ghost" href="#saved" data-i18n="dash_all_saved">See all saved</a></div>
+          <div class="panel" aria-labelledby="dqTitle"><h2 id="dqTitle" data-i18n="dash_quick">Shortcuts</h2>
+            <ul class="plain-list links"><li><a href="#/settings" data-i18n="nav_settings">Settings</a></li><li><a href="#/assistant" data-i18n="nav_assistant">AI assistant</a></li><li><a href="#/image" data-i18n="nav_image">Image description</a></li><li><a href="#/checker" data-i18n="nav_checker">Website checker</a></li><li><a href="#/profile" data-i18n="nav_profile">My profile</a></li></ul></div>
+          <div class="panel" aria-labelledby="dcTitle"><h2 id="dcTitle" data-i18n="dash_checks">Recent website checks</h2><p class="hint" data-i18n="dash_checks_note">Kept on this device only.</p><ul id="dashChecks" class="plain-list"></ul></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= PROFILE ================= -->
+    <div class="view" id="view-profile" data-view="profile" hidden>
+      <header class="page-head"><h1 id="h-profile" tabindex="-1" data-i18n="nav_profile">My profile</h1></header>
+      <section class="section" id="profGuest" hidden>
+        <div class="panel centered"><h2 data-i18n="dash_guest_title">Log in to see your dashboard</h2><button type="button" class="btn solid" id="profLogin" data-i18n="login">Log in</button></div>
+      </section>
+      <section class="section settings-grid" id="profUser" hidden>
+        <form class="panel stack" id="profForm" aria-labelledby="pfTitle" novalidate>
+          <h2 id="pfTitle" data-i18n="prof_details">Your details</h2>
+          <div class="field"><label for="pName" data-i18n="full_name">Full name</label><input id="pName" autocomplete="name" required maxlength="80" /></div>
+          <div class="field"><label for="pEmail" data-i18n="email">Email</label><input id="pEmail" readonly aria-describedby="pEmailHint" /><p id="pEmailHint" class="hint" data-i18n="prof_email_note">Your email is your log-in name and cannot be changed here.</p></div>
+          <button class="btn solid" type="submit" data-i18n="prof_save">Save details</button>
+          <p id="pfStatus" class="hint" role="status" aria-live="polite"></p>
+        </form>
+        <form class="panel stack" id="pwForm" aria-labelledby="pwTitle" novalidate>
+          <h2 id="pwTitle" data-i18n="prof_password">Change password</h2>
+          <div class="field"><label for="pwCur" data-i18n="pw_current">Current password</label><input id="pwCur" type="password" autocomplete="current-password" /></div>
+          <div class="field"><label for="pwNew" data-i18n="new_password">New password (8+ characters)</label><input id="pwNew" type="password" autocomplete="new-password" minlength="8" /></div>
+          <button class="btn solid" type="submit" data-i18n="prof_pw_save">Change password</button>
+          <p id="pwStatus" class="hint" role="status" aria-live="polite"></p>
+        </form>
+        <div class="panel" aria-labelledby="ppTitle">
+          <h2 id="ppTitle" data-i18n="prof_prefs">Your saved settings</h2>
+          <p class="hint" data-i18n="prof_prefs_note">Your settings are saved to your account every time you change them, and load when you log in on another device.</p>
+          <dl class="kv" id="profPrefs"></dl>
+          <a class="btn ghost" href="#/settings" data-i18n="prof_edit_settings">Edit settings</a>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <div id="ttsBar" class="ttsbar" role="region" aria-label="Reading controls" data-i18n-aria="tts_bar" hidden>
+    <span id="ttsBarText" class="ttsbar-text"></span>
+    <button type="button" class="btn ghost" id="barToggle" data-i18n="pause">Pause</button>
+    <button type="button" class="btn solid" id="barStop" data-i18n="stop">Stop</button>
+  </div>
 
   <footer class="site-footer">
     <p data-i18n="footer1">Inclusive Access - built for Reduced Inequalities. Information is a guide only; confirm eligibility with the official provider.</p>
@@ -170,6 +454,8 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="i18n.js"></script>
+  <script src="i18n-tools.js"></script>
   <script src="app.js"></script>
+  <script src="tools.js"></script>
 </body>
 </html>

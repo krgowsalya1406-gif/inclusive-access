@@ -25,8 +25,10 @@
     const l = (navigator.language || 'en').slice(0, 2).toLowerCase();
     return I18N[l] && l !== 'langs' && l !== 'speech' ? l : 'en';
   };
-  const defaults = { fontScale: 1, contrast: false, dyslexia: false, spacing: false, reduceMotion: false };
-  let prefs = { ...defaults, lang: detectLang(), state: '', ...store.get('ia_prefs', {}) };
+  const defaults = { fontScale: 1, lineHeight: 1.6, contrast: false, dyslexia: false, spacing: false, reduceMotion: false, theme: 'system', cb: 'none', ttsRate: 1, ttsVoice: '' };
+  const storedPrefs = store.get('ia_prefs', {});
+  let prefs = { ...defaults, lang: detectLang(), state: '', ...storedPrefs };
+  if (storedPrefs.lineHeight === undefined && storedPrefs.spacing) prefs.lineHeight = 2; // older versions used one 'wide spacing' switch
   if (!I18N.langs[prefs.lang]) prefs.lang = 'en';
 
   const t = (key, vars = {}) => {
@@ -47,18 +49,32 @@
   }
 
   /* ---------- accessibility settings ---------- */
+  const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+  const resolvedTheme = () => (prefs.theme === 'dark' || (prefs.theme === 'system' && mqDark.matches) ? 'dark' : 'light');
   function applyPrefs() {
     root.style.setProperty('--fs', prefs.fontScale);
+    root.style.setProperty('--lh', prefs.lineHeight);
     root.dataset.contrast = prefs.contrast ? 'high' : 'normal';
     root.dataset.dyslexia = prefs.dyslexia ? 'on' : 'off';
     root.dataset.spacing = prefs.spacing ? 'wide' : 'normal';
     root.dataset.motion = prefs.reduceMotion ? 'reduce' : 'auto';
+    root.dataset.theme = resolvedTheme();
+    root.dataset.cb = prefs.cb || 'none';
     $('#sizeOut').textContent = Math.round(prefs.fontScale * 100) + '%';
     $('#optContrast').checked = prefs.contrast;
     $('#optDyslexia').checked = prefs.dyslexia;
     $('#optSpacing').checked = prefs.spacing;
     $('#optMotion').checked = prefs.reduceMotion;
+    $('#lhRange').value = prefs.lineHeight; $('#lhOut').textContent = Number(prefs.lineHeight).toFixed(1);
+    $$('input[name=theme]').forEach((r) => { r.checked = r.value === prefs.theme; });
+    $('#cbSel').value = prefs.cb || 'none';
+    const dark = resolvedTheme() === 'dark';
+    $('#themeBtn use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+    $('#themeBtn').setAttribute('aria-label', t(dark ? 'theme_to_light' : 'theme_to_dark'));
+    const meta = $('meta[name=theme-color]'); if (meta) meta.content = dark ? '#0d151b' : '#0b4f6c';
+    document.dispatchEvent(new CustomEvent('ia:prefs'));
   }
+  mqDark.addEventListener('change', () => { if (prefs.theme === 'system') applyPrefs(); });
   let syncTimer;
   function savePrefs() {
     store.set('ia_prefs', prefs); applyPrefs();
@@ -69,26 +85,68 @@
   $('#sizeDown').onclick = () => setSize(-0.1);
   [['#optContrast', 'contrast'], ['#optDyslexia', 'dyslexia'], ['#optSpacing', 'spacing'], ['#optMotion', 'reduceMotion']]
     .forEach(([sel, key]) => $(sel).addEventListener('change', (e) => { prefs[key] = e.target.checked; savePrefs(); }));
-  $('#resetA11y').onclick = () => { prefs = { ...defaults, lang: prefs.lang, state: prefs.state }; savePrefs(); toast(t('reset_done')); };
+  $('#lhRange').addEventListener('input', (e) => { prefs.lineHeight = +e.target.value; savePrefs(); });
+  $$('input[name=theme]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { prefs.theme = r.value; savePrefs(); } }));
+  $('#cbSel').addEventListener('change', (e) => { prefs.cb = e.target.value; savePrefs(); });
+  $('#themeBtn').onclick = () => { prefs.theme = resolvedTheme() === 'dark' ? 'light' : 'dark'; savePrefs(); };
+  $('#resetA11y').onclick = () => { prefs = { ...defaults, lang: prefs.lang, state: prefs.state }; savePrefs(); toast(t('settings_reset')); };
   if (window.matchMedia('(prefers-contrast: more)').matches && !store.get('ia_prefs', null)) prefs.contrast = true;
   applyPrefs();
 
-  /* ---------- text to speech (in the chosen language) ---------- */
+  /* ---------- text to speech: play, pause, resume, stop, speed and voice ---------- */
   const synth = window.speechSynthesis;
   const speechLang = () => I18N.speech[prefs.lang] || 'en-IN';
-  function speak(text) {
-    if (!synth) return toast(t('toast_no_tts'));
-    synth.cancel();
-    const chunks = text.replace(/\s+/g, ' ').match(/.{1,220}(\s|$)/g) || [];
-    chunks.forEach((c) => { const u = new SpeechSynthesisUtterance(c.trim()); u.lang = speechLang(); synth.speak(u); });
+  let voices = [];
+  const loadVoices = () => { voices = synth ? synth.getVoices() : []; document.dispatchEvent(new CustomEvent('ia:voices')); };
+  if (synth) { loadVoices(); if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices); }
+  const voicesForLang = () => voices.filter((v) => v.lang.toLowerCase().startsWith(speechLang().slice(0, 2).toLowerCase()));
+  function pickVoice() {
+    if (!voices.length) loadVoices(); // some browsers fill the list late
+    const lang = speechLang().toLowerCase(), base = lang.slice(0, 2);
+    const chosen = prefs.ttsVoice && voices.find((v) => v.voiceURI === prefs.ttsVoice);
+    if (chosen && chosen.lang.toLowerCase().startsWith(base)) return chosen;
+    return voices.find((v) => v.lang.toLowerCase() === lang) || voices.find((v) => v.lang.toLowerCase().startsWith(base)) || null;
   }
-  const stopSpeaking = () => synth && synth.cancel();
-  $('#readPageBtn').onclick = () => speak($('#main').innerText);
+  // The text is read in short pieces. Pause stops after the current piece is cancelled and Resume starts that piece again,
+  // which works the same in every browser (native pause is unreliable on some phones).
+  const tts = { chunks: [], i: 0, state: 'idle', id: 0, label: '' };
+  function ttsUI() {
+    const bar = $('#ttsBar'); bar.hidden = tts.state === 'idle';
+    $('#barToggle').textContent = t(tts.state === 'paused' ? 'resume' : 'pause');
+    $('#ttsBarText').textContent = t(tts.state === 'paused' ? 'tts_paused' : 'tts_reading') + (tts.label ? ': ' + tts.label : '');
+    document.dispatchEvent(new CustomEvent('ia:tts', { detail: tts.state }));
+  }
+  function playFrom(i) {
+    if (i >= tts.chunks.length) { tts.state = 'idle'; tts.chunks = []; return ttsUI(); }
+    const id = tts.id; tts.i = i;
+    const u = new SpeechSynthesisUtterance(tts.chunks[i]);
+    u.lang = speechLang(); u.rate = Math.min(2, Math.max(0.5, Number(prefs.ttsRate) || 1));
+    const v = pickVoice(); if (v) u.voice = v;
+    u.onend = () => { if (id === tts.id && tts.state === 'speaking') playFrom(i + 1); };
+    u.onerror = (e) => {
+      if (id !== tts.id || e.error === 'canceled' || e.error === 'interrupted') return;
+      tts.id++; tts.state = 'idle'; tts.chunks = []; ttsUI(); toast(t('tts_error'));
+    };
+    synth.speak(u);
+  }
+  function speak(text, label = '') {
+    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return toast(t('toast_no_tts'));
+    const chunks = (String(text).replace(/\s+/g, ' ').trim().match(/.{1,220}(\s|$)/g) || []).map((c) => c.trim()).filter(Boolean);
+    if (!chunks.length) return;
+    synth.cancel(); tts.id++; tts.chunks = chunks; tts.state = 'speaking'; tts.label = label.slice(0, 40);
+    ttsUI(); playFrom(0);
+  }
+  function pauseSpeaking() { if (tts.state !== 'speaking') return; tts.state = 'paused'; tts.id++; synth.cancel(); ttsUI(); }
+  function resumeSpeaking() { if (tts.state !== 'paused') return; tts.state = 'speaking'; tts.id++; ttsUI(); playFrom(tts.i); }
+  function stopSpeaking() { if (!synth) return; tts.id++; tts.state = 'idle'; tts.chunks = []; synth.cancel(); ttsUI(); }
+  $('#readPageBtn').onclick = () => speak($('#main').innerText, t('read_page_label'));
   $('#readSelBtn').onclick = () => {
     const sel = String(window.getSelection()).trim();
     sel ? speak(sel) : toast(t('toast_select'));
   };
   $('#stopBtn').onclick = stopSpeaking;
+  $('#barStop').onclick = stopSpeaking;
+  $('#barToggle').onclick = () => (tts.state === 'paused' ? resumeSpeaking() : pauseSpeaking());
 
   /* ---------- directory ---------- */
   const state = { cat: '' };
@@ -120,6 +178,7 @@
       : lastResults.length ? t('results_n', { n: lastResults.length }) : t('results_none');
   }
   function renderSaved() {
+    document.dispatchEvent(new CustomEvent('ia:saved'));
     if (!token) { $('#savedList').innerHTML = ''; $('#savedMsg').textContent = t('saved_login'); return; }
     $('#savedMsg').textContent = savedCache.length === 1 ? t('saved_one') : savedCache.length ? t('saved_n', { n: savedCache.length }) : t('saved_none');
     $('#savedList').innerHTML = savedCache.map(cardHTML).join('');
@@ -190,7 +249,7 @@
     const find = (id) => [...lastResults, ...savedCache].find((x) => x.id === +id);
     const s = e.target.closest('[data-save]'); if (s) return toggleSave(+s.dataset.save);
     const r = e.target.closest('[data-read]');
-    if (r) { const i = find(r.dataset.read); if (i) speak(`${i.title}. ${t('provided_by')} ${i.provider}. ${i.description}`); return; }
+    if (r) { const i = find(r.dataset.read); if (i) speak(`${i.title}. ${t('provided_by')} ${i.provider}. ${i.description}`, i.title); return; }
     const sh = e.target.closest('[data-share]');
     if (sh) { const i = find(sh.dataset.share); if (i) shareItem(i); return; }
     const pr = e.target.closest('[data-printlist]');
@@ -214,18 +273,30 @@
     $('#chatLog').appendChild(d); $('#chatLog').scrollTop = 1e6; return d;
   }
   const hello = addMsg(t('hello'), 'bot');
+  const PAGE_LABEL = { hub: 'nav_find', settings: 'nav_settings', speech: 'nav_speech', image: 'nav_image', checker: 'nav_checker', dashboard: 'nav_dashboard', assistant: 'nav_assistant' };
   async function ask(text) {
     addMsg(text, 'me'); history.push({ role: 'user', text });
     const wait = addMsg(t('thinking'), 'bot');
+    $('#chatSend').disabled = true;
     try {
-      const { reply } = await api('/ai/chat', { method: 'POST', body: { message: text, history: history.slice(0, -1), lang: prefs.lang } });
+      const { reply, links = [], sources = [] } = await api('/ai/chat', { method: 'POST', body: { message: text, history: history.slice(0, -1), lang: prefs.lang } });
       wait.textContent = reply; history.push({ role: 'model', text: reply });
+      const shown = links.filter((l) => PAGE_LABEL[l]);
+      if (shown.length) {
+        const box = document.createElement('div'); box.className = 'msg-links';
+        shown.forEach((l) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.dataset.go = l; b.textContent = t('open') + ': ' + t(PAGE_LABEL[l]); box.appendChild(b); });
+        wait.appendChild(box);
+      }
+      $('#chatLog').scrollTop = 1e6;
     } catch (e) { wait.textContent = e.message; }
+    finally { $('#chatSend').disabled = false; }
   }
   $('#chatForm').addEventListener('submit', (e) => {
     e.preventDefault(); const v = $('#chatInput').value.trim(); if (!v) return;
     $('#chatInput').value = ''; ask(v);
   });
+  $$('.chip[data-q]').forEach((c) => c.addEventListener('click', () => { ask(c.dataset.q); $('#chatInput').focus(); }));
+  document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) navigate(g.dataset.go); });
 
   /* ---------- auth ---------- */
   let mode = 'login';
@@ -289,7 +360,7 @@
     token = null; user = null; store.set('ia_token', null); savedIds.clear(); savedCache = [];
     renderAuth(); renderSaved(); loadResources(); toast(t('toast_out'));
   };
-  function renderAuth() { $('#authBtn').textContent = t(user ? 'logout' : 'login'); renderSaved(); }
+  function renderAuth() { $('#authBtn').textContent = t(user ? 'logout' : 'login'); renderSaved(); document.dispatchEvent(new CustomEvent('ia:auth')); }
   async function restoreSession() {
     if (!token) return;
     try { user = (await api('/auth/me')).user; adoptServerPrefs(); renderAuth(); await loadSaved(); }
@@ -309,7 +380,44 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceBtn = $('#voiceBtn');
   let rec = null, listening = false;
-  const go = (id) => { const el = document.getElementById(id); if (el) { el.scrollIntoView(); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } };
+  /* ---------- pages (hash routes like #/settings) and in-page anchors (#hub) ---------- */
+  const VIEWS = ['home', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile'];
+  let currentView = 'home';
+  const viewTitle = (v) => (v === 'home' ? t('hero_title') : t('nav_' + v)) + ' - Inclusive Access';
+  function showView(name) {
+    if (!VIEWS.includes(name)) name = 'home';
+    $$('.view').forEach((v) => { v.hidden = v.dataset.view !== name; });
+    $$('#siteNav a[data-route]').forEach((a) => { if (a.dataset.route === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const changed = currentView !== name; currentView = name;
+    document.title = viewTitle(name);
+    closeMenu();
+    if (changed) document.dispatchEvent(new CustomEvent('ia:view', { detail: name }));
+  }
+  const go = (id) => {
+    const el = document.getElementById(id); if (!el) return;
+    const v = el.closest('.view'); if (v && v.hidden) showView(v.dataset.view);
+    closeMenu(); el.scrollIntoView(); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true });
+  };
+  function route() {
+    const h = location.hash;
+    const m = h.match(/^#\/([a-z]+)$/);
+    if (m) {
+      showView(m[1]); window.scrollTo(0, 0);
+      const head = m[1] === 'home' ? $('#heroTitle') : $('#h-' + m[1]);
+      if (head) { head.setAttribute('tabindex', '-1'); head.focus({ preventScroll: true }); }
+    } else if (h.length > 1 && !/^#reset=/.test(h)) go(h.slice(1));
+    else showView('home');
+  }
+  function navigate(target) {
+    if (VIEWS.includes(target)) { const h = '#/' + target; if (location.hash === h) route(); else location.hash = h; }
+    else go(target);
+  }
+  window.addEventListener('hashchange', route);
+  const menuBtn = $('#menuBtn');
+  function closeMenu() { $('#siteNav').classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }
+  menuBtn.onclick = () => { const open = $('#siteNav').classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(open)); };
+  $('#siteNav').addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#siteNav').classList.contains('open')) { closeMenu(); menuBtn.focus(); } });
   const catTab = (c) => { go('hub'); $(`#tabs [data-cat="${c}"]`).click(); };
 
   // Spoken commands in Hindi and Tamil (same actions as the English list below). Native-speaker review recommended.
@@ -326,7 +434,13 @@
       [/रुको|रुकिए|बंद करो|चुप/, stopSpeaking],
       [/बड़ा|बड़े|बढ़ाओ|ज़ूम इन/, () => setSize(0.1)],
       [/छोटा|छोटे|घटाओ|ज़ूम आउट/, () => setSize(-0.1)],
-      [/कॉन्ट्रास्ट|कंट्रास्ट|विरोधाभास/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }]
+      [/कॉन्ट्रास्ट|कंट्रास्ट|विरोधाभास/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }],
+      [/सेटिंग/, () => navigate('settings')],
+      [/चित्र|तस्वीर|फोटो/, () => navigate('image')],
+      [/जाँच|जांच|चेकर/, () => navigate('checker')],
+      [/डैशबोर्ड/, () => navigate('dashboard')],
+      [/आवाज़|आवाज|बोलने/, () => navigate('speech')],
+      [/डार्क|अंधेरा/, () => { prefs.theme = 'dark'; savePrefs(); }]
     ],
     ta: [
       [/கல்வி|படிப்பு|பாடம்/, () => catTab('education')],
@@ -340,13 +454,29 @@
       [/நிறுத்து|அமைதி/, stopSpeaking],
       [/பெரிய|பெரிதாக்கு|அதிகரி/, () => setSize(0.1)],
       [/சிறிய|சிறிதாக்கு|குறை/, () => setSize(-0.1)],
-      [/கான்ட்ராஸ்ட்|மாறுபாடு|வேறுபாடு/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }]
+      [/கான்ட்ராஸ்ட்|மாறுபாடு|வேறுபாடு/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }],
+      [/அமைப்பு|செட்டிங்/, () => navigate('settings')],
+      [/படம்|புகைப்படம்/, () => navigate('image')],
+      [/சரிபார்|செக்கர்/, () => navigate('checker')],
+      [/டாஷ்போர்டு|முகப்புப் பலகை/, () => navigate('dashboard')],
+      [/குரல்|பேச்சு/, () => navigate('speech')],
+      [/இருள்|டார்க்/, () => { prefs.theme = 'dark'; savePrefs(); }]
     ]
   };
 
+  let heardTimer;
+  function showHeard(msg) {
+    const b = $('#heardBar'); b.textContent = msg; b.hidden = false;
+    clearTimeout(heardTimer); heardTimer = setTimeout(() => { b.hidden = true; }, 7000);
+  }
   function handleVoice(text) {
-    text = text.toLowerCase().trim();
+    text = text.toLowerCase().trim().replace(/[.,!?]+$/, '');
     const rules = [
+      [/(go to|open|show)\s+(the\s+)?(settings|speech|image|picture|photo|checker|accessibility checker|dashboard|profile)/, (m) => navigate({ picture: 'image', photo: 'image', 'accessibility checker': 'checker' }[m[3]] || m[3])],
+      [/(dark|night) (mode|theme)/, () => { prefs.theme = 'dark'; savePrefs(); }],
+      [/light (mode|theme)/, () => { prefs.theme = 'light'; savePrefs(); }],
+      [/^(pause|pause reading)$/, pauseSpeaking],
+      [/^(resume|continue|continue reading)$/, resumeSpeaking],
       [/(go to|open|show).*(education|learn|course)/, () => catTab('education')],
       [/(go to|open|show).*(employment|job|work)/, () => catTab('employment')],
       [/(go to|open|show).*(service|scheme|government)/, () => catTab('services')],
@@ -362,15 +492,15 @@
       [/^search (for )?(.+)/, (m) => { go('hub'); $('#q').value = m[2]; loadResources(); }],
       [/^ask (.+)/, (m) => { go('assistant'); ask(m[1]); }]
     ];
-    for (const [re, fn] of rules) { const m = text.match(re); if (m) { fn(m); toast(t('heard', { t: text })); return; } }
+    for (const [re, fn] of rules) { const m = text.match(re); if (m) { fn(m); showHeard(t('heard', { t: text })); return; } }
     // Hindi / Tamil: short phrases are commands; anything longer is a question for the assistant
     if (prefs.lang !== 'en') {
       if (text.split(/\s+/).length <= 5) {
-        for (const [re, fn] of (LOCAL_RULES[prefs.lang] || [])) { const m = text.match(re); if (m) { fn(m); toast(t('heard', { t: text })); return; } }
+        for (const [re, fn] of (LOCAL_RULES[prefs.lang] || [])) { const m = text.match(re); if (m) { fn(m); showHeard(t('heard', { t: text })); return; } }
       }
       go('assistant'); ask(text); return;
     }
-    toast(t('not_understood', { t: text }));
+    showHeard(t('not_understood', { t: text }));
   }
   function voiceLabel() { voiceBtn.textContent = t(listening ? 'voice_on' : 'voice'); }
   voiceBtn.addEventListener('click', () => {
@@ -392,12 +522,23 @@
     const sel = $('#langSel');
     sel.innerHTML = Object.entries(I18N.langs).map(([k, v]) => `<option value="${k}" lang="${k}">${esc(v)}</option>`).join('');
     sel.value = prefs.lang;
+    const sel2 = $('#langSel2'); sel2.innerHTML = sel.innerHTML; sel2.value = prefs.lang;
     if (!history.length) hello.textContent = t('hello');
     voiceLabel(); setMode(mode); renderAuth(); renderResults(); loadStates();
-    document.title = t('hero_title') + ' - Inclusive Access';
-    stopSpeaking();
+    document.title = viewTitle(currentView);
+    stopSpeaking(); applyPrefs();
+    document.dispatchEvent(new CustomEvent('ia:lang'));
   }
-  $('#langSel').addEventListener('change', (e) => { prefs.lang = e.target.value; savePrefs(); applyLang(); });
+  const changeLang = (e) => { prefs.lang = e.target.value; savePrefs(); applyLang(); };
+  $('#langSel').addEventListener('change', changeLang);
+  $('#langSel2').addEventListener('change', changeLang);
+
+  /* quick actions on the landing page */
+  $('.quick-card').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    ({ 'size-up': () => setSize(0.1), 'size-down': () => setSize(-0.1), theme: () => $('#themeBtn').click(),
+      contrast: () => { prefs.contrast = !prefs.contrast; savePrefs(); }, voice: () => voiceBtn.click() })[b.dataset.act]();
+  });
 
   /* ---------- offline + install (PWA) ---------- */
   const syncOnline = () => { $('#offlineBanner').hidden = navigator.onLine; };
@@ -413,5 +554,19 @@
 
   /* ---------- init ---------- */
   applyLang();
+  route();
   restoreSession().finally(loadResources);
+
+  /* ---------- bridge for tools.js (the newer pages) ---------- */
+  window.IA = {
+    $, $$, esc, t, api, toast, store, navigate, go, ask, openAuth, speak, pauseSpeaking, resumeSpeaking, stopSpeaking, tts,
+    get prefs() { return prefs; }, savePrefs, speechLang, voices: () => voices, voicesForLang, pickVoice,
+    get user() { return user; }, set user(u) { user = u; renderAuth(); }, get token() { return token; },
+    setToken(tk) { token = tk; store.set('ia_token', tk); },
+    get saved() { return savedCache; }, get view() { return currentView; }, loadResources,
+    searchDirectory(q) { navigate('hub'); $('#q').value = q; loadResources(); },
+    stopCommands() { if (listening && rec) rec.stop(); }, showHeard, handleVoice, get listening() { return listening; },
+    syncPrefsNow: () => (token ? api('/auth/preferences', { method: 'PUT', body: prefs }) : Promise.resolve())
+  };
+  document.dispatchEvent(new CustomEvent('ia:ready'));
 })();

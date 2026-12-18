@@ -85,13 +85,44 @@ router.get('/me', requireAuth, wrap(async (req, res) => {
   res.json({ user: publicUser(user) });
 }));
 
-// Accessibility preferences follow the user across devices
+// Accessibility preferences follow the user across devices. Every value is checked, so the stored JSON stays small and safe.
+const PREF_RULES = {
+  fontScale: (v) => typeof v === 'number' && v >= 0.8 && v <= 2,
+  lineHeight: (v) => typeof v === 'number' && v >= 1.2 && v <= 2.6,
+  contrast: (v) => typeof v === 'boolean',
+  dyslexia: (v) => typeof v === 'boolean',
+  spacing: (v) => typeof v === 'boolean',
+  reduceMotion: (v) => typeof v === 'boolean',
+  theme: (v) => ['light', 'dark', 'system'].includes(v),
+  cb: (v) => ['none', 'rg', 'by', 'mono'].includes(v),
+  lang: (v) => ['en', 'hi', 'ta'].includes(v),
+  state: (v) => typeof v === 'string' && v.length <= 60,
+  ttsRate: (v) => typeof v === 'number' && v >= 0.5 && v <= 2,
+  ttsVoice: (v) => typeof v === 'string' && v.length <= 200
+};
 router.put('/preferences', requireAuth, wrap(async (req, res) => {
-  const allowed = ['fontScale', 'contrast', 'dyslexia', 'spacing', 'reduceMotion', 'lang', 'state'];
   const prefs = {};
-  for (const k of allowed) if (k in req.body) prefs[k] = req.body[k];
+  for (const [k, ok] of Object.entries(PREF_RULES)) if (k in req.body && ok(req.body[k])) prefs[k] = req.body[k];
   await db.query('UPDATE users SET preferences = $1 WHERE id = $2', [JSON.stringify(prefs), req.userId]);
   res.json({ preferences: prefs });
+}));
+
+router.put('/profile', requireAuth, wrap(async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (name.length < 2 || name.length > 80) return res.status(400).json({ error: 'Please enter your name (2 to 80 characters).' });
+  const user = await db.one('UPDATE users SET name = $1 WHERE id = $2 RETURNING *', [name, req.userId]);
+  res.json({ user: publicUser(user) });
+}));
+
+router.put('/password', requireAuth, wrap(async (req, res) => {
+  const current = String(req.body.current || '');
+  const password = String(req.body.password || '');
+  if (password.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+  const user = await db.one('SELECT * FROM users WHERE id = $1', [req.userId]);
+  if (!user || !(await bcrypt.compare(current, user.password_hash))) return res.status(400).json({ error: 'Your current password is not correct.' });
+  await db.query('UPDATE users SET password_hash = $1, password_changed_at = now() WHERE id = $2', [await bcrypt.hash(password, 12), req.userId]);
+  // other devices are signed out; this one gets a fresh token
+  res.json({ token: sign(user), ok: true });
 }));
 
 module.exports = router;

@@ -82,6 +82,33 @@ const EMAIL = 't' + Date.now() + '@x.com';
   r = await call('/api/auth/reset', { method: 'POST', body: { token: expired, password: 'newpassword2' } }); assert.strictEqual(r.status, 400, 'expired link');
 
   const html = await (await fetch(base + '/')).text(); assert.ok(html.includes('<html'));
+
+  // --- profile, password change and validated preferences (a fresh account, so earlier tests cannot interfere)
+  const EMAIL2 = 'p' + Date.now() + '@x.com';
+  r = await call('/api/auth/register', { method: 'POST', body: { name: 'Prof User', email: EMAIL2, password: 'password1' } });
+  const token2 = r.data.token;
+  r = await call('/api/auth/preferences', { method: 'PUT', body: { theme: 'dark', cb: 'rg', lineHeight: 2, ttsRate: 1.5, fontScale: 99, lang: 'xx', evil: '<script>', contrast: 'yes' } }, token2)
+  assert.deepStrictEqual(r.data.preferences, { theme: 'dark', cb: 'rg', lineHeight: 2, ttsRate: 1.5 }, 'invalid preference values and unknown keys are dropped');
+  r = await call('/api/auth/me', {}, token2); assert.strictEqual(r.data.user.preferences.theme, 'dark', 'preferences persist');
+  r = await call('/api/auth/profile', { method: 'PUT', body: { name: 'A' } }, token2); assert.strictEqual(r.status, 400, 'name too short');
+  r = await call('/api/auth/profile', { method: 'PUT', body: { name: 'New Name' } }, token2); assert.strictEqual(r.data.user.name, 'New Name');
+  r = await call('/api/auth/profile', { method: 'PUT', body: { name: 'X Y' } }); assert.strictEqual(r.status, 401, 'profile needs login');
+  r = await call('/api/auth/password', { method: 'PUT', body: { current: 'wrong-pass', password: 'brandnew123' } }, token2); assert.strictEqual(r.status, 400, 'wrong current password');
+  r = await call('/api/auth/password', { method: 'PUT', body: { current: 'password1', password: 'short' } }, token2); assert.strictEqual(r.status, 400, 'short new password');
+  r = await call('/api/auth/password', { method: 'PUT', body: { current: 'password1', password: 'brandnew123' } }, token2);
+  assert.strictEqual(r.status, 200); const fresh = r.data.token;
+  r = await call('/api/auth/me', {}, fresh); assert.strictEqual(r.status, 200, 'new token works');
+  r = await call('/api/auth/login', { method: 'POST', body: { email: EMAIL2, password: 'password1' } }); assert.strictEqual(r.status, 401, 'old password rejected');
+  r = await call('/api/auth/login', { method: 'POST', body: { email: EMAIL2, password: 'brandnew123' } }); assert.strictEqual(r.status, 200, 'new password accepted');
+
+  // --- assistant without an AI key: site questions get page links, simplify says what it can do
+  r = await call('/api/ai/chat', { method: 'POST', body: { message: 'What can this website do?', lang: 'en' } });
+  assert.ok(r.data.links.includes('settings') && r.data.links.includes('checker') && r.data.ai === false, 'site question gets links');
+  r = await call('/api/ai/chat', { method: 'POST', body: { message: 'How do I change the text size?', lang: 'en' } });
+  assert.ok(r.data.links.includes('settings'), 'settings link for text size');
+  r = await call('/api/ai/chat', { method: 'POST', body: { mode: 'simplify', message: 'First sentence here. Second one follows.', lang: 'en' } });
+  assert.strictEqual(r.data.reply, 'First sentence here.\nSecond one follows.'); assert.ok(r.data.note);
+  r = await call('/api/ai/chat', { method: 'POST', body: { mode: 'simplify', message: '  ' } }); assert.strictEqual(r.status, 400);
   console.log('All smoke tests passed.');
   process.exit(0);
 })().catch((e) => { console.error('FAILED:', e); process.exit(1); });

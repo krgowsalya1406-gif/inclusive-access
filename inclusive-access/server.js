@@ -7,6 +7,7 @@ const rateLimit = require('express-rate-limit');
 require('./src/db'); // initialises schema + seed data
 
 const app = express();
+app.set('trust proxy', 1); // behind Render's proxy: use the real client IP for rate limiting
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(express.json({ limit: '50kb' }));

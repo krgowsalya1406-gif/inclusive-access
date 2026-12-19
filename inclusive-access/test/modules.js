@@ -68,5 +68,34 @@ const call = async (path, { method = 'GET', body, token } = {}) => {
   r = await call('/api/auth/me', { method: 'DELETE', token: a.token, body: { password: 'password1' } }); assert.strictEqual(r.status, 200);
   r = await call('/api/auth/me', { token: a.token }); assert.strictEqual(r.status, 401, 'account is gone');
   r = await call('/api/auth/login', { method: 'POST', body: { email: 'alice@x.com', password: 'password1' } }); assert.strictEqual(r.status, 401);
+    const carol = await reg('Carol Test', 'carol@x.com');
+  // feedback: categories, rating, screenshot validation, anonymity, admin management
+  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40)]).toString('base64');
+  r = await call('/api/feedback', { method: 'POST', body: { message: 'ok' } }); assert.strictEqual(r.status, 400);
+  r = await call('/api/feedback', { method: 'POST', body: { message: 'Button does not work', rating: 9 } }); assert.strictEqual(r.status, 400);
+  r = await call('/api/feedback', { method: 'POST', body: { message: 'Button does not work', screenshot: Buffer.from('<script>alert(1)</script>').toString('base64') } }); assert.strictEqual(r.status, 400, 'non-image refused');
+  r = await call('/api/feedback', { method: 'POST', token: carol.token, body: { message: 'Button does not work on Routes', category: 'broken', rating: 2, screenshot: PNG } }); assert.strictEqual(r.status, 201);
+  r = await call('/api/feedback', { method: 'POST', token: carol.token, body: { message: 'Please add more services', anonymous: true, contact: 'me@x.com' } }); assert.strictEqual(r.status, 201);
+  r = await call('/api/feedback/admin/list', { token: carol.token }); assert.strictEqual(r.status, 403);
+  r = await call('/api/feedback/admin/list', { token: boss.token }); assert.ok(r.data.feedback.length >= 2);
+  const fbAnon = r.data.feedback.find((f) => f.message.startsWith('Please add')); assert.strictEqual(fbAnon.contact, null, 'anonymous drops contact');
+  assert.ok(!('user_id' in fbAnon), 'reporter never shown');
+  const fbShot = r.data.feedback.find((f) => f.has_shot);
+  r = await call('/api/feedback/admin/' + fbShot.id + '/screenshot', { token: boss.token }); assert.ok(r.data.image.startsWith('data:image/png;base64,'));
+  r = await call('/api/feedback/admin/' + fbShot.id, { method: 'PATCH', token: boss.token, body: { status: 'resolved' } }); assert.strictEqual(r.status, 200);
+  r = await call('/api/feedback/admin/' + fbShot.id, { method: 'PATCH', token: boss.token, body: { status: 'nope' } }); assert.strictEqual(r.status, 400);
+
+  // admin: users and directory content
+  r = await call('/api/admin/users', { token: carol.token }); assert.strictEqual(r.status, 403);
+  r = await call('/api/admin/users'); assert.strictEqual(r.status, 401);
+  r = await call('/api/admin/users', { token: boss.token }); assert.ok(r.data.users.length >= 2); assert.ok(!('password_hash' in r.data.users[0]) && !('preferences' in r.data.users[0]));
+  const bossRow = r.data.users.find((u) => u.email === 'boss@x.com'); const aliceRow = r.data.users.find((u) => u.email === 'carol@x.com');
+  r = await call('/api/admin/users/' + bossRow.id, { method: 'DELETE', token: boss.token }); assert.strictEqual(r.status, 400);
+  r = await call('/api/admin/resources', { token: boss.token }); const res0 = r.data.resources[0]; assert.ok(res0);
+  r = await call('/api/admin/resources/' + res0.id + '/verify', { method: 'POST', token: carol.token }); assert.strictEqual(r.status, 403);
+  r = await call('/api/admin/resources/' + res0.id + '/verify', { method: 'POST', token: boss.token }); assert.strictEqual(r.status, 200);
+  r = await call('/api/admin/resources', { token: boss.token }); assert.ok(r.data.resources.find((x) => x.id === res0.id).verified_on, 'verified date stored');
+  r = await call('/api/admin/users/' + aliceRow.id, { method: 'DELETE', token: boss.token }); assert.strictEqual(r.status, 200);
+  r = await call('/api/auth/me', { token: carol.token }); assert.ok(r.status === 401 || r.status === 404, 'deleted user cannot log in with old token');
   console.log('module tests passed'); process.exit(0);
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

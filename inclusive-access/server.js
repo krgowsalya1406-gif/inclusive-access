@@ -24,6 +24,7 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
 // Larger bodies only where needed (HTML upload for the checker, a photo for image description)
 app.use('/api/checker', express.json({ limit: '1.2mb' }));
 app.use('/api/vision', express.json({ limit: '8mb' }));
+app.use('/api/feedback', express.json({ limit: '1.6mb' })); // optional screenshot
 app.use(express.json({ limit: '50kb' }));
 
 const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false });
@@ -44,6 +45,7 @@ app.use('/api/feedback', require('./src/routes/feedback'));
 app.use('/api/activity', require('./src/routes/activity'));
 app.use('/api/cards', require('./src/routes/cards'));
 app.use('/api/barriers', require('./src/routes/barriers'));
+app.use('/api/admin', require('./src/routes/admin'));
 
 // Third-party browser libraries are served from this site (installed with npm), never from a CDN
 const nm = (p) => path.join(__dirname, 'node_modules', p);

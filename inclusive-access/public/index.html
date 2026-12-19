@@ -43,6 +43,11 @@
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-tools" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 13v7M13 16.5h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6 4.5 9 4.5 12 6.5c3-2 6-2 8-1v13c-2-1-5-1-8 1-3-2-6-2-8-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sos" viewBox="0 0 24 24"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </defs></svg>
   <a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
   <div id="offlineBanner" class="offline" role="status" hidden data-i18n="offline">You are offline.</div>
@@ -53,6 +58,7 @@
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="7.5" r="2.2" fill="currentColor"/><path d="M7 11.5h14M14 11.5v5.5m0 0-4 5m4-5 4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <span>Inclusive Access</span>
     </a>
+    <button type="button" class="nav-collapse" id="navCollapse" aria-pressed="false" aria-label="Collapse menu" data-i18n-aria="nav_collapse"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chev"/></svg></button>
     <nav id="siteNav" aria-label="Main">
       <ul>
           <li><a href="#/home" data-route="home"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span data-i18n="nav_home">Home</span></a></li>
@@ -74,11 +80,20 @@
           <li><a href="#/routes" data-route="routes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-map"/></svg><span data-i18n="nav_routes">Accessible Routes</span></a></li>
           <li data-adv><a href="#/checker" data-route="checker"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-radar"/></svg><span data-i18n="nav_checker">Barrier Radar</span></a></li>
       </ul>
+      <p class="nav-label" id="ngLife" data-i18n="ng_life">Life and safety</p>
+      <ul aria-labelledby="ngLife">
+          <li><a href="#/emergency" data-route="emergency"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sos"/></svg><span data-i18n="nav_emergency">Emergency Centre</span></a></li>
+          <li><a href="#/planner" data-route="planner"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span data-i18n="nav_planner">Daily Planner</span></a></li>
+          <li><a href="#/living" data-route="living"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-list"/></svg><span data-i18n="nav_living">Independent Living</span></a></li>
+          <li><a href="#/alerts" data-route="alerts"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span data-i18n="nav_alerts">Visual Alerts</span></a></li>
+          <li><a href="#/captions" data-route="captions"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span data-i18n="nav_captions">Live Captions</span></a></li>
+      </ul>
       <p class="nav-label" id="ngMe" data-i18n="ng_me">Me</p>
       <ul aria-labelledby="ngMe">
           <li><a href="#/passport" data-route="passport"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-id"/></svg><span data-i18n="nav_passport">Accessibility Passport</span></a></li>
           <li data-adv><a href="#/dashboard" data-route="dashboard"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg><span data-i18n="nav_dashboard">Dashboard</span></a></li>
           <li data-adv><a href="#/activity" data-route="activity"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span data-i18n="nav_activity">My activity</span></a></li>
+          <li><a href="#/feedback" data-route="feedback"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="nav_feedback2">Feedback and support</span></a></li>
           <li><a href="#/settings" data-route="settings"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg><span data-i18n="nav_settings">Settings</span></a></li>
           <li id="navAdmin" hidden><a href="#/admin" data-route="admin"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span data-i18n="nav_admin">Admin</span></a></li>
       </ul>
@@ -764,6 +779,204 @@
         <dl class="admstats" id="admStats"></dl>
         <h2 data-i18n="admin_reports">Barrier reports</h2>
         <ul id="admReports" class="adm-list"></ul>
+        <h2 data-i18n="adm_feedback_h">Feedback and support messages</h2>
+        <ul id="admFeedback" class="adm-list"></ul>
+        <h2 data-i18n="adm_users_h">Users</h2>
+        <ul id="admUsers" class="adm-list"></ul>
+        <h2 data-i18n="adm_content_h">Directory content</h2>
+        <div class="field"><label for="admResQ" data-i18n="adm_res_q">Filter entries by title</label><input id="admResQ" type="search" /></div>
+        <ul id="admRes" class="adm-list"></ul>
+      </section>
+    </div>
+
+    <!-- ===== Batch 1: life and safety pages ===== -->
+    <div class="view" id="view-emergency" data-view="emergency" hidden>
+      <header class="page-head"><h1 id="h-emergency" tabindex="-1" data-i18n="nav_emergency">Emergency Support Centre</h1>
+        <p class="lead small" data-i18n="em_lead">Ready-made messages you can show, speak, flash or send to people you trust.</p></header>
+      <div class="notice warn" role="note"><strong data-i18n="em_not_service_h">This is not an emergency service.</strong> <span data-i18n="em_not_service">Inclusive Access cannot call for help for you and cannot promise that anyone will respond. In danger, call the number below from your phone.</span></div>
+      <section class="section" aria-labelledby="emCallT">
+        <h2 id="emCallT" data-i18n="em_call">Call for help (India)</h2>
+        <p><a class="btn solid large em-call" href="tel:112"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sos"/></svg> <span data-i18n="em_call112">Call 112</span></a></p>
+        <ul id="emHelp" class="plain-list"></ul>
+        <p class="meta" id="emSrc"></p>
+      </section>
+      <section class="section" aria-labelledby="emMsgT">
+        <h2 id="emMsgT" data-i18n="em_msgs">Quick messages</h2>
+        <fieldset class="langseg"><legend data-i18n="bridge_lang">Speak in</legend>
+          <label><input type="radio" name="emLang" value="en" checked /> <span data-i18n="ocr_eng">English</span></label>
+          <label><input type="radio" name="emLang" value="ta" /> <span data-i18n="ocr_tam">Tamil</span></label></fieldset>
+        <div class="aac-grid" id="emCards"></div>
+        <div id="emShow" class="em-show" role="status" aria-live="polite" tabindex="-1"></div>
+        <div class="btn-row big-btns">
+          <button type="button" class="btn solid large" id="emSpeak"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg> <span data-i18n="bridge_speak">Speak</span></button>
+          <button type="button" class="btn ghost large" id="emFull" data-i18n="em_full">Show full screen</button>
+          <button type="button" class="btn ghost large" id="emFlash" data-i18n="em_flash">Flash and vibrate</button>
+          <button type="button" class="btn ghost large" id="emCopy" data-i18n="copy">Copy</button>
+        </div>
+      </section>
+      <section class="section" aria-labelledby="emShareT">
+        <h2 id="emShareT" data-i18n="em_share">Send to a trusted contact</h2>
+        <p class="meta" data-i18n="em_share_note">Nothing is sent until you confirm. The message opens in your own SMS or WhatsApp app; you press send there.</p>
+        <div class="field"><label for="emContact" data-i18n="em_contact_pick">Who to send to</label><select id="emContact"></select></div>
+        <div class="field"><label class="check"><input type="checkbox" id="emLoc" /> <span data-i18n="em_loc">Add my current location to the message (your browser will ask for permission)</span></label></div>
+        <div class="btn-row">
+          <button type="button" class="btn solid" id="emSms" data-i18n="em_sms">Send by SMS</button>
+          <button type="button" class="btn ghost" id="emWa" data-i18n="em_wa">Send by WhatsApp</button>
+          <button type="button" class="btn ghost" id="emNative" data-i18n="em_native">Share another way</button>
+        </div>
+        <p id="emShareStatus" role="status" aria-live="polite"></p>
+      </section>
+      <section class="section" aria-labelledby="emConT">
+        <h2 id="emConT" data-i18n="em_contacts">Trusted contacts</h2>
+        <p class="meta" data-i18n="em_device_only">Saved only on this device, never sent to our server.</p>
+        <form id="emConForm" class="inline-form">
+          <div class="field"><label for="emConName" data-i18n="em_name">Name</label><input id="emConName" maxlength="60" required autocomplete="off" /></div>
+          <div class="field"><label for="emConPhone" data-i18n="em_phone">Phone number</label><input id="emConPhone" type="tel" inputmode="tel" maxlength="20" required autocomplete="off" /></div>
+          <button class="btn solid" type="submit" data-i18n="add">Add</button>
+        </form>
+        <ul id="emConList" class="adm-list"></ul>
+      </section>
+      <section class="section" aria-labelledby="emMyT">
+        <h2 id="emMyT" data-i18n="em_mine">My own messages</h2>
+        <form id="emMyForm" class="inline-form">
+          <div class="field"><label for="emMyEn" data-i18n="em_my_en">Message in English</label><input id="emMyEn" maxlength="200" required /></div>
+          <div class="field"><label for="emMyTa" data-i18n="em_my_ta">Message in Tamil (optional)</label><input id="emMyTa" maxlength="200" lang="ta" /></div>
+          <button class="btn solid" type="submit" data-i18n="add">Add</button>
+        </form>
+        <ul id="emMyList" class="adm-list"></ul>
+      </section>
+    </div>
+
+    <div class="view" id="view-planner" data-view="planner" hidden>
+      <header class="page-head"><h1 id="h-planner" tabindex="-1" data-i18n="nav_planner">Daily Planner</h1>
+        <p class="lead small" data-i18n="pl_lead">Your day as simple picture cards. Tick each one when it is done.</p></header>
+      <section class="section" aria-labelledby="plTodayT">
+        <h2 id="plTodayT" data-i18n="pl_today">Today</h2>
+        <p id="plDate" class="meta"></p>
+        <div class="progress" aria-hidden="true"><div class="bar" id="plBar"></div></div>
+        <p id="plProg" role="status" aria-live="polite"></p>
+        <ul id="plList" class="task-grid"></ul>
+      </section>
+      <section class="section" aria-labelledby="plAddT">
+        <h2 id="plAddT" data-i18n="pl_add">Add a task</h2>
+        <form id="plForm" class="inline-form">
+          <div class="field"><label for="plTitle" data-i18n="pl_title">What to do</label><input id="plTitle" maxlength="80" required /></div>
+          <div class="field"><label for="plIcon" data-i18n="pl_icon">Picture</label><select id="plIcon"></select></div>
+          <div class="field"><label for="plTime" data-i18n="pl_time">Time (optional)</label><input id="plTime" type="time" /></div>
+          <div class="field"><label for="plRepeat" data-i18n="pl_repeat">How often</label><select id="plRepeat"><option value="daily" data-i18n="pl_daily">Every day</option><option value="once" data-i18n="pl_once">Today only</option></select></div>
+          <button class="btn solid" type="submit" data-i18n="add">Add</button>
+        </form>
+        <div class="btn-row"><button type="button" class="btn ghost" id="plTemplate" data-i18n="pl_template">Add a simple morning routine</button>
+          <button type="button" class="btn ghost" id="plNotify" data-i18n="pl_notify">Turn on reminders</button></div>
+        <p class="meta" id="plNote" data-i18n="pl_note">Reminders show a visual alert (and vibrate if you choose) while this page is open. They cannot ring when the page is closed.</p>
+      </section>
+    </div>
+
+    <div class="view" id="view-living" data-view="living" hidden>
+      <header class="page-head"><h1 id="h-living" tabindex="-1" data-i18n="nav_living">Independent Living</h1>
+        <p class="lead small" data-i18n="lv_lead">Shopping lists and step-by-step guides for everyday jobs. Saved on this device.</p></header>
+      <section class="section" aria-labelledby="lvShopT">
+        <h2 id="lvShopT" data-i18n="lv_shop">Shopping list</h2>
+        <form id="lvForm" class="inline-form">
+          <div class="field"><label for="lvItem" data-i18n="lv_item">Item to buy</label><input id="lvItem" maxlength="60" required autocomplete="off" /></div>
+          <div class="field"><label for="lvQty" data-i18n="lv_qty">How many (optional)</label><input id="lvQty" maxlength="20" autocomplete="off" /></div>
+          <button class="btn solid" type="submit" data-i18n="add">Add</button>
+          <button type="button" class="btn ghost" id="lvMic" data-i18n="lv_mic">Say an item</button>
+        </form>
+        <ul id="lvList" class="check-list"></ul>
+        <div class="btn-row"><button type="button" class="btn ghost" id="lvRead" data-i18n="lv_read">Read the list aloud</button>
+          <button type="button" class="btn ghost" id="lvClear" data-i18n="lv_clear">Remove ticked items</button>
+          <button type="button" class="btn ghost" id="lvShare" data-i18n="lv_share">Copy list</button></div>
+        <p id="lvStatus" role="status" aria-live="polite"></p>
+      </section>
+      <section class="section" aria-labelledby="lvGuideT">
+        <h2 id="lvGuideT" data-i18n="lv_guides">Step-by-step guides</h2>
+        <div class="field"><label for="lvPick" data-i18n="lv_pick">Choose a guide</label><select id="lvPick"></select></div>
+        <div id="lvGuide" class="guide" hidden>
+          <label class="check"><input type="checkbox" id="lvAuto" /> <span data-i18n="lv_auto">Read each step aloud</span></label>
+          <p class="meta" id="lvSafe"></p>
+          <div class="progress" aria-hidden="true"><div class="bar" id="lvBar"></div></div>
+          <p id="lvStepN" class="meta"></p>
+          <p id="lvStep" class="guide-step" role="status" aria-live="polite" tabindex="-1"></p>
+          <div class="btn-row big-btns">
+            <button type="button" class="btn ghost large" id="lvPrev" data-i18n="lv_prev">Back</button>
+            <button type="button" class="btn ghost large" id="lvAgain"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg> <span data-i18n="lv_again">Say it again</span></button>
+            <button type="button" class="btn solid large" id="lvNext" data-i18n="lv_next">Next step</button>
+          </div>
+        </div>
+        <details class="mt"><summary data-i18n="lv_make">Write my own guide</summary>
+          <form id="lvGForm" class="stack">
+            <div class="field"><label for="lvGName" data-i18n="lv_gname">Guide name</label><input id="lvGName" maxlength="60" required /></div>
+            <div class="field"><label for="lvGSteps" data-i18n="lv_gsteps">Steps, one on each line</label><textarea id="lvGSteps" rows="5" maxlength="1500" required></textarea></div>
+            <button class="btn solid" type="submit" data-i18n="save">Save</button>
+          </form>
+          <ul id="lvMyGuides" class="adm-list"></ul>
+        </details>
+      </section>
+    </div>
+
+    <div class="view" id="view-alerts" data-view="alerts" hidden>
+      <header class="page-head"><h1 id="h-alerts" tabindex="-1" data-i18n="nav_alerts">Visual Alerts</h1>
+        <p class="lead small" data-i18n="al_lead">Choose how this site gets your attention: a banner, a flash, a vibration.</p></header>
+      <div class="notice warn" role="note" data-i18n="al_photo">Flashing can trigger seizures in some people. Flashes here are slow, limited in number, and switched off if you choose reduced motion.</div>
+      <section class="section" aria-labelledby="alSetT">
+        <h2 id="alSetT" data-i18n="al_settings">My alert settings</h2>
+        <div class="field"><label class="check"><input type="checkbox" id="alFlash" /> <span data-i18n="al_flash">Flash the screen</span></label></div>
+        <div class="field"><label for="alColor" data-i18n="al_color">Flash colour</label><select id="alColor"><option value="amber" data-i18n="al_amber">Amber</option><option value="red" data-i18n="al_red">Red</option><option value="blue" data-i18n="al_blue">Blue</option></select></div>
+        <div class="field"><label for="alRate" data-i18n="al_rate">Flash speed</label><select id="alRate"><option value="1" data-i18n="al_slow">Slow (1 a second)</option><option value="2" data-i18n="al_med">Medium (2 a second)</option></select></div>
+        <div class="field"><label for="alSecs" data-i18n="al_secs">Flash for (seconds)</label><input id="alSecs" type="number" min="2" max="15" /></div>
+        <div class="field"><label class="check"><input type="checkbox" id="alVib" /> <span data-i18n="al_vib">Vibrate (phones that support it)</span></label></div>
+        <div class="field"><label class="check"><input type="checkbox" id="alSpeak" /> <span data-i18n="al_speak">Read the alert aloud</span></label></div>
+        <div class="btn-row"><button type="button" class="btn solid" id="alTest" data-i18n="al_test">Test my alert</button></div>
+        <p id="alStatus" role="status" aria-live="polite"></p>
+      </section>
+      <section class="section" aria-labelledby="alSndT">
+        <h2 id="alSndT" data-i18n="al_sound">Loud sound watcher</h2>
+        <p data-i18n="al_sound_note">Uses your microphone to show how loud it is around you and raises an alert for loud noise. It measures loudness only. It cannot tell a doorbell from a car horn or a person.</p>
+        <div class="field"><label for="alThr" data-i18n="al_thr">Alert above this loudness</label><input id="alThr" type="range" min="10" max="90" value="50" /></div>
+        <div class="meter" aria-hidden="true"><div class="bar" id="alLevel"></div></div>
+        <p id="alSndStatus" role="status" aria-live="polite" data-i18n="al_off">Microphone is off.</p>
+        <div class="btn-row"><button type="button" class="btn solid" id="alMic" data-i18n="al_mic_on">Start listening</button></div>
+      </section>
+    </div>
+
+    <div class="view" id="view-captions" data-view="captions" hidden>
+      <header class="page-head"><h1 id="h-captions" tabindex="-1" data-i18n="nav_captions">Live Captions</h1>
+        <p class="lead small" data-i18n="cp_lead">Turn the speech around you into text as it is spoken.</p></header>
+      <div class="notice" role="note" data-i18n="cp_privacy">Your browser's speech service does the listening. In Chrome and Edge the audio is sent to that browser's provider, so avoid private conversations. Nothing is sent to Inclusive Access. Captions can contain mistakes.</div>
+      <section class="section" aria-labelledby="cpT">
+        <h2 id="cpT" class="sr" data-i18n="nav_captions">Live Captions</h2>
+        <div class="field"><label for="cpLang" data-i18n="cp_lang">Language being spoken</label><select id="cpLang"><option value="en-IN">English (India)</option><option value="ta-IN">தமிழ் (Tamil)</option><option value="hi-IN">हिन्दी (Hindi)</option></select></div>
+        <div class="field"><label for="cpSize" data-i18n="cp_size">Caption size</label><input id="cpSize" type="range" min="1" max="3" step="0.25" value="1.5" /></div>
+        <div class="btn-row big-btns"><button type="button" class="btn solid large" id="cpGo"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg> <span id="cpGoTxt" data-i18n="cp_start">Start captions</span></button></div>
+        <p id="cpStatus" role="status" aria-live="polite" data-i18n="cp_idle">Not listening.</p>
+        <div id="cpLive" class="caption-live" aria-live="off"></div>
+        <h3 data-i18n="cp_transcript">Transcript</h3>
+        <div role="log" aria-live="polite" aria-label="Transcript"><ol id="cpLog" class="caption-log"></ol></div>
+        <div class="btn-row"><button type="button" class="btn ghost" id="cpCopy" data-i18n="copy">Copy</button>
+          <button type="button" class="btn ghost" id="cpDl" data-i18n="cp_dl">Download as text</button>
+          <button type="button" class="btn ghost" id="cpSave" data-i18n="cp_save">Save on this device</button>
+          <button type="button" class="btn ghost" id="cpClear" data-i18n="cp_clear">Clear</button></div>
+        <details class="mt"><summary data-i18n="cp_saved">Saved transcripts</summary><ul id="cpSaved" class="adm-list"></ul></details>
+      </section>
+    </div>
+
+    <div class="view" id="view-feedback" data-view="feedback" hidden>
+      <header class="page-head"><h1 id="h-feedback" tabindex="-1" data-i18n="nav_feedback2">Feedback and support</h1>
+        <p class="lead small" data-i18n="fb2_lead">Tell us about a barrier, a broken feature or an idea. We read every message.</p></header>
+      <section class="section">
+        <form id="fb2Form" class="stack">
+          <div class="field"><label for="fb2Cat" data-i18n="fb2_cat">What is this about?</label><select id="fb2Cat"><option value="accessibility" data-i18n="fb2_c_acc">An accessibility problem</option><option value="broken" data-i18n="fb2_c_brk">Something is broken</option><option value="suggestion" selected data-i18n="fb2_c_sug">An idea or suggestion</option><option value="other" data-i18n="fb2_c_oth">Something else</option></select></div>
+          <div class="field"><label for="fb2Msg" data-i18n="fb_msg">Your message</label><textarea id="fb2Msg" rows="5" maxlength="2000" required></textarea></div>
+          <fieldset class="langseg"><legend data-i18n="fb2_rate">How easy was this site to use? (optional)</legend>
+            <label><input type="radio" name="fb2Rate" value="" checked /> <span data-i18n="fb2_norate">No rating</span></label>
+            <label><input type="radio" name="fb2Rate" value="1" /> 1</label><label><input type="radio" name="fb2Rate" value="2" /> 2</label><label><input type="radio" name="fb2Rate" value="3" /> 3</label><label><input type="radio" name="fb2Rate" value="4" /> 4</label><label><input type="radio" name="fb2Rate" value="5" /> 5</label></fieldset>
+          <div class="field"><label for="fb2Shot" data-i18n="fb2_shot">Screenshot (optional, PNG, JPEG or WebP)</label><input id="fb2Shot" type="file" accept="image/png,image/jpeg,image/webp" /></div>
+          <div class="field"><label for="fb2Contact" data-i18n="fb_contact">Email or phone (optional)</label><input id="fb2Contact" maxlength="120" /></div>
+          <div class="field"><label class="check"><input type="checkbox" id="fb2Anon" /> <span data-i18n="fb2_anon">Send anonymously (my account and contact are not saved with it)</span></label></div>
+          <button class="btn solid" type="submit" id="fb2Send" data-i18n="fb_send">Send feedback</button>
+          <p id="fb2Status" role="status" aria-live="polite"></p>
+        </form>
       </section>
     </div>
 
@@ -811,9 +1024,11 @@
   <script src="i18n.js"></script>
   <script src="i18n-tools.js"></script>
   <script src="i18n-modules.js"></script>
+  <script src="i18n-life.js"></script>
   <script src="i18n-auto.js"></script>
   <script src="app.js"></script>
   <script src="tools.js"></script>
   <script src="modules.js"></script>
+  <script src="life.js"></script>
 </body>
 </html>

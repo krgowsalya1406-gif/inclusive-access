@@ -25,6 +25,11 @@
 - **Communication Bridge** (`#/bridge`): picture cards in English and Tamil, your own cards (account or device), text-to-speech, speech-to-text "listen" for the other person.
 - **Accessibility Passport** (`#/passport`): needs -> suggested settings (applied only when you press Apply), quick controls, download / load a passport file, download all data, delete account.
 - **Accessible Routes** (`#/routes`): Leaflet map + OpenStreetMap data (wheelchair, ramps, entrances, lifts, toilets) shown exactly as recorded ("Not recorded" otherwise), community barrier reports (shown as unverified), admin review.
+- **Emergency Support Centre** (`#/emergency`): not an emergency service (stated on the page). Verified India helpline numbers with sources and check date, ready messages in English/Tamil (speak, full screen, flash and vibrate), your own messages, trusted contacts and sending by SMS/WhatsApp **only after you confirm**; location is added only if you tick it. Contacts and messages stay on the device.
+- **Daily Planner** (`#/planner`) and **Independent Living** (`#/living`): picture task cards with progress and reminders (while the page is open), shopping list (voice add, read aloud), step-by-step guides (tea, rice, hand washing, plus your own). Stored on the device.
+- **Visual Alerts** (`#/alerts`): flash colour/speed/duration (max 2 flashes a second, steady colour under reduced motion), vibration, read aloud, and a loud-sound watcher (loudness only).
+- **Live Captions** (`#/captions`): browser speech recognition in English, Tamil, Hindi; copy, download, save. In Chrome/Edge the audio goes to the browser's speech provider (stated on the page).
+- **Feedback and support** (`#/feedback`): category, rating, anonymous option, validated screenshot; admins manage status, users and directory entries (verify date).
 - **My activity** (`#/activity`, titles only) and **Admin** (`#/admin`, emails in `ADMIN_EMAILS`).
 
 ## Stack
@@ -84,6 +89,10 @@ public/                   index.html, styles.css, theme-init.js, app.js (core), 
 | GET | /api/barriers?lat=&lng=&km= | public community reports near a point (no reporter details) |
 | POST/DELETE | /api/barriers(/:id) | report / delete own report, Bearer token, 10 a day |
 | GET/PATCH | /api/barriers/admin/(list, stats, :id) | administrators only |
+| POST | /api/feedback | `{message,category,rating?,anonymous?,screenshot?}` (PNG/JPEG/WebP, 1 MB) |
+| GET/PATCH | /api/feedback/admin/(list, :id, :id/screenshot) | administrators only |
+| GET/DELETE | /api/admin/users(/:id) | administrators only; no password data |
+| GET/POST/DELETE | /api/admin/resources(/:id, /:id/verify) | administrators only |
 | GET | /api/auth/export | download all my data |
 | DELETE | /api/auth/me | `{password}` deletes the account and its data |
 

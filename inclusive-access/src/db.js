@@ -89,6 +89,11 @@ CREATE TABLE IF NOT EXISTS feedback (
   contact    TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT now()
 );
+ALTER TABLE resources ADD COLUMN IF NOT EXISTS verified_on DATE;
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'suggestion';
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS rating INTEGER;
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'new';
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS screenshot TEXT;
 `;
 
 async function init() {

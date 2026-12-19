@@ -383,7 +383,7 @@
   const voiceBtn = $('#voiceBtn');
   let rec = null, listening = false;
   /* ---------- pages (hash routes like #/settings) and in-page anchors (#hub) ---------- */
-  const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin'];
+  const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin', 'emergency', 'planner', 'living', 'alerts', 'captions', 'feedback'];
   let currentView = 'home';
   const viewTitle = (v) => (v === 'home' ? t('hero_title') : t('nav_' + v)) + ' - Inclusive Access';
   function showView(name) {

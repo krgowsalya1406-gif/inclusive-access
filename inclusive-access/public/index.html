@@ -989,11 +989,11 @@
       <div class="notice" role="note" data-i18n="sc_note">This is a guide, not an official decision. Each entry shows where the facts came from and when they were last checked. Amounts and rules change: confirm with the official office before you apply. Details that the official page did not state are marked as not stated.</div>
       <section class="section" aria-labelledby="scFilterT">
         <h2 id="scFilterT" class="sr" data-i18n="sc_filters">Search and filter</h2>
-        <form id="scForm" class="inline-form" role="search">
-          <div class="field"><label for="scQ" data-i18n="sc_q">Search schemes</label><input id="scQ" type="search" maxlength="80" /></div>
+        <form id="scForm" class="sc-filters" role="search">
+          <div class="field sc-q sc-wide"><label for="scQ" data-i18n="sc_q">Search schemes</label><input id="scQ" type="search" maxlength="80" /></div>
           <div class="field"><label for="scLevel" data-i18n="sc_level">Level</label><select id="scLevel"><option value="" data-i18n="sc_l_all">All</option><option value="national" data-i18n="sc_l_nat">National</option><option value="state" data-i18n="sc_l_state">State</option></select></div>
           <div class="field"><label for="scCat" data-i18n="sc_cat">Type of help</label><select id="scCat"><option value="" data-i18n="sc_l_all2">All types</option><option value="identity" data-i18n="sc_c_identity">Identity card</option><option value="assistive" data-i18n="sc_c_assistive">Aids and devices</option><option value="pension" data-i18n="sc_c_pension">Pension</option><option value="allowance" data-i18n="sc_c_allowance">Allowance</option></select></div>
-          <div class="field"><label class="check"><input type="checkbox" id="scMine" /> <span data-i18n="sc_mine">Only my state</span></label></div>
+          <div class="field sc-wide"><label class="check"><input type="checkbox" id="scMine" /> <span data-i18n="sc_mine">Only my state</span></label></div>
         </form>
         <p id="scCount" role="status" aria-live="polite"></p>
         <ul id="scList" class="sc-list"></ul>

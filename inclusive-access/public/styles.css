@@ -447,7 +447,6 @@ html .leaflet-bar a { background-color: var(--surface); color: var(--ink); borde
 .nav-collapse { display: none; position: absolute; top: .9rem; right: .5rem; width: 36px; height: 36px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--brand); cursor: pointer; }
 .nav-collapse .ic { transition: transform .2s; }
 .nav-collapse[aria-pressed="true"] .ic { transform: rotate(180deg); }
-.sidebar { position: sticky; }
 @media (min-width: 1100px) {
   .nav-collapse { display: inline-flex; }
   .sidebar .brand { padding-right: 2.6rem; }
@@ -460,7 +459,7 @@ html .leaflet-bar a { background-color: var(--surface); color: var(--ink); borde
   html[data-nav="mini"] #siteNav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 html[data-motion="reduce"] .app-shell, html[data-motion="reduce"] .nav-collapse .ic { transition: none; }
-.notice { border: 1px solid var(--line); border-left: 6px solid var(--brand); background: var(--tint); border-radius: 12px; padding: .8rem 1rem; margin: 0 0 1.2rem; }
+.notice { border: 1px solid var(--line); border-left: 6px solid var(--brand); background: var(--tint); border-radius: 12px; padding: .8rem 1rem; }
 .notice.warn { border-left-color: var(--danger); }
 .ic-big { font-size: 2.2rem; line-height: 1; }
 .em-call { text-decoration: none; background: var(--danger); border-color: var(--danger); color: #fff; }
@@ -503,10 +502,44 @@ dialog.dlg .shot { max-width: 100%; height: auto; }
 .adm-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; }
 .adm-list li > p, .adm-list li > .field { flex: 1 1 100%; }
 
-.sc-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
-.sc-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.2rem; box-shadow: var(--shadow); }
-.sc-card .sc-t { margin: 0 0 .3rem; font-size: 1.2rem; }
-.sc-card details { margin: .6rem 0; } .sc-card summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
-.sc-card h4 { margin: .8rem 0 .2rem; }
-.sc-trans { margin-top: .6rem; padding: .7rem 1rem; border-left: 4px solid var(--brand); background: var(--tint); border-radius: 8px; }
-.badge { display: inline-block; padding: .1rem .6rem; border-radius: 99px; background: var(--tint); border: 1px solid var(--line); font-weight: 700; font-size: .85rem; }
+/* ================= Government Schemes page layout ================= */
+#view-schemes { --sc-w: 76rem; --sc-pad: clamp(1rem, 4vw, 3rem); --sc-gut: max(var(--sc-pad), calc((100% - var(--sc-w)) / 2 + var(--sc-pad))); container-type: inline-size; container-name: schemes; }
+#view-schemes .page-head { padding-inline: var(--sc-gut); padding-top: clamp(1.5rem, 4vw, 2.5rem); padding-bottom: 1.25rem; }
+#view-schemes .page-head h1 { margin: 0 0 .5rem; }
+#view-schemes .page-head .lead { margin: 0; max-width: 46rem; }
+#view-schemes > .notice { margin: 1.25rem var(--sc-gut) 0; }
+#view-schemes > .section { padding: 1.5rem var(--sc-gut) clamp(2rem, 5vw, 3.5rem); }
+.sc-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; align-items: end; margin: 0; padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+.sc-filters .field { margin: 0; min-width: 0; }
+.sc-filters .sc-wide { grid-column: 1 / -1; }
+.sc-filters input, .sc-filters select { height: 3rem; min-height: 3rem; box-sizing: border-box; }
+.sc-filters input[type="search"] { -webkit-appearance: none; appearance: none; }
+.sc-filters .check { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; margin: 0; }
+.sc-filters .check input { width: 1.3rem; height: 1.3rem; min-height: 0; accent-color: var(--brand); flex: none; }
+#scCount { margin: 1rem 0 .25rem; color: var(--muted); font-weight: 600; }
+.sc-list { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: stretch; }
+.sc-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1.25rem; box-shadow: var(--shadow); overflow-wrap: anywhere; }
+.sc-card .sc-t { margin: 0 0 .5rem; font-size: 1.15rem; line-height: 1.3; }
+.sc-card .sc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; margin: 0 0 .75rem; }
+.sc-card .sc-meta .badge { flex: none; margin-left: 0; border: 1px solid var(--line); color: var(--ink); background: var(--tint); }
+.sc-card p { margin: 0 0 .75rem; }
+.sc-card .notice { margin: 0 0 .75rem; }
+.sc-card .sc-sum { flex: 0 0 auto; }
+.sc-card details { margin: 0 0 1rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+.sc-card summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.sc-card h4 { margin: .9rem 0 .25rem; }
+.sc-card ul, .sc-card ol { margin: .25rem 0 .5rem; padding-left: 1.3rem; }
+.sc-card .check-list { padding-left: 0; }
+.sc-card .check-list li { padding: .4rem .6rem; }
+.sc-card .sc-actions { margin: auto 0 0; padding-top: .25rem; display: flex; flex-direction: column; gap: .6rem; }
+.sc-card .sc-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: normal; min-height: 44px; box-sizing: border-box; }
+.sc-trans { margin-top: .75rem; padding: .7rem 1rem; border-left: 4px solid var(--brand); background: var(--tint); border-radius: 8px; }
+.sc-trans h4 { margin-top: 0; }
+html[data-contrast="high"] .sc-card, html[data-contrast="high"] .sc-filters { border-width: 2px; }
+@container schemes (min-width: 40rem) { .sc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container schemes (min-width: 64rem) { .sc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container schemes (max-width: 34rem) { .sc-filters { grid-template-columns: minmax(0, 1fr); padding: 1rem; } .sc-list { gap: 1rem; } }
+@supports not (container-type: inline-size) {
+  @media (min-width: 900px) { .sc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1400px) { .sc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+}

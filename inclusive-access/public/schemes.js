@@ -18,21 +18,21 @@
     const docs = s.documents.map((d, i) => `<li><label class="check"><input type="checkbox" data-doc="${esc(s.slug)}:${i}" ${tk.includes(i) ? 'checked' : ''} /> <span>${esc(d)}</span></label></li>`).join('');
     return `<li class="sc-card" data-slug="${esc(s.slug)}">
       <h3 class="sc-t">${esc(s.title)}</h3>
-      <p class="meta"><span class="badge">${esc(lvl)}</span> ${esc(t('sc_verified', { d: fmt(s.verified_on) }))}</p>
+      <p class="meta sc-meta"><span class="badge">${esc(lvl)}</span> ${esc(t('sc_verified', { d: fmt(s.verified_on) }))}</p>
       ${stale(s.verified_on) ? `<p class="notice warn">${esc(t('sc_old'))}</p>` : ''}
-      <p>${esc(s.summary)}</p>
+      <p class="sc-sum">${esc(s.summary)}</p>
       <details><summary>${esc(t('sc_elig'))} / ${esc(t('sc_how'))} / ${esc(t('sc_docs'))}</summary>
         <h4>${esc(t('sc_elig'))}</h4><ul>${s.eligibility.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         <h4>${esc(t('sc_how'))}</h4><ol>${s.how_to_apply.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
         <h4>${esc(t('sc_docs'))}</h4><p class="meta">${esc(t('sc_docs_note'))}</p><ul class="check-list">${docs}</ul><p class="meta" data-ready="${esc(s.slug)}"></p>
         ${s.notes ? `<p class="meta"><strong>${esc(t('sc_notes'))}:</strong> ${esc(s.notes)}</p>` : ''}
       </details>
-      <p class="btn-row">
+      <div class="sc-actions">
         ${s.apply_url ? `<a class="btn solid" href="${esc(s.apply_url)}" target="_blank" rel="noopener">${esc(t('sc_apply'))}<span class="sr"> ${esc(t('new_tab'))}</span></a>` : ''}
         <a class="btn ghost" href="${esc(s.source_url)}" target="_blank" rel="noopener">${esc(t('sc_source'))}: ${esc(s.source_name)}<span class="sr"> ${esc(t('new_tab'))}</span></a>
         <button type="button" class="btn ghost" data-listen="${esc(s.slug)}">${esc(t('sc_listen'))}<span class="sr"> ${esc(s.title)}</span></button>
         <button type="button" class="btn ghost" data-trans="${esc(s.slug)}">${esc(t('sc_trans'))}<span class="sr"> ${esc(s.title)}</span></button>
-      </p>
+      </div>
       <div class="sc-trans" data-out="${esc(s.slug)}" hidden></div>
     </li>`;
   }

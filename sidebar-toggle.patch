@@ -1,0 +1,223 @@
+From ddb42cddcb803d113ca9b25d617a2882724243d4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 09:23:24 +0530
+Subject: [PATCH] Single hamburger toggle for the sidebar: collapse/expand rail
+ on desktop, overlay drawer with animated backdrop on tablet and mobile; fix
+ drawer height so every link is reachable on short screens; remember state
+ without a flash on load
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+---
+ inclusive-access/public/app.js        | 39 ++++++++++++++++++++++-----
+ inclusive-access/public/i18n-life.js  |  2 +-
+ inclusive-access/public/index.html    |  3 +--
+ inclusive-access/public/life.js       | 12 +--------
+ inclusive-access/public/styles.css    | 28 +++++++++----------
+ inclusive-access/public/sw.js         |  2 +-
+ inclusive-access/public/theme-init.js |  2 ++
+ 7 files changed, 52 insertions(+), 36 deletions(-)
+
+diff --git a/inclusive-access/public/app.js b/inclusive-access/public/app.js
+index 168cb68..45aa091 100644
+--- a/inclusive-access/public/app.js
++++ b/inclusive-access/public/app.js
+@@ -415,13 +415,40 @@
+     else go(target);
+   }
+   window.addEventListener('hashchange', route);
+-  const menuBtn = $('#menuBtn');
+-  const sidebar = $('#sidebar'), scrim = $('#scrim');
+-  function closeMenu() { $('#siteNav').classList.remove('open'); sidebar.classList.remove('open'); scrim.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
+-  menuBtn.onclick = () => { const open = $('#siteNav').classList.toggle('open'); sidebar.classList.toggle('open', open); scrim.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); if (open) $('#siteNav a').focus(); };
++  /* ---- one hamburger button drives the one sidebar: collapse/expand rail on wide screens, overlay drawer on narrow ones ---- */
++  const menuBtn = $('#menuBtn'), sidebar = $('#sidebar'), scrim = $('#scrim');
++  const wide = matchMedia('(min-width: 1100px)');
++  const isMini = () => root.dataset.nav === 'mini';
++  const drawerOpen = () => sidebar.classList.contains('open');
++  function syncMenu() {
++    const open = wide.matches ? !isMini() : drawerOpen();
++    menuBtn.setAttribute('aria-expanded', String(open));
++    menuBtn.title = (t(wide.matches ? (open ? 'nav_collapse' : 'nav_expand') : (open ? 'menu_close' : 'menu_open')));
++    $$('#siteNav a').forEach((a) => { const s = a.querySelector('span'); if (s && wide.matches && isMini()) a.setAttribute('title', s.textContent); else a.removeAttribute('title'); });
++  }
++  function setMini(on) { on ? root.dataset.nav = 'mini' : delete root.dataset.nav; store.set('ia_nav', on ? 'mini' : 'open'); syncMenu(); }
++  let scrimTimer;
++  function openMenu() {
++    clearTimeout(scrimTimer); scrim.hidden = false; sidebar.classList.add('open'); root.classList.add('menu-open');
++    requestAnimationFrame(() => scrim.classList.add('show')); syncMenu(); const first = $('#siteNav a'); if (first) first.focus({ preventScroll: true });
++  }
++  function closeMenu() {
++    if (!drawerOpen() && scrim.hidden) return;
++    sidebar.classList.remove('open'); scrim.classList.remove('show'); root.classList.remove('menu-open'); syncMenu();
++    clearTimeout(scrimTimer); scrimTimer = setTimeout(() => { scrim.hidden = true; }, 260);
++  }
++  menuBtn.onclick = () => { if (wide.matches) setMini(!isMini()); else if (drawerOpen()) { closeMenu(); } else openMenu(); };
+   scrim.onclick = () => { closeMenu(); menuBtn.focus(); };
+-  $('#siteNav').addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
+-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#siteNav').classList.contains('open')) { closeMenu(); menuBtn.focus(); } });
++  $('#siteNav').addEventListener('click', (e) => { if (e.target.closest('a') && !wide.matches) closeMenu(); });
++  document.addEventListener('keydown', (e) => {
++    if (!drawerOpen() || wide.matches) return;
++    if (e.key === 'Escape') { closeMenu(); menuBtn.focus(); return; }
++    if (e.key === 'Tab') { const l = $$('#siteNav a').filter((a) => a.offsetParent !== null), f = l[0], z = l[l.length - 1]; if (e.shiftKey && document.activeElement === f) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); f.focus(); } }
++  });
++  wide.addEventListener('change', () => { if (wide.matches) { sidebar.classList.remove('open'); scrim.classList.remove('show'); scrim.hidden = true; root.classList.remove('menu-open'); } syncMenu(); });
++  document.addEventListener('ia:lang', syncMenu);
++  syncMenu();
++  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('no-anim')));
+   const catTab = (c) => { go('hub'); $(`#tabs [data-cat="${c}"]`).click(); };
+ 
+   // Spoken commands in Hindi and Tamil (same actions as the English list below). Native-speaker review recommended.
+diff --git a/inclusive-access/public/i18n-life.js b/inclusive-access/public/i18n-life.js
+index 15d84f2..ad9dad8 100644
+--- a/inclusive-access/public/i18n-life.js
++++ b/inclusive-access/public/i18n-life.js
+@@ -2,7 +2,7 @@
+    Feedback). Page text written in the HTML is read by i18n-auto.js. Tamil wording is AI-written and needs native-speaker review
+    (especially the emergency phrases). Hindi falls back to English. */
+ Object.assign(I18N.en, {
+-  ng_life: 'Life and safety', nav_collapse: 'Collapse menu', nav_expand: 'Expand menu',
++  ng_life: 'Life and safety', nav_collapse: 'Collapse menu', nav_expand: 'Expand menu', menu_open: 'Open menu', menu_close: 'Close menu',
+   nav_emergency: 'Emergency Centre', nav_planner: 'Daily Planner', nav_living: 'Independent Living', nav_alerts: 'Visual Alerts', nav_captions: 'Live Captions', nav_feedback2: 'Feedback and support',
+   em_sel: 'Chosen message', em_pick: 'Choose a message above.', em_copied: 'Message copied.', em_no_contact: 'Add a trusted contact first (below).', em_confirm: 'Open your messaging app with this message for {name}? You will still press send yourself.',
+   em_loc_ask: 'Your browser will now ask to share your location.', em_loc_fail: 'Could not get your location, so the message will be sent without it.', em_loc_text: 'My location: {url}', em_opened: 'Your messaging app was opened. Nothing is sent until you press send there.',
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index bc01836..def2259 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -58,7 +58,6 @@
+       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="7.5" r="2.2" fill="currentColor"/><path d="M7 11.5h14M14 11.5v5.5m0 0-4 5m4-5 4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+       <span>Inclusive Access</span>
+     </a>
+-    <button type="button" class="nav-collapse" id="navCollapse" aria-pressed="false" aria-label="Collapse menu" data-i18n-aria="nav_collapse"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chev"/></svg></button>
+     <nav id="siteNav" aria-label="Main">
+       <ul>
+           <li><a href="#/home" data-route="home"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span data-i18n="nav_home">Home</span></a></li>
+@@ -103,7 +102,7 @@
+   <div class="scrim" id="scrim" hidden></div>
+   <div class="app-main">
+   <header class="site-header">
+-    <button type="button" id="menuBtn" class="btn ghost menu-btn" aria-expanded="false" aria-controls="siteNav"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span data-i18n="menu">Menu</span></button>
++    <button type="button" id="menuBtn" class="btn ghost menu-btn" aria-expanded="false" aria-controls="sidebar"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span data-i18n="menu">Menu</span></button>
+     <div class="header-actions">
+       <label class="sr" for="langSel" data-i18n="language">Language</label>
+       <select id="langSel" class="lang-select"></select>
+diff --git a/inclusive-access/public/life.js b/inclusive-access/public/life.js
+index b791da7..56c8b48 100644
+--- a/inclusive-access/public/life.js
++++ b/inclusive-access/public/life.js
+@@ -353,16 +353,6 @@
+     } catch (err) { toast(err.message); }
+   });
+ 
+-  /* ================= collapsible sidebar (240px open, 72px collapsed) ================= */
+-  const root = document.documentElement, navBtn = $('#navCollapse');
+-  function setMini(on) {
+-    on ? root.setAttribute('data-nav', 'mini') : root.removeAttribute('data-nav'); store.set('ia_nav', on ? 'mini' : 'open');
+-    navBtn.setAttribute('aria-pressed', String(on)); navBtn.setAttribute('aria-label', t(on ? 'nav_expand' : 'nav_collapse'));
+-    $$('#siteNav a').forEach((a) => { const s = a.querySelector('span'); if (s) { on ? a.setAttribute('title', s.textContent) : a.removeAttribute('title'); } });
+-  }
+-  navBtn.onclick = () => setMini(root.getAttribute('data-nav') !== 'mini');
+-  setMini(store.get('ia_nav', 'open') === 'mini');
+-
+   /* ================= wiring ================= */
+   const leave = (v) => { if (v !== 'captions' && wantOn) stopCaptions(); if (v !== 'alerts') stopMic(); };
+   const onView = (v) => {
+@@ -376,6 +366,6 @@
+   };
+   document.addEventListener('ia:view', (e) => onView(e.detail));
+   document.addEventListener('ia:auth', () => { if (IA.view === 'admin') renderAdminExtra(); });
+-  document.addEventListener('ia:lang', () => { onView(IA.view); setMini(root.getAttribute('data-nav') === 'mini'); if (guide) showStep(); });
++  document.addEventListener('ia:lang', () => { onView(IA.view); if (guide) showStep(); });
+   onView(IA.view);
+ })();
+diff --git a/inclusive-access/public/styles.css b/inclusive-access/public/styles.css
+index 318646a..d5ddbe9 100644
+--- a/inclusive-access/public/styles.css
++++ b/inclusive-access/public/styles.css
+@@ -297,7 +297,7 @@ html[data-contrast="high"] .feature, html[data-contrast="high"] .panel, html[dat
+ 
+ /* ================= app shell: sidebar + top bar ================= */
+ .app-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); transition: grid-template-columns .2s; min-height: 100vh; }
+-.sidebar { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); padding: 1rem .75rem 2rem; z-index: 30; box-shadow: var(--shadow); }
++.sidebar { position: sticky; top: 0; align-self: start; height: 100vh; will-change: auto; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); padding: 1rem .75rem 2rem; z-index: 30; box-shadow: var(--shadow); }
+ .sidebar .brand { padding: .25rem .5rem 1rem; }
+ .sidebar .brand svg { flex: none; }
+ .app-main { min-width: 0; display: flex; flex-direction: column; }
+@@ -314,15 +314,18 @@ html[data-contrast="high"] #siteNav a .ic { color: var(--accent); }
+ html[data-contrast="high"] #siteNav a[aria-current="page"] .ic { color: var(--brand-ink); }
+ html[data-contrast="high"] .sidebar { border-right: 2px solid var(--line); }
+ .nav-label { margin: 1.1rem .75rem .25rem; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+-.menu-btn { display: none; margin-right: auto; }
+-.scrim { position: fixed; inset: 0; background: rgba(20, 10, 60, .55); z-index: 25; }
++.menu-btn { display: inline-flex; align-items: center; gap: .5rem; margin-right: auto; }
++.menu-btn .ic { transition: transform .2s; }
++.menu-btn[aria-expanded="true"] .ic { transform: none; }
++.scrim { position: fixed; inset: 0; background: rgba(20, 10, 60, .55); z-index: 25; opacity: 0; transition: opacity .25s ease; }
++.scrim.show { opacity: 1; }
+ .scrim[hidden] { display: none; }
+ @media (max-width: 1099px) {
+   .app-shell { display: block; }
+-  .menu-btn { display: inline-flex; }
+-  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(19rem, 86vw); height: auto; transform: translateX(-102%); transition: transform .2s; visibility: hidden; }
+-  .sidebar.open { transform: none; visibility: visible; }
+-  html[data-motion="reduce"] .sidebar { transition: none; }
++  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(19rem, 86vw); height: 100vh; height: 100dvh; max-height: 100dvh; transform: translateX(-102%); transition: transform .25s ease, visibility 0s linear .25s; visibility: hidden; overscroll-behavior: contain; z-index: 40; }
++  .sidebar.open { transform: none; visibility: visible; transition: transform .25s ease, visibility 0s; }
++  html.menu-open { overflow: hidden; }
++  html[data-motion="reduce"] .sidebar, html[data-motion="reduce"] .scrim { transition: none; }
+   .site-header { justify-content: space-between; }
+ }
+ .lang-select { min-width: 8rem; }
+@@ -444,21 +447,16 @@ html .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+ html .leaflet-bar a { background-color: var(--surface); color: var(--ink); border-bottom-color: var(--line); }
+ 
+ /* ================= batch 1: life and safety pages ================= */
+-.nav-collapse { display: none; position: absolute; top: .9rem; right: .5rem; width: 36px; height: 36px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--brand); cursor: pointer; }
+-.nav-collapse .ic { transition: transform .2s; }
+-.nav-collapse[aria-pressed="true"] .ic { transform: rotate(180deg); }
+ @media (min-width: 1100px) {
+-  .nav-collapse { display: inline-flex; }
+-  .sidebar .brand { padding-right: 2.6rem; }
+   html[data-nav="mini"] .app-shell { grid-template-columns: 4.5rem minmax(0, 1fr); }
+-  html[data-nav="mini"] .sidebar { padding: 3.4rem .4rem 2rem; overflow-x: hidden; }
+-  html[data-nav="mini"] .nav-collapse { right: auto; left: 50%; margin-left: -18px; top: .6rem; }
++  html[data-nav="mini"] .sidebar { padding: 1rem .4rem 2rem; overflow-x: hidden; }
+   html[data-nav="mini"] .sidebar .brand { padding: .25rem 0 .5rem; justify-content: center; }
+   html[data-nav="mini"] .sidebar .brand span, html[data-nav="mini"] .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+   html[data-nav="mini"] #siteNav a { justify-content: center; padding: .5rem; }
+   html[data-nav="mini"] #siteNav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+ }
+-html[data-motion="reduce"] .app-shell, html[data-motion="reduce"] .nav-collapse .ic { transition: none; }
++html[data-motion="reduce"] .app-shell, html[data-motion="reduce"] .menu-btn .ic { transition: none; }
++html.no-anim *, html.no-anim *::before, html.no-anim *::after { transition: none !important; }
+ .notice { border: 1px solid var(--line); border-left: 6px solid var(--brand); background: var(--tint); border-radius: 12px; padding: .8rem 1rem; }
+ .notice.warn { border-left-color: var(--danger); }
+ .ic-big { font-size: 2.2rem; line-height: 1; }
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index a257d67..0f84a0f 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,7 +2,7 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v7';
++const VERSION = 'ia-v8';
+ const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/schemes.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 
+diff --git a/inclusive-access/public/theme-init.js b/inclusive-access/public/theme-init.js
+index 3fa1e20..72cb716 100644
+--- a/inclusive-access/public/theme-init.js
++++ b/inclusive-access/public/theme-init.js
+@@ -4,4 +4,6 @@ try {
+   var p = JSON.parse(localStorage.getItem('ia_prefs') || '{}'), d = document.documentElement;
+   d.dataset.theme = p.theme === 'dark' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+   if (p.cb) d.dataset.cb = p.cb;
++  if (JSON.parse(localStorage.getItem('ia_nav')) === 'mini') d.dataset.nav = 'mini';
+ } catch (e) { /* storage blocked: defaults apply */ }
++try { document.documentElement.classList.add('no-anim'); } catch (e) { /* ignore */ }
+-- 
+2.43.0
+

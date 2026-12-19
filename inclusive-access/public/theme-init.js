@@ -4,4 +4,6 @@ try {
   var p = JSON.parse(localStorage.getItem('ia_prefs') || '{}'), d = document.documentElement;
   d.dataset.theme = p.theme === 'dark' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   if (p.cb) d.dataset.cb = p.cb;
+  if (JSON.parse(localStorage.getItem('ia_nav')) === 'mini') d.dataset.nav = 'mini';
 } catch (e) { /* storage blocked: defaults apply */ }
+try { document.documentElement.classList.add('no-anim'); } catch (e) { /* ignore */ }

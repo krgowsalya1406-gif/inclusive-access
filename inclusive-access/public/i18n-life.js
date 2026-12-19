@@ -2,7 +2,7 @@
    Feedback). Page text written in the HTML is read by i18n-auto.js. Tamil wording is AI-written and needs native-speaker review
    (especially the emergency phrases). Hindi falls back to English. */
 Object.assign(I18N.en, {
-  ng_life: 'Life and safety', nav_collapse: 'Collapse menu', nav_expand: 'Expand menu',
+  ng_life: 'Life and safety', nav_collapse: 'Collapse menu', nav_expand: 'Expand menu', menu_open: 'Open menu', menu_close: 'Close menu',
   nav_emergency: 'Emergency Centre', nav_planner: 'Daily Planner', nav_living: 'Independent Living', nav_alerts: 'Visual Alerts', nav_captions: 'Live Captions', nav_feedback2: 'Feedback and support',
   em_sel: 'Chosen message', em_pick: 'Choose a message above.', em_copied: 'Message copied.', em_no_contact: 'Add a trusted contact first (below).', em_confirm: 'Open your messaging app with this message for {name}? You will still press send yourself.',
   em_loc_ask: 'Your browser will now ask to share your location.', em_loc_fail: 'Could not get your location, so the message will be sent without it.', em_loc_text: 'My location: {url}', em_opened: 'Your messaging app was opened. Nothing is sent until you press send there.',

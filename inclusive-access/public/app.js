@@ -415,13 +415,40 @@
     else go(target);
   }
   window.addEventListener('hashchange', route);
-  const menuBtn = $('#menuBtn');
-  const sidebar = $('#sidebar'), scrim = $('#scrim');
-  function closeMenu() { $('#siteNav').classList.remove('open'); sidebar.classList.remove('open'); scrim.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
-  menuBtn.onclick = () => { const open = $('#siteNav').classList.toggle('open'); sidebar.classList.toggle('open', open); scrim.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); if (open) $('#siteNav a').focus(); };
+  /* ---- one hamburger button drives the one sidebar: collapse/expand rail on wide screens, overlay drawer on narrow ones ---- */
+  const menuBtn = $('#menuBtn'), sidebar = $('#sidebar'), scrim = $('#scrim');
+  const wide = matchMedia('(min-width: 1100px)');
+  const isMini = () => root.dataset.nav === 'mini';
+  const drawerOpen = () => sidebar.classList.contains('open');
+  function syncMenu() {
+    const open = wide.matches ? !isMini() : drawerOpen();
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.title = (t(wide.matches ? (open ? 'nav_collapse' : 'nav_expand') : (open ? 'menu_close' : 'menu_open')));
+    $$('#siteNav a').forEach((a) => { const s = a.querySelector('span'); if (s && wide.matches && isMini()) a.setAttribute('title', s.textContent); else a.removeAttribute('title'); });
+  }
+  function setMini(on) { on ? root.dataset.nav = 'mini' : delete root.dataset.nav; store.set('ia_nav', on ? 'mini' : 'open'); syncMenu(); }
+  let scrimTimer;
+  function openMenu() {
+    clearTimeout(scrimTimer); scrim.hidden = false; sidebar.classList.add('open'); root.classList.add('menu-open');
+    requestAnimationFrame(() => scrim.classList.add('show')); syncMenu(); const first = $('#siteNav a'); if (first) first.focus({ preventScroll: true });
+  }
+  function closeMenu() {
+    if (!drawerOpen() && scrim.hidden) return;
+    sidebar.classList.remove('open'); scrim.classList.remove('show'); root.classList.remove('menu-open'); syncMenu();
+    clearTimeout(scrimTimer); scrimTimer = setTimeout(() => { scrim.hidden = true; }, 260);
+  }
+  menuBtn.onclick = () => { if (wide.matches) setMini(!isMini()); else if (drawerOpen()) { closeMenu(); } else openMenu(); };
   scrim.onclick = () => { closeMenu(); menuBtn.focus(); };
-  $('#siteNav').addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#siteNav').classList.contains('open')) { closeMenu(); menuBtn.focus(); } });
+  $('#siteNav').addEventListener('click', (e) => { if (e.target.closest('a') && !wide.matches) closeMenu(); });
+  document.addEventListener('keydown', (e) => {
+    if (!drawerOpen() || wide.matches) return;
+    if (e.key === 'Escape') { closeMenu(); menuBtn.focus(); return; }
+    if (e.key === 'Tab') { const l = $$('#siteNav a').filter((a) => a.offsetParent !== null), f = l[0], z = l[l.length - 1]; if (e.shiftKey && document.activeElement === f) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); f.focus(); } }
+  });
+  wide.addEventListener('change', () => { if (wide.matches) { sidebar.classList.remove('open'); scrim.classList.remove('show'); scrim.hidden = true; root.classList.remove('menu-open'); } syncMenu(); });
+  document.addEventListener('ia:lang', syncMenu);
+  syncMenu();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('no-anim')));
   const catTab = (c) => { go('hub'); $(`#tabs [data-cat="${c}"]`).click(); };
 
   // Spoken commands in Hindi and Tamil (same actions as the English list below). Native-speaker review recommended.

@@ -353,16 +353,6 @@
     } catch (err) { toast(err.message); }
   });
 
-  /* ================= collapsible sidebar (240px open, 72px collapsed) ================= */
-  const root = document.documentElement, navBtn = $('#navCollapse');
-  function setMini(on) {
-    on ? root.setAttribute('data-nav', 'mini') : root.removeAttribute('data-nav'); store.set('ia_nav', on ? 'mini' : 'open');
-    navBtn.setAttribute('aria-pressed', String(on)); navBtn.setAttribute('aria-label', t(on ? 'nav_expand' : 'nav_collapse'));
-    $$('#siteNav a').forEach((a) => { const s = a.querySelector('span'); if (s) { on ? a.setAttribute('title', s.textContent) : a.removeAttribute('title'); } });
-  }
-  navBtn.onclick = () => setMini(root.getAttribute('data-nav') !== 'mini');
-  setMini(store.get('ia_nav', 'open') === 'mini');
-
   /* ================= wiring ================= */
   const leave = (v) => { if (v !== 'captions' && wantOn) stopCaptions(); if (v !== 'alerts') stopMic(); };
   const onView = (v) => {
@@ -376,6 +366,6 @@
   };
   document.addEventListener('ia:view', (e) => onView(e.detail));
   document.addEventListener('ia:auth', () => { if (IA.view === 'admin') renderAdminExtra(); });
-  document.addEventListener('ia:lang', () => { onView(IA.view); setMini(root.getAttribute('data-nav') === 'mini'); if (guide) showStep(); });
+  document.addEventListener('ia:lang', () => { onView(IA.view); if (guide) showStep(); });
   onView(IA.view);
 })();

@@ -225,14 +225,6 @@ Inclusive Access is inspired by a simple belief:
 - Everyone deserves to communicate independently.
 - Everyone deserves technology that understands different needs.
 
-## 🤝 Help Us Make Technology More Inclusive
-
-Every suggestion, improvement, and contribution can help remove another digital barrier.
-
-- 🐛 [Report a Bug](https://github.com/krgowsalya1406-gif/inclusive-access/issues)
-- 💡 [Suggest an Improvement](https://github.com/krgowsalya1406-gif/inclusive-access/issues)
-- 💻 [Explore the Source Code](https://github.com/krgowsalya1406-gif/inclusive-access)
-
 ---
 
 <p align="center">

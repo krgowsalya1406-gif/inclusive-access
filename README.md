@@ -188,6 +188,53 @@ Inclusive Access provides customization options to create a comfortable digital 
 
 ## 🚀 Explore the Live Platform
 
+
 <p align="center">
   <a href="https://inclusive-access-web.onrender.com/" target="_blank">
-    <img src="https://img.shields.io/badge/OPEN_INCLUSIVE_ACCESS-Explore_Platform-6C4CE8?style=for-the-badge&logo=googlechrome
+    <img src="https://img.shields.io/badge/OPEN_INCLUSIVE_ACCESS-Explore_Platform-6C4CE8?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Inclusive Access" />
+  </a>
+</p>
+
+🔮 Future Vision
+
+Our goal is to continuously expand Inclusive Access with more meaningful accessibility solutions.
+
+🧩 Smart communication boards.
+
+🦽 Accessible route and facility information.
+
+🤟 Sign language learning resources.
+
+📅 Personalized daily assistance.
+
+🚨 Accessible emergency communication.
+
+📚 Inclusive learning experiences.
+
+💼 More employment opportunities.
+
+🌐 Expanded multilingual support.
+
+These are planned improvements, not claims of currently available features.
+
+🤝 Contribute to Inclusion
+
+Have an idea to make the platform better?
+
+Your feedback and contributions can help make technology more inclusive.
+
+Report an Issue
+
+Explore the Repository
+
+🎯 Our Mission
+
+To create a digital environment where accessibility is not an additional feature but a fundamental part of technology.
+
+<p align="center">
+
+❤️ Technology should adapt to people, not the other way around.
+
+Built with purpose. Designed for everyone. ♿
+
+</p>

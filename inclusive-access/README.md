@@ -30,6 +30,7 @@
 - **Visual Alerts** (`#/alerts`): flash colour/speed/duration (max 2 flashes a second, steady colour under reduced motion), vibration, read aloud, and a loud-sound watcher (loudness only).
 - **Live Captions** (`#/captions`): browser speech recognition in English, Tamil, Hindi; copy, download, save. In Chrome/Edge the audio goes to the browser's speech provider (stated on the page).
 - **Feedback and support** (`#/feedback`): category, rating, anonymous option, validated screenshot; admins manage status, users and directory entries (verify date).
+- **Government Schemes** (`#/schemes`): five checked entries (UDID card, ADIP assistive devices, national disability pension, two Tamil Nadu allowances), each with eligibility, how to apply, a document checklist (ticks kept on the device), the official link, its source and the date it was last checked. Anything an official page did not state is written as "not stated". Search and filters, read aloud, and Tamil translation through the AI service (says so if the key is missing). Admins can re-verify the date. Entries live in `src/seedSchemes.js`; the table is `schemes`.
 - **My activity** (`#/activity`, titles only) and **Admin** (`#/admin`, emails in `ADMIN_EMAILS`).
 
 ## Stack
@@ -93,6 +94,8 @@ public/                   index.html, styles.css, theme-init.js, app.js (core), 
 | GET/PATCH | /api/feedback/admin/(list, :id, :id/screenshot) | administrators only |
 | GET/DELETE | /api/admin/users(/:id) | administrators only; no password data |
 | GET/POST/DELETE | /api/admin/resources(/:id, /:id/verify) | administrators only |
+| GET | /api/schemes?q=&level=&state=&category= | public; list fields come back as arrays |
+| POST | /api/admin/schemes/:id/verify | administrators only |
 | GET | /api/auth/export | download all my data |
 | DELETE | /api/auth/me | `{password}` deletes the account and its data |
 
@@ -114,7 +117,7 @@ Entries in `src/seedData.js` are synced to the database at every start (matched 
 It reads the page source (no JavaScript is run) and reports missing page language and title, images without alt text, form fields and buttons without names, heading order, vague or empty links, positive tabindex, duplicate ids, tables without headers, frames without titles, videos without captions, autoplay, zoom disabled, missing main landmark / skip link, and low contrast for colours written in inline styles or simple `<style>` rules. It cannot test keyboard use, focus order, screen-reader output, meaning of content, or colours set by scripts. A high score is not proof of WCAG conformance. URL checks only fetch public web pages on ports 80/443; addresses that resolve to private, loopback or cloud-metadata ranges are refused, redirects are re-checked, and pages over 1.5 MB are refused.
 
 ## Database
-New tables are created automatically at start (`CREATE TABLE IF NOT EXISTS`, no data is touched): `comm_cards`, `activity`, `barrier_reports`. Existing tables (`users`, `resources`, `saved_resources`, `password_resets`, `feedback`) are unchanged. Nothing to run by hand.
+New tables are created automatically at start (`CREATE TABLE IF NOT EXISTS`, no data is touched): `comm_cards`, `activity`, `barrier_reports`, `schemes` (and extra columns on `feedback` and `resources`). Existing tables (`users`, `resources`, `saved_resources`, `password_resets`, `feedback`) are unchanged. Nothing to run by hand.
 
 ## Administrators
 Set `ADMIN_EMAILS=you@example.com` (comma separated). Those accounts see the Admin page. It is checked on every request, so there is no database flag to forge.

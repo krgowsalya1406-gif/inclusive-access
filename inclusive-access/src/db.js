@@ -90,6 +90,23 @@ CREATE TABLE IF NOT EXISTS feedback (
   created_at TIMESTAMP NOT NULL DEFAULT now()
 );
 ALTER TABLE resources ADD COLUMN IF NOT EXISTS verified_on DATE;
+CREATE TABLE IF NOT EXISTS schemes (
+  id          SERIAL PRIMARY KEY,
+  slug        TEXT NOT NULL UNIQUE,
+  title       TEXT NOT NULL,
+  level       TEXT NOT NULL,
+  state       TEXT NOT NULL DEFAULT 'All India',
+  category    TEXT NOT NULL,
+  summary     TEXT NOT NULL,
+  eligibility TEXT NOT NULL DEFAULT '[]',
+  how_to_apply TEXT NOT NULL DEFAULT '[]',
+  documents   TEXT NOT NULL DEFAULT '[]',
+  source_name TEXT NOT NULL,
+  source_url  TEXT NOT NULL,
+  apply_url   TEXT NOT NULL DEFAULT '',
+  notes       TEXT NOT NULL DEFAULT '',
+  verified_on DATE
+);
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'suggestion';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS rating INTEGER;
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'new';
@@ -124,6 +141,17 @@ async function init() {
     }
   }
   if (added) console.log(`Added ${added} directory entries.`);
+
+  // Government schemes: add new ones, refresh the text of existing ones, and never move a verified date backwards
+  for (const s of require('./seedSchemes')) {
+    const v = [s.slug, s.title, s.level, s.state, s.category, s.summary, JSON.stringify(s.eligibility), JSON.stringify(s.how_to_apply), JSON.stringify(s.documents), s.source_name, s.source_url, s.apply_url, s.notes];
+    const f = await one('SELECT id, verified_on FROM schemes WHERE slug = $1', [s.slug]);
+    if (!f) await pool.query('INSERT INTO schemes (slug,title,level,state,category,summary,eligibility,how_to_apply,documents,source_name,source_url,apply_url,notes,verified_on) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)', [...v, s.verified_on]);
+    else {
+      const keep = f.verified_on && String(f.verified_on.toISOString ? f.verified_on.toISOString() : f.verified_on).slice(0, 10) > s.verified_on;
+      await pool.query('UPDATE schemes SET title=$2, level=$3, state=$4, category=$5, summary=$6, eligibility=$7, how_to_apply=$8, documents=$9, source_name=$10, source_url=$11, apply_url=$12, notes=$13' + (keep ? '' : ', verified_on=$14') + ' WHERE slug=$1', keep ? v : [...v, s.verified_on]);
+    }
+  }
   console.log(persistent ? 'Connected to Postgres.' : 'Using in-memory database.');
 }
 

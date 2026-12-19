@@ -97,5 +97,19 @@ const call = async (path, { method = 'GET', body, token } = {}) => {
   r = await call('/api/admin/resources', { token: boss.token }); assert.ok(r.data.resources.find((x) => x.id === res0.id).verified_on, 'verified date stored');
   r = await call('/api/admin/users/' + aliceRow.id, { method: 'DELETE', token: boss.token }); assert.strictEqual(r.status, 200);
   r = await call('/api/auth/me', { token: carol.token }); assert.ok(r.status === 401 || r.status === 404, 'deleted user cannot log in with old token');
-  console.log('module tests passed'); process.exit(0);
+  // government schemes: every entry carries an official source and a verified date
+  r = await call('/api/schemes'); assert.strictEqual(r.status, 200); assert.ok(r.data.schemes.length >= 5);
+  for (const sc of r.data.schemes) { assert.ok(/^https:\/\//.test(sc.source_url), 'source link: ' + sc.slug); assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(sc.verified_on), 'verified date: ' + sc.slug); assert.ok(Array.isArray(sc.eligibility) && Array.isArray(sc.documents) && sc.eligibility.length, 'lists: ' + sc.slug); }
+  assert.strictEqual(r.data.schemes[0].level, 'national', 'national first');
+  r = await call('/api/schemes?level=state'); assert.ok(r.data.schemes.length >= 2 && r.data.schemes.every((x) => x.state === 'Tamil Nadu'));
+  r = await call('/api/schemes?state=Tamil%20Nadu'); assert.ok(r.data.schemes.some((x) => x.level === 'national') && r.data.schemes.some((x) => x.state === 'Tamil Nadu'));
+  r = await call('/api/schemes?state=Kerala'); assert.ok(r.data.schemes.every((x) => x.state === 'All India'), 'no Tamil Nadu schemes for another state');
+  r = await call('/api/schemes?category=pension'); assert.deepStrictEqual(r.data.schemes.map((x) => x.slug), ['igndps']);
+  r = await call('/api/schemes?q=assistive'); assert.ok(r.data.schemes.some((x) => x.slug === 'adip'));
+  r = await call('/api/schemes?q=zzzznothing'); assert.strictEqual(r.data.schemes.length, 0);
+  r = await call("/api/schemes?q=%27%20OR%201%3D1%20--"); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.schemes.length, 0, 'injection is just text');
+  const sid = (await call('/api/schemes')).data.schemes[0].id;
+  r = await call('/api/admin/schemes/' + sid + '/verify', { method: 'POST', token: carol.token }); assert.ok(r.status === 403 || r.status === 401);
+  r = await call('/api/admin/schemes/' + sid + '/verify', { method: 'POST', token: boss.token }); assert.strictEqual(r.status, 200);
+    console.log('module tests passed'); process.exit(0);
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

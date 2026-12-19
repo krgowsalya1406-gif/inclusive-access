@@ -502,3 +502,11 @@ dialog.dlg::backdrop { background: rgba(20, 10, 60, .7); }
 dialog.dlg .shot { max-width: 100%; height: auto; }
 .adm-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; }
 .adm-list li > p, .adm-list li > .field { flex: 1 1 100%; }
+
+.sc-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; }
+.sc-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.2rem; box-shadow: var(--shadow); }
+.sc-card .sc-t { margin: 0 0 .3rem; font-size: 1.2rem; }
+.sc-card details { margin: .6rem 0; } .sc-card summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.sc-card h4 { margin: .8rem 0 .2rem; }
+.sc-trans { margin-top: .6rem; padding: .7rem 1rem; border-left: 4px solid var(--brand); background: var(--tint); border-radius: 8px; }
+.badge { display: inline-block; padding: .1rem .6rem; border-radius: 99px; background: var(--tint); border: 1px solid var(--line); font-weight: 700; font-size: .85rem; }

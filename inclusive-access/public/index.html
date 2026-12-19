@@ -94,6 +94,7 @@
           <li data-adv><a href="#/dashboard" data-route="dashboard"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg><span data-i18n="nav_dashboard">Dashboard</span></a></li>
           <li data-adv><a href="#/activity" data-route="activity"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span data-i18n="nav_activity">My activity</span></a></li>
           <li><a href="#/feedback" data-route="feedback"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="nav_feedback2">Feedback and support</span></a></li>
+          <li><a href="#/schemes" data-route="schemes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="nav_schemes">Government Schemes</span></a></li>
           <li><a href="#/settings" data-route="settings"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg><span data-i18n="nav_settings">Settings</span></a></li>
           <li id="navAdmin" hidden><a href="#/admin" data-route="admin"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span data-i18n="nav_admin">Admin</span></a></li>
       </ul>
@@ -783,6 +784,8 @@
         <ul id="admFeedback" class="adm-list"></ul>
         <h2 data-i18n="adm_users_h">Users</h2>
         <ul id="admUsers" class="adm-list"></ul>
+        <h2 data-i18n="adm_sc_h">Government schemes (verification)</h2>
+        <ul id="admSchemes" class="adm-list"></ul>
         <h2 data-i18n="adm_content_h">Directory content</h2>
         <div class="field"><label for="admResQ" data-i18n="adm_res_q">Filter entries by title</label><input id="admResQ" type="search" /></div>
         <ul id="admRes" class="adm-list"></ul>
@@ -980,6 +983,23 @@
       </section>
     </div>
 
+    <div class="view" id="view-schemes" data-view="schemes" hidden>
+      <header class="page-head"><h1 id="h-schemes" tabindex="-1" data-i18n="nav_schemes">Government Schemes</h1>
+        <p class="lead small" data-i18n="sc_lead">Schemes for persons with disabilities, with who can apply, how to apply, the documents to prepare and the official link.</p></header>
+      <div class="notice" role="note" data-i18n="sc_note">This is a guide, not an official decision. Each entry shows where the facts came from and when they were last checked. Amounts and rules change: confirm with the official office before you apply. Details that the official page did not state are marked as not stated.</div>
+      <section class="section" aria-labelledby="scFilterT">
+        <h2 id="scFilterT" class="sr" data-i18n="sc_filters">Search and filter</h2>
+        <form id="scForm" class="inline-form" role="search">
+          <div class="field"><label for="scQ" data-i18n="sc_q">Search schemes</label><input id="scQ" type="search" maxlength="80" /></div>
+          <div class="field"><label for="scLevel" data-i18n="sc_level">Level</label><select id="scLevel"><option value="" data-i18n="sc_l_all">All</option><option value="national" data-i18n="sc_l_nat">National</option><option value="state" data-i18n="sc_l_state">State</option></select></div>
+          <div class="field"><label for="scCat" data-i18n="sc_cat">Type of help</label><select id="scCat"><option value="" data-i18n="sc_l_all2">All types</option><option value="identity" data-i18n="sc_c_identity">Identity card</option><option value="assistive" data-i18n="sc_c_assistive">Aids and devices</option><option value="pension" data-i18n="sc_c_pension">Pension</option><option value="allowance" data-i18n="sc_c_allowance">Allowance</option></select></div>
+          <div class="field"><label class="check"><input type="checkbox" id="scMine" /> <span data-i18n="sc_mine">Only my state</span></label></div>
+        </form>
+        <p id="scCount" role="status" aria-live="polite"></p>
+        <ul id="scList" class="sc-list"></ul>
+      </section>
+    </div>
+
   </main>
 
   <div id="ttsBar" class="ttsbar" role="region" aria-label="Reading controls" data-i18n-aria="tts_bar" hidden>
@@ -1030,5 +1050,6 @@
   <script src="tools.js"></script>
   <script src="modules.js"></script>
   <script src="life.js"></script>
+  <script src="schemes.js"></script>
 </body>
 </html>

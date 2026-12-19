@@ -32,6 +32,12 @@ router.post('/resources/:id/verify', wrap(async (req, res) => {
   await db.query('UPDATE resources SET verified_on = CURRENT_DATE WHERE id = $1', [id]);
   res.json({ ok: true });
 }));
+router.post('/schemes/:id/verify', wrap(async (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid request.' });
+  await db.query('UPDATE schemes SET verified_on = CURRENT_DATE WHERE id = $1', [id]);
+  res.json({ ok: true });
+}));
 router.delete('/resources/:id', wrap(async (req, res) => {
   const id = Number.parseInt(req.params.id, 10);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid request.' });

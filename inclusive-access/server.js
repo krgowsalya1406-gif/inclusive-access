@@ -46,6 +46,7 @@ app.use('/api/activity', require('./src/routes/activity'));
 app.use('/api/cards', require('./src/routes/cards'));
 app.use('/api/barriers', require('./src/routes/barriers'));
 app.use('/api/admin', require('./src/routes/admin'));
+app.use('/api/schemes', require('./src/routes/schemes'));
 
 // Third-party browser libraries are served from this site (installed with npm), never from a CDN
 const nm = (p) => path.join(__dirname, 'node_modules', p);

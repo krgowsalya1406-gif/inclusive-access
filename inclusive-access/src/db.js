@@ -110,6 +110,79 @@ CREATE TABLE IF NOT EXISTS schemes (
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'suggestion';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS rating INTEGER;
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'new';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'general';
+CREATE TABLE IF NOT EXISTS notifications (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  link       TEXT,
+  is_read    BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS learning_items (
+  id          SERIAL PRIMARY KEY,
+  slug        TEXT UNIQUE,
+  title       TEXT NOT NULL,
+  description TEXT NOT NULL,
+  simple_text TEXT NOT NULL DEFAULT '',
+  category    TEXT NOT NULL,
+  url         TEXT,
+  source_name TEXT NOT NULL DEFAULT '',
+  file_name   TEXT,
+  file_mime   TEXT,
+  file_data   TEXT,
+  owner_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  verified_on DATE,
+  created_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS learning_progress (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_id    INTEGER NOT NULL REFERENCES learning_items(id) ON DELETE CASCADE,
+  bookmarked BOOLEAN NOT NULL DEFAULT FALSE,
+  status     TEXT NOT NULL DEFAULT 'todo',
+  updated_at TIMESTAMP NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, item_id)
+);
+CREATE TABLE IF NOT EXISTS jobs (
+  id                 SERIAL PRIMARY KEY,
+  title              TEXT NOT NULL,
+  employer           TEXT NOT NULL,
+  location           TEXT NOT NULL DEFAULT '',
+  remote             BOOLEAN NOT NULL DEFAULT FALSE,
+  category           TEXT NOT NULL DEFAULT 'other',
+  description        TEXT NOT NULL DEFAULT '',
+  accessibility_info TEXT NOT NULL DEFAULT '',
+  apply_url          TEXT NOT NULL,
+  source_name        TEXT NOT NULL,
+  verified_on        DATE,
+  active             BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at         TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS job_tracker (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  job_id     INTEGER REFERENCES jobs(id) ON DELETE SET NULL,
+  title      TEXT NOT NULL,
+  employer   TEXT NOT NULL DEFAULT '',
+  status     TEXT NOT NULL DEFAULT 'saved',
+  notes      TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMP NOT NULL DEFAULT now(),
+  created_at TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS employment_profiles (
+  user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  headline    TEXT NOT NULL DEFAULT '',
+  skills      TEXT NOT NULL DEFAULT '',
+  categories  TEXT NOT NULL DEFAULT '',
+  work_needs  TEXT NOT NULL DEFAULT '',
+  resume_name TEXT,
+  resume_mime TEXT,
+  resume_data TEXT,
+  updated_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications (user_id, is_read, id DESC);
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS screenshot TEXT;
 `;
 
@@ -151,6 +224,13 @@ async function init() {
       const keep = f.verified_on && String(f.verified_on.toISOString ? f.verified_on.toISOString() : f.verified_on).slice(0, 10) > s.verified_on;
       await pool.query('UPDATE schemes SET title=$2, level=$3, state=$4, category=$5, summary=$6, eligibility=$7, how_to_apply=$8, documents=$9, source_name=$10, source_url=$11, apply_url=$12, notes=$13' + (keep ? '' : ', verified_on=$14') + ' WHERE slug=$1', keep ? v : [...v, s.verified_on]);
     }
+  }
+  // Education hub starting entries: insert if missing, otherwise refresh the text (admin-added items are never touched)
+  const hubs = require('./seedHubs');
+  for (const s of hubs.learning) {
+    const f = await one('SELECT id FROM learning_items WHERE slug = $1', [s.slug]);
+    if (!f) await pool.query('INSERT INTO learning_items (slug,title,description,simple_text,category,url,source_name,verified_on) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [s.slug, s.title, s.description, s.simple_text, s.category, s.url, s.source_name, hubs.VERIFIED]);
+    else await pool.query('UPDATE learning_items SET title=$2, description=$3, simple_text=$4, category=$5, url=$6, source_name=$7 WHERE slug=$1', [s.slug, s.title, s.description, s.simple_text, s.category, s.url, s.source_name]);
   }
   console.log(persistent ? 'Connected to Postgres.' : 'Using in-memory database.');
 }

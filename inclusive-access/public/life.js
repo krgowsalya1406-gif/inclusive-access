@@ -19,6 +19,7 @@
   const update = (fn) => { const s = ld(); fn(s); sv(s); return s; };
 
   /* ---------- small confirm dialog (accessible, replaces window.confirm) ---------- */
+  IA.confirmDlg = confirmDlg;
   function confirmDlg(msg) {
     return new Promise((res) => {
       const d = document.createElement('dialog'); d.className = 'dlg'; d.setAttribute('aria-labelledby', 'cfMsg');

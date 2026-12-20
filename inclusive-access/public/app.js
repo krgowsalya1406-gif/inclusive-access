@@ -311,7 +311,7 @@
     $('#authTitle').textContent = t(reg ? 'auth_create' : forgot ? 'forgot_title' : reset ? 'reset_title' : 'auth_login');
     $('#authSubmit').textContent = t(reg ? 'auth_create' : forgot ? 'send_link' : reset ? 'set_password' : 'auth_login');
     $('#authSwitch').textContent = t(reg ? 'switch_have' : forgot || reset ? 'back_login' : 'switch_new');
-    $('#nameField').hidden = !reg; $('#aName').required = reg;
+    $('#nameField').hidden = !reg; $('#roleField').hidden = !reg; $('#aName').required = reg;
     $('#aEmail').closest('.field').hidden = reset; $('#aEmail').required = !reset;
     $('#aPass').closest('.field').hidden = forgot || reset; $('#aPass').required = reg || login;
     $('#newPassField').hidden = !reset; $('#aNewPass').required = reset;
@@ -349,7 +349,7 @@
     }
     try {
       const body = { email: $('#aEmail').value, password: $('#aPass').value };
-      if (mode === 'register') body.name = $('#aName').value;
+      if (mode === 'register') { body.name = $('#aName').value; body.role = $('#aRole').value; }
       const data = await api('/auth/' + mode, { method: 'POST', body });
       token = data.token; store.set('ia_token', token); user = data.user;
       // a brand-new account takes this device's settings; an existing one brings its own
@@ -383,7 +383,7 @@
   const voiceBtn = $('#voiceBtn');
   let rec = null, listening = false;
   /* ---------- pages (hash routes like #/settings) and in-page anchors (#hub) ---------- */
-  const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin', 'emergency', 'planner', 'living', 'alerts', 'captions', 'feedback', 'schemes'];
+  const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin', 'emergency', 'planner', 'living', 'alerts', 'captions', 'feedback', 'schemes', 'notifications', 'learning', 'jobs'];
   let currentView = 'home';
   const viewTitle = (v) => (v === 'home' ? t('hero_title') : t('nav_' + v)) + ' - Inclusive Access';
   function showView(name) {

@@ -25,12 +25,14 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
 app.use('/api/checker', express.json({ limit: '1.2mb' }));
 app.use('/api/vision', express.json({ limit: '8mb' }));
 app.use('/api/feedback', express.json({ limit: '1.6mb' })); // optional screenshot
+app.use(['/api/learning', '/api/jobs/profile/resume'], express.json({ limit: '2.4mb' })); // a base64 file up to 1.5 MB
 app.use(express.json({ limit: '50kb' }));
 
 const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false });
 app.use('/api', limiter(15 * 60 * 1000, 300));
 app.use('/api/auth', limiter(15 * 60 * 1000, 40));
 app.use('/api/ai', limiter(60 * 1000, 15));
+app.use(['/api/learning', '/api/jobs'], limiter(60 * 1000, 120));
 app.use('/api/checker', limiter(60 * 1000, 10));
 app.use('/api/vision', limiter(60 * 1000, 8));
 app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(60 * 60 * 1000, 10));
@@ -47,6 +49,16 @@ app.use('/api/cards', require('./src/routes/cards'));
 app.use('/api/barriers', require('./src/routes/barriers'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/schemes', require('./src/routes/schemes'));
+app.use('/api/notifications', require('./src/routes/notifications'));
+app.use('/api/learning', require('./src/routes/learning'));
+app.use('/api/jobs', require('./src/routes/jobs'));
+
+// Health check for Render and uptime monitors: no secrets, no user data
+app.get('/api/health', async (req, res) => {
+  const out = { status: 'ok', uptimeSeconds: Math.round(process.uptime()), database: 'ok', ai: process.env.GEMINI_API_KEY ? 'configured' : 'not configured' };
+  try { await db.one('SELECT 1 AS ok'); } catch (e) { out.status = 'degraded'; out.database = 'unreachable'; }
+  res.status(out.status === 'ok' ? 200 : 503).json(out);
+});
 
 // Third-party browser libraries are served from this site (installed with npm), never from a CDN
 const nm = (p) => path.join(__dirname, 'node_modules', p);

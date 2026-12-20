@@ -12,6 +12,80 @@ const call = async (path, { method = 'GET', body, token } = {}) => {
   const a = await reg('Alice Test', 'alice@x.com'), boss = await reg('Boss Admin', 'boss@x.com');
   assert.strictEqual(a.user.isAdmin, false); assert.strictEqual(boss.user.isAdmin, true, 'admin from ADMIN_EMAILS');
   let r;
+  const reg2 = async (name, email, role) => (await call('/api/auth/register', { method: 'POST', body: { name, email, password: 'password1', role } })).data;
+
+  // health check, roles, notifications
+  r = await call('/api/health'); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.status, 'ok'); assert.strictEqual(r.data.database, 'ok'); assert.ok(!JSON.stringify(r.data).match(/secret|password|postgres/i), 'health leaks nothing');
+  const stu = await reg2('Dana Student', 'dana@x.com', 'student'); assert.strictEqual(stu.user.role, 'student');
+  const odd = await reg2('Eve Odd', 'eve@x.com', 'administrator'); assert.strictEqual(odd.user.role, 'general', 'unknown roles (including administrator) fall back to general');
+  r = await call('/api/auth/profile', { method: 'PUT', token: stu.token, body: { name: 'Dana Student', role: 'educator' } }); assert.strictEqual(r.data.user.role, 'educator');
+  r = await call('/api/auth/profile', { method: 'PUT', token: stu.token, body: { name: 'Dana Student', role: 'administrator' } }); assert.strictEqual(r.data.user.role, 'educator', 'a bad role is ignored, not applied');
+  assert.strictEqual(stu.user.isAdmin, false, 'a role never grants admin');
+  r = await call('/api/notifications'); assert.strictEqual(r.status, 401);
+  r = await call('/api/notifications', { token: stu.token }); assert.strictEqual(r.data.items.length, 1, 'welcome note'); assert.strictEqual(r.data.unread, 1); const nid = r.data.items[0].id;
+  r = await call('/api/notifications/' + nid + '/read', { method: 'POST', token: odd.token }); r = await call('/api/notifications?unread=1', { token: stu.token }); assert.strictEqual(r.data.unread, 1, "someone else cannot mark my notification read");
+  r = await call('/api/notifications/' + nid, { method: 'DELETE', token: odd.token }); r = await call('/api/notifications', { token: stu.token }); assert.strictEqual(r.data.items.length, 1, "someone else cannot delete my notification");
+  r = await call('/api/notifications/' + nid + '/read', { method: 'POST', token: stu.token }); r = await call('/api/notifications', { token: stu.token }); assert.strictEqual(r.data.unread, 0);
+  await call('/api/feedback', { method: 'POST', token: stu.token, body: { message: 'The captions page is great.', category: 'suggestion' } });
+  r = await call('/api/feedback/admin/list', { token: boss.token }); const fb = r.data.items ? r.data.items[0] : r.data.feedback[0];
+  r = await call('/api/feedback/admin/' + fb.id, { method: 'PATCH', token: boss.token, body: { status: 'resolved' } }); assert.strictEqual(r.status, 200);
+  r = await call('/api/notifications', { token: stu.token }); assert.ok(r.data.items[0].title.includes('resolved') && r.data.unread === 1, 'feedback reply notifies the sender');
+  r = await call('/api/notifications/read-all', { method: 'POST', token: stu.token }); r = await call('/api/notifications', { token: stu.token }); assert.strictEqual(r.data.unread, 0);
+  r = await call('/api/notifications/' + r.data.items[0].id, { method: 'DELETE', token: stu.token }); r = await call('/api/notifications', { token: stu.token }); assert.strictEqual(r.data.items.length, 1);
+
+  // education hub
+  r = await call('/api/learning'); assert.strictEqual(r.status, 200); assert.ok(r.data.items.length >= 4, 'official starting entries'); assert.ok(r.data.items.every((i) => i.source_name && i.verified_on && (i.url || i.has_file)), 'every entry shows its source, a verified date and a link');
+  const swayam = r.data.items.find((i) => i.title.startsWith('SWAYAM'));
+  r = await call('/api/learning?q=scholarship'); assert.strictEqual(r.data.items.length, 1); r = await call('/api/learning?category=accessible-books'); assert.strictEqual(r.data.items.length, 1);
+  r = await call("/api/learning?q=%25"); assert.strictEqual(r.data.items.length, 0, 'wildcards are escaped');
+  r = await call('/api/learning', { method: 'POST', body: { title: 'x' } }); assert.strictEqual(r.status, 401);
+  const note = { title: 'Reading with a screen reader', description: 'Short lesson on headings and landmarks.', simple_text: 'Use headings to move fast.', category: 'skills' };
+  r = await call('/api/learning', { method: 'POST', token: odd.token, body: note }); assert.strictEqual(r.status, 403, 'a general user cannot upload');
+  r = await call('/api/learning', { method: 'POST', token: stu.token, body: { ...note, url: 'javascript:alert(1)' } }); assert.strictEqual(r.status, 400, 'bad links refused');
+  r = await call('/api/learning', { method: 'POST', token: stu.token, body: { ...note, file: Buffer.from('MZ\x90\x00\x03').toString('base64'), file_name: 'evil.exe' } }); assert.strictEqual(r.status, 400, 'executables refused by signature');
+  r = await call('/api/learning', { method: 'POST', token: stu.token, body: { ...note, file: Buffer.alloc(1.6 * 1024 * 1024, 65).toString('base64') } }); assert.strictEqual(r.status, 400, 'too large refused');
+  r = await call('/api/learning', { method: 'POST', token: stu.token, body: { ...note, file: Buffer.from('%PDF-1.4 fake').toString('base64'), file_name: '../../My lesson<script>.pdf' } }); assert.strictEqual(r.status, 201); const mat = r.data.id;
+  r = await fetch(B + '/api/learning/' + mat + '/file'); assert.strictEqual(r.headers.get('content-type'), 'application/pdf'); assert.ok(/^attachment; filename="[^"<>\/]+"$/.test(r.headers.get('content-disposition')), r.headers.get('content-disposition')); assert.strictEqual(r.headers.get('x-content-type-options'), 'nosniff');
+  r = await call('/api/learning/' + mat, { method: 'DELETE', token: odd.token }); assert.strictEqual(r.status, 403, "someone else cannot delete another educator's material");
+  r = await call('/api/learning/' + swayam.id, { method: 'DELETE', token: stu.token }); assert.strictEqual(r.status, 403, 'a seeded entry cannot be deleted by an educator');
+  r = await call('/api/learning/' + swayam.id + '/progress', { method: 'PUT', token: odd.token, body: { bookmarked: true, status: 'learning' } }); assert.strictEqual(r.status, 200);
+  r = await call('/api/learning/' + swayam.id + '/progress', { method: 'PUT', token: odd.token, body: { status: 'bogus' } }); assert.strictEqual(r.status, 400);
+  r = await call('/api/learning?view=bookmarked', { token: odd.token }); assert.strictEqual(r.data.items.length, 1); assert.strictEqual(r.data.items[0].status, 'learning');
+  r = await call('/api/learning/summary', { token: odd.token }); assert.deepStrictEqual([r.data.bookmarked, r.data.learning, r.data.done, r.data.canUpload], [1, 1, 0, false]);
+  r = await call('/api/learning?view=bookmarked', { token: stu.token }); assert.strictEqual(r.data.items.length, 0, 'progress is private');
+  r = await call('/api/learning/' + mat, { method: 'DELETE', token: stu.token }); assert.strictEqual(r.status, 200);
+
+  // employment hub
+  r = await call('/api/jobs'); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.items.length, 0, 'no invented vacancies'); assert.ok(r.data.portals.length >= 1 && r.data.portals.every((p) => p.url.startsWith('https://') && p.verified_on));
+  const job = { title: 'Data entry operator', employer: 'Example Trust', location: 'Nagercoil', remote: false, category: 'office', apply_url: 'https://example.org/apply', source_name: 'Employer careers page', accessibility_info: 'Ground-floor office.' };
+  r = await call('/api/jobs/admin', { method: 'POST', token: stu.token, body: job }); assert.strictEqual(r.status, 403, 'only admins add listings');
+  r = await call('/api/jobs/admin', { method: 'POST', token: boss.token, body: { ...job, apply_url: 'not a link' } }); assert.strictEqual(r.status, 400);
+  r = await call('/api/jobs/admin', { method: 'POST', token: boss.token, body: { ...job, source_name: '' } }); assert.strictEqual(r.status, 400, 'a source is required');
+  r = await call('/api/jobs/admin', { method: 'POST', token: boss.token, body: job }); assert.strictEqual(r.status, 201); const jobId = r.data.id;
+  await call('/api/jobs/admin', { method: 'POST', token: boss.token, body: { ...job, title: 'Remote support agent', remote: true, category: 'customer-support', location: 'India' } });
+  r = await call('/api/jobs'); assert.strictEqual(r.data.items.length, 2);
+  r = await call('/api/jobs?remote=1'); assert.strictEqual(r.data.items.length, 1); r = await call('/api/jobs?location=nager'); assert.strictEqual(r.data.items.length, 1); r = await call('/api/jobs?category=office&q=data'); assert.strictEqual(r.data.items.length, 1);
+  r = await call("/api/jobs?q=%27%3B%20DROP%20TABLE%20jobs%3B--"); assert.strictEqual(r.status, 200); r = await call('/api/jobs'); assert.strictEqual(r.data.items.length, 2, 'SQL text is harmless');
+  r = await call('/api/jobs/tracker'); assert.strictEqual(r.status, 401);
+  r = await call('/api/jobs/tracker', { method: 'POST', token: stu.token, body: { job_id: jobId } }); assert.strictEqual(r.status, 201); const tid = r.data.id;
+  r = await call('/api/jobs/tracker', { method: 'POST', token: stu.token, body: { job_id: jobId } }); assert.strictEqual(r.status, 409, 'no duplicates');
+  r = await call('/api/jobs/tracker', { method: 'POST', token: stu.token, body: { title: 'Teacher (found on a notice board)', employer: 'Local school', status: 'applied' } }); assert.strictEqual(r.status, 201);
+  r = await call('/api/jobs/tracker/' + tid, { method: 'PUT', token: odd.token, body: { status: 'offer' } }); assert.strictEqual(r.status, 404, "someone else's tracker entry is not reachable");
+  r = await call('/api/jobs/tracker/' + tid, { method: 'PUT', token: stu.token, body: { status: 'interview', notes: 'Call on Monday' } }); assert.strictEqual(r.status, 200);
+  r = await call('/api/jobs/tracker/' + tid, { method: 'PUT', token: stu.token, body: { status: 'hired!!' } }); assert.strictEqual(r.status, 400);
+  r = await call('/api/jobs/tracker', { token: stu.token }); assert.strictEqual(r.data.items.length, 2); assert.ok(r.data.items.some((i) => i.status === 'interview' && i.notes === 'Call on Monday'));
+  r = await call('/api/jobs/tracker', { token: odd.token }); assert.strictEqual(r.data.items.length, 0);
+  r = await call('/api/jobs/profile', { method: 'PUT', token: stu.token, body: { headline: 'Maths teacher', skills: 'Braille, Excel', work_needs: 'Screen reader' } }); assert.strictEqual(r.status, 200);
+  r = await call('/api/jobs/profile/resume', { method: 'PUT', token: stu.token, body: { file: Buffer.from('MZ\x90\x00').toString('base64'), file_name: 'cv.pdf' } }); assert.strictEqual(r.status, 400, 'resume must really be PDF or docx');
+  r = await call('/api/jobs/profile/resume', { method: 'PUT', token: stu.token, body: { file: Buffer.from('%PDF-1.4 resume').toString('base64'), file_name: 'My CV.pdf' } }); assert.strictEqual(r.status, 200);
+  r = await call('/api/jobs/profile', { token: stu.token }); assert.strictEqual(r.data.profile.resume_name, 'My CV.pdf'); assert.strictEqual(r.data.profile.headline, 'Maths teacher'); assert.ok(!('resume_data' in r.data.profile));
+  r = await fetch(B + '/api/jobs/profile/resume'); assert.strictEqual(r.status, 401, 'resume needs login');
+  r = await fetch(B + '/api/jobs/profile/resume', { headers: { Authorization: 'Bearer ' + odd.token } }); assert.strictEqual(r.status, 404, "another user cannot see my resume");
+  r = await fetch(B + '/api/jobs/profile/resume', { headers: { Authorization: 'Bearer ' + stu.token } }); assert.strictEqual(r.status, 200); assert.strictEqual(r.headers.get('cache-control'), 'private, no-store');
+  r = await call('/api/auth/export', { token: stu.token }); assert.strictEqual(r.data.jobTracker.length, 2); assert.ok(!JSON.stringify(r.data).includes('JVBER'), 'export never embeds the resume bytes');
+  r = await call('/api/jobs/profile/resume', { method: 'DELETE', token: stu.token }); r = await call('/api/jobs/profile', { token: stu.token }); assert.strictEqual(r.data.profile.resume_name, null);
+  r = await call('/api/jobs/admin/' + jobId, { method: 'PATCH', token: boss.token, body: { active: false } }); r = await call('/api/jobs'); assert.strictEqual(r.data.items.length, 1, 'hidden listings leave the public list');
+  r = await call('/api/jobs/admin/' + jobId, { method: 'DELETE', token: boss.token }); r = await call('/api/jobs/tracker', { token: stu.token }); assert.strictEqual(r.data.items.length, 2, 'my tracker keeps its entry after a listing is removed');
 
   // communication cards
   r = await call('/api/cards'); assert.strictEqual(r.status, 401);

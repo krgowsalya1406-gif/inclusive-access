@@ -501,12 +501,24 @@ dialog.dlg .shot { max-width: 100%; height: auto; }
 .adm-list li > p, .adm-list li > .field { flex: 1 1 100%; }
 
 /* ================= Government Schemes page layout ================= */
-#view-schemes { --sc-w: 76rem; --sc-pad: clamp(1rem, 4vw, 3rem); --sc-gut: max(var(--sc-pad), calc((100% - var(--sc-w)) / 2 + var(--sc-pad))); container-type: inline-size; container-name: schemes; }
-#view-schemes .page-head { padding-inline: var(--sc-gut); padding-top: clamp(1.5rem, 4vw, 2.5rem); padding-bottom: 1.25rem; }
-#view-schemes .page-head h1 { margin: 0 0 .5rem; }
-#view-schemes .page-head .lead { margin: 0; max-width: 46rem; }
-#view-schemes > .notice { margin: 1.25rem var(--sc-gut) 0; }
-#view-schemes > .section { padding: 1.5rem var(--sc-gut) clamp(2rem, 5vw, 3.5rem); }
+#view-schemes,
+#view-learning,
+#view-jobs { --sc-w: 76rem; --sc-pad: clamp(1rem, 4vw, 3rem); --sc-gut: max(var(--sc-pad), calc((100% - var(--sc-w)) / 2 + var(--sc-pad))); container-type: inline-size; container-name: schemes; }
+#view-schemes .page-head,
+#view-learning .page-head,
+#view-jobs .page-head { padding-inline: var(--sc-gut); padding-top: clamp(1.5rem, 4vw, 2.5rem); padding-bottom: 1.25rem; }
+#view-schemes .page-head h1,
+#view-learning .page-head h1,
+#view-jobs .page-head h1 { margin: 0 0 .5rem; }
+#view-schemes .page-head .lead,
+#view-learning .page-head .lead,
+#view-jobs .page-head .lead { margin: 0; max-width: 46rem; }
+#view-schemes > .notice,
+#view-learning > .notice,
+#view-jobs > .notice { margin: 1.25rem var(--sc-gut) 0; }
+#view-schemes > .section,
+#view-learning > .section,
+#view-jobs > .section { padding: 1.5rem var(--sc-gut) clamp(2rem, 5vw, 3.5rem); }
 .sc-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; align-items: end; margin: 0; padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
 .sc-filters .field { margin: 0; min-width: 0; }
 .sc-filters .sc-wide { grid-column: 1 / -1; }
@@ -541,3 +553,16 @@ html[data-contrast="high"] .sc-card, html[data-contrast="high"] .sc-filters { bo
   @media (min-width: 900px) { .sc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 1400px) { .sc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 }
+
+/* ---- Notifications bell and list (existing palette only) ---- */
+.bell-btn { position: relative; }
+.bell-count { position: absolute; top: -.35rem; right: -.35rem; min-width: 1.2rem; height: 1.2rem; padding: 0 .3rem; border-radius: 99px; background: var(--brand); color: var(--brand-ink); font-size: .72rem; font-weight: 800; line-height: 1.2rem; text-align: center; border: 2px solid var(--surface); box-sizing: content-box; }
+.nt-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; max-width: 52rem; }
+.nt-item { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.nt-item.unread { border-left: 5px solid var(--brand); background: var(--tint); }
+.nt-item h2 { font-size: 1.05rem; margin: 0; }
+.nt-item p { margin: 0; grid-column: 1 / -1; overflow-wrap: anywhere; }
+.nt-item time { font-size: .85rem; color: var(--muted); }
+.nt-item .btn-row { grid-column: 1 / -1; margin: .25rem 0 0; }
+.check-inline { display: inline-flex; align-items: center; gap: .4rem; }
+@media (forced-colors: active) { .bell-count { border: 1px solid CanvasText; } }

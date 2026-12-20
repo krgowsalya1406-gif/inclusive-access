@@ -124,3 +124,12 @@ Set `ADMIN_EMAILS=you@example.com` (comma separated). Those accounts see the Adm
 
 ## Needs an API key
 `GEMINI_API_KEY` switches on AI answers, Simplify and Image description. Without it the site still works, and those features say plainly that they are not switched on. The key lives only in the server environment.
+
+## Roles, notifications and the Education and Employment hubs
+
+- **Roles:** at sign-up (and in the profile) people choose General user, Student, Educator or Job seeker. Administrators are the emails in `ADMIN_EMAILS`; a role never grants admin rights. Educators can add learning materials.
+- **Notifications:** a bell in the header with an unread count, a notifications page, and messages such as replies to your feedback. E-mail is only sent when `SMTP_*` is configured.
+- **Education Hub (`#/learning`):** courses, scholarships and accessible books from official sources (each shows its source and the date it was checked; anything the site did not state is written as "not stated"), materials shared by educators (link, notes or a small file), bookmarks and your own progress.
+- **Employment Hub (`#/jobs`):** listings that administrators add with an official apply link and a source, official job portals, a private application tracker, an employment profile and resume upload. The site never applies for you or contacts an employer, and it has no scraped or invented vacancies; the list is empty until an administrator adds some.
+- **Health check:** `GET /api/health` (used for uptime monitors and Render).
+- Full endpoint list: [docs/API.md](docs/API.md).

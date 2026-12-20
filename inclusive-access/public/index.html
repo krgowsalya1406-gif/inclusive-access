@@ -87,12 +87,18 @@
           <li><a href="#/alerts" data-route="alerts"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span data-i18n="nav_alerts">Visual Alerts</span></a></li>
           <li><a href="#/captions" data-route="captions"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span data-i18n="nav_captions">Live Captions</span></a></li>
       </ul>
+      <p class="nav-label" id="ngLearn" data-i18n="ng_learn">Learn and work</p>
+      <ul aria-labelledby="ngLearn">
+          <li><a href="#/learning" data-route="learning"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-list"/></svg><span data-i18n="nav_learning">Education Hub</span></a></li>
+          <li><a href="#/jobs" data-route="jobs"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg><span data-i18n="nav_jobs">Employment Hub</span></a></li>
+      </ul>
       <p class="nav-label" id="ngMe" data-i18n="ng_me">Me</p>
       <ul aria-labelledby="ngMe">
           <li><a href="#/passport" data-route="passport"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-id"/></svg><span data-i18n="nav_passport">Accessibility Passport</span></a></li>
           <li data-adv><a href="#/dashboard" data-route="dashboard"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg><span data-i18n="nav_dashboard">Dashboard</span></a></li>
           <li data-adv><a href="#/activity" data-route="activity"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span data-i18n="nav_activity">My activity</span></a></li>
           <li><a href="#/feedback" data-route="feedback"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="nav_feedback2">Feedback and support</span></a></li>
+          <li><a href="#/notifications" data-route="notifications"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span data-i18n="nav_notifications">Notifications</span></a></li>
           <li><a href="#/schemes" data-route="schemes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="nav_schemes">Government Schemes</span></a></li>
           <li><a href="#/settings" data-route="settings"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg><span data-i18n="nav_settings">Settings</span></a></li>
           <li id="navAdmin" hidden><a href="#/admin" data-route="admin"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span data-i18n="nav_admin">Admin</span></a></li>
@@ -106,6 +112,7 @@
     <div class="header-actions">
       <label class="sr" for="langSel" data-i18n="language">Language</label>
       <select id="langSel" class="lang-select"></select>
+      <a href="#/notifications" id="bellBtn" class="btn ghost icon-btn bell-btn" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span id="bellCount" class="bell-count" hidden></span><span class="sr" id="bellLabel">Notifications</span></a>
       <button type="button" id="themeBtn" class="btn ghost icon-btn" data-i18n-aria="toggle_theme" aria-label="Switch between light and dark theme"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg></button>
       <button type="button" id="installBtn" class="btn ghost" hidden data-i18n="install">Install app</button>
       <button type="button" id="voiceBtn" class="btn ghost" aria-pressed="false" data-i18n="voice">Voice commands</button>
@@ -454,6 +461,7 @@
         <form class="panel stack" id="profForm" aria-labelledby="pfTitle" novalidate>
           <h2 id="pfTitle" data-i18n="prof_details">Your details</h2>
           <div class="field"><label for="pName" data-i18n="full_name">Full name</label><input id="pName" autocomplete="name" required maxlength="80" /></div>
+          <div class="field"><label for="pRole" data-i18n="role_label">I am a</label><select id="pRole"><option value="general" data-i18n="role_general">General user</option><option value="student" data-i18n="role_student">Student</option><option value="educator" data-i18n="role_educator">Educator</option><option value="job_seeker" data-i18n="role_job_seeker">Job seeker</option></select></div>
           <div class="field"><label for="pEmail" data-i18n="email">Email</label><input id="pEmail" readonly aria-describedby="pEmailHint" /><p id="pEmailHint" class="hint" data-i18n="prof_email_note">Your email is your log-in name and cannot be changed here.</p></div>
           <button class="btn solid" type="submit" data-i18n="prof_save">Save details</button>
           <p id="pfStatus" class="hint" role="status" aria-live="polite"></p>
@@ -770,6 +778,104 @@
       </section>
     </div>
 
+    <!-- ================= EDUCATION HUB ================= -->
+    <div class="view" id="view-learning" data-view="learning" hidden>
+      <header class="page-head"><h1 id="h-learning" tabindex="-1" data-i18n="nav_learning">Education Hub</h1>
+        <p class="lead small" data-i18n="ln_lead">Courses, scholarships and accessible books from official sources, plus materials shared by educators. Bookmark items and track your own progress.</p></header>
+      <p class="notice" role="note" data-i18n="ln_notice">Links go to the official sites. Where a site did not say whether it has captions or other accessibility features, we write "not stated": please check before you enrol.</p>
+      <section class="section" aria-labelledby="lnFilterT">
+        <h2 id="lnFilterT" class="sr" data-i18n="ln_filters">Search and filter</h2>
+        <p id="lnSummary" class="hint" role="status" aria-live="polite" hidden></p>
+        <form id="lnForm" class="sc-filters" role="search">
+          <div class="field sc-q sc-wide"><label for="lnQ" data-i18n="ln_search">Search learning materials</label><input id="lnQ" type="search" autocomplete="off" /></div>
+          <div class="field"><label for="lnCat" data-i18n="sc_type">Type of help</label><select id="lnCat"><option value="" data-i18n="sc_all">All</option></select></div>
+          <div class="field"><label for="lnView" data-i18n="ln_show">Show</label><select id="lnView"><option value="" data-i18n="sc_all">All</option><option value="bookmarked" data-i18n="ln_v_bookmarked">My bookmarks</option><option value="learning" data-i18n="ln_v_learning">In progress</option><option value="done" data-i18n="ln_v_done">Completed</option></select></div>
+        </form>
+        <p id="lnCount" class="hint" role="status" aria-live="polite"></p>
+        <ul id="lnList" class="sc-list"></ul>
+        <p class="btn-row"><button type="button" class="btn ghost" id="lnMore" hidden data-i18n="load_more">Load more</button></p>
+        <details id="lnTeach" class="panel mt" hidden>
+          <summary data-i18n="ln_add">Add a learning material (educators)</summary>
+          <form id="lnAdd" class="stack" novalidate>
+            <div class="field"><label for="lnaTitle" data-i18n="ln_f_title">Title</label><input id="lnaTitle" maxlength="120" required /></div>
+            <div class="field"><label for="lnaDesc" data-i18n="ln_f_desc">Description</label><textarea id="lnaDesc" rows="3" maxlength="1500" required></textarea></div>
+            <div class="field"><label for="lnaSimple" data-i18n="ln_f_simple">Simple-language notes (optional)</label><textarea id="lnaSimple" rows="3" maxlength="2000"></textarea></div>
+            <div class="field"><label for="lnaCat" data-i18n="sc_type">Type of help</label><select id="lnaCat"></select></div>
+            <div class="field"><label for="lnaUrl" data-i18n="ln_f_url">Link (optional, https://...)</label><input id="lnaUrl" type="url" inputmode="url" /></div>
+            <div class="field"><label for="lnaFile" data-i18n="ln_f_file">File (optional: PDF, Word .docx, PNG, JPEG or text, up to 1.5 MB)</label><input id="lnaFile" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.txt" /></div>
+            <p class="hint" data-i18n="ln_f_note">Please only share material you have the right to share. Add a link, a file or notes. Please add a text description for any picture or PDF.</p>
+            <p id="lnaStatus" class="hint" role="status" aria-live="polite"></p>
+            <button type="submit" class="btn solid" data-i18n="ln_f_save">Add material</button>
+          </form>
+        </details>
+      </section>
+    </div>
+
+    <!-- ================= EMPLOYMENT HUB ================= -->
+    <div class="view" id="view-jobs" data-view="jobs" hidden>
+      <header class="page-head"><h1 id="h-jobs" tabindex="-1" data-i18n="nav_jobs">Employment Hub</h1>
+        <p class="lead small" data-i18n="jb_lead">Job listings checked by administrators, official job portals, and your own private application tracker and employment profile.</p></header>
+      <p class="notice" role="note" data-i18n="jb_notice">This site does not apply to jobs for you and never contacts employers. Every listing links to the employer's official page. The tracker below holds only your own notes.</p>
+      <section class="section" aria-labelledby="jbPortalT">
+        <h2 id="jbPortalT" data-i18n="jb_portals">Official job portals</h2>
+        <ul id="jbPortals" class="sc-list"></ul>
+      </section>
+      <section class="section" aria-labelledby="jbListT">
+        <h2 id="jbListT" data-i18n="jb_listings">Listings</h2>
+        <form id="jbForm" class="sc-filters" role="search">
+          <div class="field sc-q sc-wide"><label for="jbQ" data-i18n="jb_search">Search jobs</label><input id="jbQ" type="search" autocomplete="off" /></div>
+          <div class="field"><label for="jbLoc" data-i18n="jb_location">Location</label><input id="jbLoc" type="search" autocomplete="off" /></div>
+          <div class="field"><label for="jbCat" data-i18n="jb_category">Job category</label><select id="jbCat"><option value="" data-i18n="sc_all">All</option></select></div>
+          <div class="field sc-wide"><label class="check"><input type="checkbox" id="jbRemote" /> <span data-i18n="jb_remote">Remote jobs only</span></label></div>
+        </form>
+        <p id="jbCount" class="hint" role="status" aria-live="polite"></p>
+        <ul id="jbList" class="sc-list"></ul>
+        <p class="btn-row"><button type="button" class="btn ghost" id="jbMore" hidden data-i18n="load_more">Load more</button></p>
+      </section>
+      <section class="section" id="jbGuest" hidden><p data-i18n="jb_guest">Log in to use the application tracker and keep an employment profile.</p><button type="button" class="btn solid" id="jbLogin" data-i18n="login">Log in</button></section>
+      <section class="section" id="jbUser" hidden aria-labelledby="jbTrackT">
+        <h2 id="jbTrackT" data-i18n="jb_tracker">My applications</h2>
+        <p class="hint" data-i18n="jb_tracker_note">Your own notes. Nothing here is sent to an employer.</p>
+        <form id="jbTrackForm" class="sc-filters" novalidate>
+          <div class="field"><label for="jbtTitle" data-i18n="jb_t_title">Job title</label><input id="jbtTitle" maxlength="120" required /></div>
+          <div class="field"><label for="jbtEmp" data-i18n="jb_t_emp">Employer</label><input id="jbtEmp" maxlength="120" /></div>
+          <div class="field"><label for="jbtStatus" data-i18n="jb_t_status">Status</label><select id="jbtStatus"></select></div>
+          <div class="field"><label for="jbtNotes" data-i18n="jb_t_notes">Notes</label><input id="jbtNotes" maxlength="1000" /></div>
+          <div class="sc-wide"><button type="submit" class="btn solid" data-i18n="jb_t_add">Add to tracker</button></div>
+        </form>
+        <p id="jbTrackStatus" class="hint" role="status" aria-live="polite"></p>
+        <ul id="jbTrack" class="adm-list"></ul>
+        <h2 id="jbProfT" class="mt" data-i18n="jb_profile">My employment profile</h2>
+        <p class="hint" data-i18n="jb_profile_note">Private to your account. Only you can see or download your resume.</p>
+        <form id="jbProfForm" class="sc-filters" novalidate>
+          <div class="field sc-wide"><label for="jbpHead" data-i18n="jb_p_head">Headline</label><input id="jbpHead" maxlength="120" /></div>
+          <div class="field"><label for="jbpSkills" data-i18n="jb_p_skills">Skills</label><input id="jbpSkills" maxlength="500" /></div>
+          <div class="field"><label for="jbpCats" data-i18n="jb_p_cats">Job categories I want</label><input id="jbpCats" maxlength="200" /></div>
+          <div class="field sc-wide"><label for="jbpNeeds" data-i18n="jb_p_needs">What I need at work (optional)</label><textarea id="jbpNeeds" rows="2" maxlength="1000"></textarea></div>
+          <div class="sc-wide"><button type="submit" class="btn solid" data-i18n="jb_p_save">Save profile</button> <span id="jbpStatus" class="hint" role="status" aria-live="polite"></span></div>
+        </form>
+        <div class="panel mt">
+          <h3 data-i18n="jb_resume">Resume</h3>
+          <p id="jbResumeInfo" class="hint" role="status" aria-live="polite"></p>
+          <div class="field"><label for="jbResumeFile" data-i18n="jb_resume_file">Upload a resume (PDF or Word .docx, up to 1.5 MB)</label><input id="jbResumeFile" type="file" accept=".pdf,.docx" /></div>
+          <p class="btn-row"><button type="button" class="btn ghost" id="jbResumeGet" hidden data-i18n="jb_resume_dl">Download my resume</button><button type="button" class="btn ghost" id="jbResumeDel" hidden data-i18n="jb_resume_del">Delete my resume</button></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= NOTIFICATIONS ================= -->
+    <div class="view" id="view-notifications" data-view="notifications" hidden>
+      <header class="page-head"><h1 id="h-notifications" tabindex="-1" data-i18n="nav_notifications">Notifications</h1>
+        <p class="lead small" data-i18n="nt_lead">Messages from this site: replies to your feedback, welcome notes and updates. They stay private to your account.</p></header>
+      <section class="section" id="ntGuest" hidden><p data-i18n="nt_guest">Log in to see your notifications.</p><button type="button" class="btn solid" id="ntLogin" data-i18n="login">Log in</button></section>
+      <section class="section" id="ntUser" hidden>
+        <div class="btn-row"><button type="button" class="btn ghost" id="ntAll" data-i18n="nt_mark_all">Mark all as read</button><label class="check-inline"><input type="checkbox" id="ntUnread" /> <span data-i18n="nt_unread_only">Unread only</span></label></div>
+        <p id="ntStatus" class="hint" role="status" aria-live="polite"></p>
+        <ul id="ntList" class="nt-list"></ul>
+        <p class="btn-row"><button type="button" class="btn ghost" id="ntMore" hidden data-i18n="load_more">Load more</button></p>
+      </section>
+    </div>
+
     <!-- ================= ADMIN ================= -->
     <div class="view" id="view-admin" data-view="admin" hidden>
       <header class="page-head"><h1 id="h-admin" tabindex="-1" data-i18n="nav_admin">Admin</h1>
@@ -785,6 +891,22 @@
         <ul id="admUsers" class="adm-list"></ul>
         <h2 data-i18n="adm_sc_h">Government schemes (verification)</h2>
         <ul id="admSchemes" class="adm-list"></ul>
+        <h2 data-i18n="adm_jobs_h">Job listings</h2>
+        <details class="panel"><summary data-i18n="adm_jobs_add">Add a verified job listing</summary>
+          <form id="admJobForm" class="stack" novalidate>
+            <div class="field"><label for="ajTitle" data-i18n="jb_t_title">Job title</label><input id="ajTitle" maxlength="120" required /></div>
+            <div class="field"><label for="ajEmp" data-i18n="jb_t_emp">Employer</label><input id="ajEmp" maxlength="120" required /></div>
+            <div class="field"><label for="ajLoc" data-i18n="jb_location">Location</label><input id="ajLoc" maxlength="120" /></div>
+            <div class="field"><label for="ajCat" data-i18n="jb_category">Job category</label><select id="ajCat"></select></div>
+            <div class="field"><label class="check"><input type="checkbox" id="ajRemote" /> <span data-i18n="jb_remote">Remote jobs only</span></label></div>
+            <div class="field"><label for="ajDesc" data-i18n="ln_f_desc">Description</label><textarea id="ajDesc" rows="3" maxlength="3000"></textarea></div>
+            <div class="field"><label for="ajAcc" data-i18n="adm_jobs_acc">Workplace accessibility information</label><textarea id="ajAcc" rows="2" maxlength="1000"></textarea></div>
+            <div class="field"><label for="ajUrl" data-i18n="adm_jobs_url">Official application link (https://...)</label><input id="ajUrl" type="url" required /></div>
+            <div class="field"><label for="ajSrc" data-i18n="adm_jobs_src">Where you verified it</label><input id="ajSrc" maxlength="160" required /></div>
+            <p id="ajStatus" class="hint" role="status" aria-live="polite"></p>
+            <button type="submit" class="btn solid" data-i18n="ln_f_save">Add</button>
+          </form></details>
+        <ul id="admJobs" class="adm-list"></ul>
         <h2 data-i18n="adm_content_h">Directory content</h2>
         <div class="field"><label for="admResQ" data-i18n="adm_res_q">Filter entries by title</label><input id="admResQ" type="search" /></div>
         <ul id="admRes" class="adm-list"></ul>
@@ -1024,6 +1146,7 @@
   <dialog id="authDialog" aria-labelledby="authTitle">
     <form id="authForm" class="stack" method="dialog">
       <h2 id="authTitle">Log in</h2>
+      <div class="field" id="roleField" hidden><label for="aRole" data-i18n="role_label">I am a</label><select id="aRole"><option value="general" data-i18n="role_general">General user</option><option value="student" data-i18n="role_student">Student</option><option value="educator" data-i18n="role_educator">Educator</option><option value="job_seeker" data-i18n="role_job_seeker">Job seeker</option></select></div>
       <div class="field" id="nameField" hidden><label for="aName" data-i18n="full_name">Full name</label><input id="aName" autocomplete="name" /></div>
       <div class="field"><label for="aEmail" data-i18n="email">Email</label><input id="aEmail" type="email" autocomplete="email" required /></div>
       <div class="field"><label for="aPass" data-i18n="password">Password (8+ characters)</label><input id="aPass" type="password" autocomplete="current-password" required minlength="8" /></div>
@@ -1050,5 +1173,6 @@
   <script src="modules.js"></script>
   <script src="life.js"></script>
   <script src="schemes.js"></script>
+  <script src="hubs.js"></script>
 </body>
 </html>

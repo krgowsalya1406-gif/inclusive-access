@@ -6,13 +6,16 @@ const db = require('../db');
 const wrap = require('../middleware/wrap');
 const { sign, requireAuth } = require('../middleware/auth');
 
+const { notify } = require('../notify');
+const ROLES = ['general', 'student', 'educator', 'job_seeker'];
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, preferences: JSON.parse(u.preferences || '{}'), isAdmin: db.isAdminEmail(u.email) });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, preferences: JSON.parse(u.preferences || '{}'), role: u.role || 'general', isAdmin: db.isAdminEmail(u.email) });
 
 router.post('/register', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
+  const role = ROLES.includes(req.body.role) ? req.body.role : 'general';
 
   if (name.length < 2) return res.status(400).json({ error: 'Please enter your name.' });
   if (!emailOk(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -23,11 +26,12 @@ router.post('/register', wrap(async (req, res) => {
   const hash = await bcrypt.hash(password, 12);
   let user;
   try {
-    user = await db.one('INSERT INTO users (name,email,password_hash) VALUES ($1,$2,$3) RETURNING *', [name, email, hash]);
+    user = await db.one('INSERT INTO users (name,email,password_hash,role) VALUES ($1,$2,$3,$4) RETURNING *', [name, email, hash, role]);
   } catch (e) {
     if (e.code === '23505') return res.status(409).json(exists); // two sign-ups raced
     throw e;
   }
+  await notify(user.id, 'welcome', 'Welcome to Inclusive Access', 'Set your accessibility preferences in Settings, then explore the tools.', '#/settings');
   res.status(201).json({ token: sign(user), user: publicUser(user) });
 }));
 
@@ -114,7 +118,8 @@ router.put('/preferences', requireAuth, wrap(async (req, res) => {
 router.put('/profile', requireAuth, wrap(async (req, res) => {
   const name = String(req.body.name || '').trim();
   if (name.length < 2 || name.length > 80) return res.status(400).json({ error: 'Please enter your name (2 to 80 characters).' });
-  const user = await db.one('UPDATE users SET name = $1 WHERE id = $2 RETURNING *', [name, req.userId]);
+  const role = ROLES.includes(req.body.role) ? req.body.role : null;
+  const user = await db.one('UPDATE users SET name = $1, role = COALESCE($3, role) WHERE id = $2 RETURNING *', [name, req.userId, role]);
   res.json({ user: publicUser(user) });
 }));
 
@@ -134,11 +139,15 @@ router.get('/export', requireAuth, wrap(async (req, res) => {
   const user = await db.one('SELECT * FROM users WHERE id = $1', [req.userId]);
   res.setHeader('Content-Disposition', 'attachment; filename="inclusive-access-my-data.json"');
   res.json({
-    exportedAt: new Date().toISOString(), profile: { name: user.name, email: user.email, createdAt: user.created_at }, preferences: JSON.parse(user.preferences || '{}'),
+    exportedAt: new Date().toISOString(), profile: { name: user.name, email: user.email, role: user.role, createdAt: user.created_at }, preferences: JSON.parse(user.preferences || '{}'),
     saved: await db.query('SELECT r.title, s.saved_at FROM saved_resources s JOIN resources r ON r.id = s.resource_id WHERE s.user_id = $1', [req.userId]),
     communicationCards: await db.query('SELECT label, text_en, text_ta, icon FROM comm_cards WHERE user_id = $1', [req.userId]),
     activity: await db.query('SELECT kind, title, created_at FROM activity WHERE user_id = $1 ORDER BY id DESC', [req.userId]),
-    barrierReports: await db.query('SELECT category, place_name, description, status, created_at FROM barrier_reports WHERE user_id = $1', [req.userId])
+    barrierReports: await db.query('SELECT category, place_name, description, status, created_at FROM barrier_reports WHERE user_id = $1', [req.userId]),
+    notifications: await db.query('SELECT kind, title, body, is_read, created_at FROM notifications WHERE user_id = $1 ORDER BY id DESC', [req.userId]),
+    learning: await db.query('SELECT l.title, p.bookmarked, p.status FROM learning_progress p JOIN learning_items l ON l.id = p.item_id WHERE p.user_id = $1', [req.userId]),
+    jobTracker: await db.query('SELECT title, employer, status, notes, created_at FROM job_tracker WHERE user_id = $1', [req.userId]),
+    employmentProfile: await db.one('SELECT headline, skills, categories, work_needs, resume_name FROM employment_profiles WHERE user_id = $1', [req.userId]) || null
   });
 }));
 
@@ -146,6 +155,7 @@ router.delete('/me', requireAuth, wrap(async (req, res) => {
   const user = await db.one('SELECT * FROM users WHERE id = $1', [req.userId]);
   if (!user || !(await bcrypt.compare(String(req.body.password || ''), user.password_hash))) return res.status(400).json({ error: 'Your password is not correct.' });
   // reports stay for other people's safety but lose the link to the account (ON DELETE SET NULL)
+  await db.query('DELETE FROM learning_items WHERE owner_id = $1', [req.userId]); // materials the user uploaded go with the account
   await db.query('DELETE FROM users WHERE id = $1', [req.userId]);
   res.json({ deleted: true });
 }));

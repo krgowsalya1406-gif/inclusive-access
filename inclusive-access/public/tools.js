@@ -222,7 +222,7 @@
     $('#profGuest').hidden = !!u; $('#profUser').hidden = !u;
     if (!u) return;
     if (document.activeElement !== $('#pName')) $('#pName').value = u.name;
-    $('#pEmail').value = u.email;
+    $('#pEmail').value = u.email; $('#pRole').value = u.role || 'general';
     const rows = [['language', I18N.langs[p.lang]], ['text_size', Math.round(p.fontScale * 100) + '%'], ['lh_label', Number(p.lineHeight).toFixed(1)], ['theme_label', t('theme_' + p.theme)], ['cb_label', t('cb_' + (p.cb || 'none'))], ['contrast', t(p.contrast ? 'on' : 'off')], ['dyslexia', t(p.dyslexia ? 'on' : 'off')], ['motion', t(p.reduceMotion ? 'on' : 'off')], ['rate_label', Number(p.ttsRate).toFixed(1) + 'x']];
     $('#profPrefs').innerHTML = rows.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('');
   }
@@ -232,7 +232,7 @@
   $('#dashRegister').onclick = () => { IA.openAuth(); $('#authSwitch').click(); };
   $('#profForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    try { const r = await api('/auth/profile', { method: 'PUT', body: { name: $('#pName').value } }); IA.user = r.user; $('#pfStatus').textContent = t('prof_saved'); }
+    try { const r = await api('/auth/profile', { method: 'PUT', body: { name: $('#pName').value, role: $('#pRole').value } }); IA.user = r.user; $('#pfStatus').textContent = t('prof_saved'); }
     catch (err) { $('#pfStatus').textContent = err.message; }
   });
   $('#pwForm').addEventListener('submit', async (e) => {

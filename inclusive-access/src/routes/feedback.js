@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const db = require('../db');
+const { notify } = require('../notify');
 const wrap = require('../middleware/wrap');
 const { optionalAuth, requireAdmin } = require('../middleware/auth');
 
@@ -53,7 +54,8 @@ router.get('/admin/:id/screenshot', requireAdmin, wrap(async (req, res) => {
 router.patch('/admin/:id', requireAdmin, wrap(async (req, res) => {
   const id = Number.parseInt(req.params.id, 10), status = String(req.body.status || '');
   if (!Number.isInteger(id) || !STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid request.' });
-  await db.query('UPDATE feedback SET status = $1 WHERE id = $2', [status, id]);
+  const row = await db.one('UPDATE feedback SET status = $1 WHERE id = $2 RETURNING user_id', [status, id]);
+  if (row && row.user_id) await notify(row.user_id, 'feedback', 'Your feedback is now: ' + status.replace('_', ' '), 'Thank you for helping us improve Inclusive Access.', '#/feedback');
   res.json({ ok: true });
 }));
 

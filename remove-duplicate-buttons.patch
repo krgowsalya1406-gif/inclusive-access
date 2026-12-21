@@ -1,0 +1,99 @@
+diff --git a/inclusive-access/public/app.js b/inclusive-access/public/app.js
+index 2ac6cfa..6b718b9 100644
+--- a/inclusive-access/public/app.js
++++ b/inclusive-access/public/app.js
+@@ -370,13 +370,6 @@
+   }
+ 
+   /* ---------- feedback ---------- */
+-  $('#fbForm').addEventListener('submit', async (e) => {
+-    e.preventDefault();
+-    try {
+-      await api('/feedback', { method: 'POST', body: { message: $('#fbMsg').value, contact: $('#fbContact').value } });
+-      $('#fbStatus').textContent = t('fb_thanks'); $('#fbForm').reset();
+-    } catch (err) { $('#fbStatus').textContent = err.message; }
+-  });
+ 
+   /* ---------- voice commands ---------- */
+   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+@@ -640,13 +633,6 @@
+   $('#langSel').addEventListener('change', changeLang);
+   $('#langSel2').addEventListener('change', changeLang);
+ 
+-  /* quick actions on the landing page */
+-  $('.quick-card').addEventListener('click', (e) => {
+-    const b = e.target.closest('[data-act]'); if (!b) return;
+-    ({ 'size-up': () => setSize(0.1), 'size-down': () => setSize(-0.1), theme: () => $('#themeBtn').click(),
+-      contrast: () => { prefs.contrast = !prefs.contrast; savePrefs(); }, voice: () => voiceBtn.click() })[b.dataset.act]();
+-  });
+-
+   /* ---------- offline + install (PWA) ---------- */
+   const syncOnline = () => { $('#offlineBanner').hidden = navigator.onLine; };
+   window.addEventListener('online', () => { syncOnline(); loadResources(); });
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index c6ba5f9..db4dc36 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -137,22 +137,9 @@
+           <p class="lead" data-i18n="hero_lead">One place to find courses, jobs, government schemes and the information you need, in a website that adapts to you.</p>
+           <div class="hero-cta">
+             <a class="btn solid large" href="#hub" data-i18n="hero_cta">Find education, jobs and services</a>
+-            <a class="btn ghost large" href="#/tools" data-i18n="hero_tools">Explore all tools</a>
+             <button type="button" class="btn ghost large" id="readPageBtn" data-i18n="read_page">Read this page aloud</button>
+           </div>
+         </div>
+-        <aside class="quick-card" aria-labelledby="quickTitle">
+-          <h2 id="quickTitle" data-i18n="quick_title">Try it now</h2>
+-          <p class="hint" data-i18n="quick_hint">Quick controls. Open Settings for everything.</p>
+-          <div class="quick-grid">
+-            <button type="button" class="btn ghost" data-act="size-down" data-i18n="qa_smaller">Smaller text</button>
+-            <button type="button" class="btn ghost" data-act="size-up" data-i18n="qa_bigger">Bigger text</button>
+-            <button type="button" class="btn ghost" data-act="theme" data-i18n="qa_theme">Dark / light</button>
+-            <button type="button" class="btn ghost" data-act="contrast" data-i18n="qa_contrast">High contrast</button>
+-            <button type="button" class="btn ghost" data-act="voice" data-i18n="qa_voice">Voice commands</button>
+-            <a class="btn ghost" href="#/settings" data-i18n="qa_more">All settings</a>
+-          </div>
+-        </aside>
+       </section>
+ 
+       <section class="section" aria-labelledby="featTitle">
+@@ -219,12 +206,7 @@
+     <section class="section" id="feedback" aria-labelledby="fbTitle">
+       <h2 id="fbTitle" data-i18n="fb_title">Tell us what is missing</h2>
+       <p class="lead small" data-i18n="fb_lead">Know a service we should list, or found something hard to use? Let us know.</p>
+-      <form id="fbForm" class="stack">
+-        <div class="field"><label for="fbMsg" data-i18n="fb_msg">Your message</label><textarea id="fbMsg" rows="4" required></textarea></div>
+-        <div class="field"><label for="fbContact" data-i18n="fb_contact">Email or phone (optional)</label><input id="fbContact" type="text" /></div>
+-        <button class="btn solid" type="submit" data-i18n="fb_send">Send feedback</button>
+-        <p id="fbStatus" role="status" aria-live="polite"></p>
+-      </form>
++      <a class="btn solid" href="#/feedback" data-i18n="fb_send">Send feedback</a>
+     </section>
+     </div>
+ 
+diff --git a/inclusive-access/public/styles.css b/inclusive-access/public/styles.css
+index 3e5d1f1..e941a44 100644
+--- a/inclusive-access/public/styles.css
++++ b/inclusive-access/public/styles.css
+@@ -65,7 +65,7 @@ html[data-contrast="high"] .btn.ghost { color: var(--accent); }
+ .link { background: none; border: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; padding: .5rem 0; min-height: 44px; text-align: left; }
+ html[data-contrast="high"] .link { color: var(--accent); }
+ 
+-.hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: clamp(1rem, 3vw, 2.5rem); padding: clamp(1.25rem, 3.5vw, 2.5rem) clamp(1rem, 4vw, 3rem); align-items: start; background: linear-gradient(180deg, var(--tint), var(--paper)); }
++.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1rem, 3vw, 2.5rem); padding: clamp(1.25rem, 3.5vw, 2.5rem) clamp(1rem, 4vw, 3rem); align-items: start; background: linear-gradient(180deg, var(--tint), var(--paper)); }
+ @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+ .lead { font-size: 1.05rem; color: var(--muted); margin: 0 0 .75rem; }
+ .lead.small { font-size: 1rem; margin-bottom: 0; }
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index 676ddc5..d85c9aa 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,7 +2,7 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v11';
++const VERSION = 'ia-v12';
+ const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/schemes.js', '/hubs.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 

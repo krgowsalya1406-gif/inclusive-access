@@ -1,0 +1,49 @@
+const router = require('express').Router();
+const db = require('../db');
+const wrap = require('../middleware/wrap');
+
+const CATEGORIES = ['education', 'employment', 'services', 'information'];
+const TAGS = ['visual', 'hearing', 'mobility', 'cognitive', 'speech'];
+const STOP = new Set(['a', 'an', 'the', 'for', 'of', 'in', 'on', 'to', 'and', 'or', 'me', 'my', 'i', 'is', 'are', 'with', 'find', 'search', 'show', 'need', 'want', 'please']);
+
+// States that have local entries, for the location filter
+router.get('/states', wrap(async (req, res) => {
+  const rows = await db.query("SELECT DISTINCT state FROM resources WHERE state <> 'All India' ORDER BY state");
+  res.json({ states: rows.map((r) => r.state) });
+}));
+
+router.get('/', wrap(async (req, res) => {
+  const { category, tag, q, state } = req.query;
+  const where = [];
+  const params = [];
+  const add = (v) => { params.push(v); return '$' + params.length; };
+
+  if (category && CATEGORIES.includes(category)) where.push(`category = ${add(category)}`);
+  if (tag && TAGS.includes(tag)) where.push(`((',' || tags || ',') LIKE ${add(`%,${tag},%`)} OR tags LIKE '%all%')`);
+  // A state shows its own services plus everything that applies nationwide
+  if (state && String(state).trim()) where.push(`(state = ${add(String(state).trim().slice(0, 60))} OR state = 'All India')`);
+  // Spoken searches are whole sentences ("scholarship for blind students."), so match word by word.
+  const words = String(q || '').slice(0, 80).toLowerCase().split(/[\s.,!?;:"()]+/).filter(Boolean);
+  const keywords = words.filter((w) => !STOP.has(w));
+  const terms = (keywords.length ? keywords : words).slice(0, 8);
+  if (terms.length) {
+    where.push('(' + terms.map((w) => {
+      const like = add(`%${w.length > 3 ? w.replace(/s$/, '') : w}%`);
+      return `title ILIKE ${like} OR description ILIKE ${like} OR provider ILIKE ${like}`;
+    }).join(' OR ') + ')');
+  }
+  const sql = `SELECT * FROM resources ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY title`;
+  const rows = await db.query(sql, params);
+  // Entries that match more of the words come first
+  const score = (r) => terms.filter((w) => `${r.title} ${r.description} ${r.provider}`.toLowerCase().includes(w.replace(/s$/, ''))).length;
+  res.json({ resources: rows.sort((x, y) => score(y) - score(x)) });
+}));
+
+router.get('/:id', wrap(async (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const row = Number.isInteger(id) ? await db.one('SELECT * FROM resources WHERE id = $1', [id]) : null;
+  if (!row) return res.status(404).json({ error: 'Resource not found.' });
+  res.json({ resource: row });
+}));
+
+module.exports = router;

@@ -443,6 +443,7 @@
   $('#brHear').onclick = () => {
     if (!SR) { $('#brHearStatus').textContent = t('stt_unsupported'); return; }
     if (hear) { stopHearing(); $('#brHearStatus').textContent = ''; return; }
+    IA.stopCommands();
     const r = new SR(); r.lang = I18N.speech[brLang()]; r.continuous = true; r.interimResults = true;
     let finalText = $('#brHeard').value ? $('#brHeard').value + ' ' : '';
     r.onresult = (ev) => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const tr = ev.results[i][0].transcript; if (ev.results[i].isFinal) finalText += tr + ' '; else interim += tr; } $('#brHeard').value = (finalText + interim).trim(); };

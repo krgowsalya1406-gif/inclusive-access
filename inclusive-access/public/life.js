@@ -208,6 +208,7 @@
   $('#lvShare').onclick = async () => { const x = ld().shop.map((y) => `${y.done ? '[x]' : '[ ]'} ${y.t}${y.q ? ' ' + y.q : ''}`).join('\n'); if (!x) { $('#lvStatus').textContent = t('lv_read_none'); return; } try { await navigator.clipboard.writeText(x); $('#lvStatus').textContent = t('lv_copied'); } catch { $('#lvStatus').textContent = x; } };
   $('#lvMic').onclick = () => {
     if (!SR) { $('#lvStatus').textContent = t('lv_stt_na'); $('#lvItem').focus(); return; }
+    IA.stopCommands();
     const r = new SR(); r.lang = IA.speechLang ? IA.speechLang() : 'en-IN'; r.interimResults = false; r.maxAlternatives = 1; $('#lvStatus').textContent = t('lv_listen');
     r.onresult = (ev) => { const v = ev.results[0][0].transcript.trim(); $('#lvItem').value = v.slice(0, 60); $('#lvStatus').textContent = t('lv_heard', { t: v }); $('#lvItem').focus(); };
     r.onerror = () => { $('#lvStatus').textContent = t('cp_denied'); }; r.onend = () => {}; try { r.start(); } catch { /* already started */ }
@@ -270,6 +271,7 @@
   function startCaptions() {
     if (!SR) { $('#cpStatus').textContent = t('cp_na'); return; }
     const lang = $('#cpLang').value; wantOn = true; $('#cpStatus').textContent = t('cp_ask');
+    IA.stopCommands();
     const r = new SR(); rec = r; r.lang = lang; r.continuous = true; r.interimResults = true;
     r.onstart = () => { setCpUi(true); $('#cpStatus').textContent = t('cp_listening', { lang: $('#cpLang').selectedOptions[0].textContent }); };
     r.onresult = (ev) => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const res = ev.results[i]; if (res.isFinal) { const tx = res[0].transcript.trim(); if (tx) addLine(tx); } else interim += res[0].transcript; } $('#cpLive').textContent = interim; };

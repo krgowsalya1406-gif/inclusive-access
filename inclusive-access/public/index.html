@@ -122,6 +122,11 @@
 
   <main id="main" tabindex="-1">
     <p id="heardBar" class="heard-bar" role="status" aria-live="polite" hidden></p>
+    <div id="voiceBar" class="voice-bar" role="status" aria-live="polite" hidden>
+      <span class="voice-dot" aria-hidden="true"></span>
+      <span id="voiceStatus" class="voice-msg"></span>
+      <button type="button" id="voiceStop" class="btn ghost" data-i18n="voice_stop_btn" hidden>Stop</button>
+    </div>
 
     <!-- ================= HOME / LANDING ================= -->
     <div class="view" id="view-home" data-view="home">
@@ -314,9 +319,9 @@
         <h2 id="cmdTitle" data-i18n="cmd_title">Voice commands</h2>
         <p class="lead small" data-i18n="cmd_lead">Turn on Voice commands in the top bar, then say one of these. The words we heard appear at the top of the page.</p>
         <ul class="cmd-list">
-          <li><q>go to settings</q> / <q>go to checker</q> / <q>go to image</q> / <q>go to dashboard</q> / <q>go to speech</q></li>
+          <li><q>go to settings</q>, <q>open emergency centre</q>, <q>show government schemes</q>, <q>open form guardian</q> (any page name from the menu), <q>go back</q></li>
           <li><q>go to assistant</q>, <q>ask</q> + your question, <q>search for</q> + topic</li>
-          <li><q>read page</q>, <q>pause</q>, <q>resume</q>, <q>stop</q></li>
+          <li><q>read page</q>, <q>pause</q>, <q>resume</q>, <q>stop</q> (stops reading), <q>stop listening</q> (turns voice commands off), <q>scroll down</q>, <q>scroll up</q></li>
           <li><q>bigger text</q>, <q>smaller text</q>, <q>high contrast</q>, <q>dark mode</q>, <q>light mode</q></li>
         </ul>
         <p class="hint" data-i18n="cmd_local">In Tamil or Hindi, short phrases such as "கல்வி" or "शिक्षा" also work. Longer sentences go to the assistant.</p>

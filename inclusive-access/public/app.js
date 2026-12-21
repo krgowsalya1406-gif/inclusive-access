@@ -381,7 +381,7 @@
   /* ---------- voice commands ---------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceBtn = $('#voiceBtn');
-  let rec = null, listening = false;
+  let rec = null, listening = false, wantListening = false, quickEnds = 0, sessionStart = 0, voiceFatal = false;
   /* ---------- pages (hash routes like #/settings) and in-page anchors (#hub) ---------- */
   const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin', 'emergency', 'planner', 'living', 'alerts', 'captions', 'feedback', 'schemes', 'notifications', 'learning', 'jobs'];
   let currentView = 'home';
@@ -500,9 +500,27 @@
     const b = $('#heardBar'); b.textContent = msg; b.hidden = false;
     clearTimeout(heardTimer); heardTimer = setTimeout(() => { b.hidden = true; }, 7000);
   }
+  // "open emergency centre", "go to form guardian": match what was said to a menu label (longest label wins)
+  function routeByLabel(said) {
+    said = said.replace(/\s+(page|section|screen)$/, '').trim();
+    let best = null;
+    $$('#siteNav a[data-route]').forEach((a) => {
+      const label = (a.querySelector('span') || a).textContent.trim().toLowerCase();
+      if (label && said.includes(label) && (!best || label.length > best.len)) best = { route: a.dataset.route, len: label.length };
+    });
+    const alias = { tools: 'tools', 'all tools': 'tools', jobs: 'jobs', courses: 'learning', education: null, emergency: 'emergency', sos: 'emergency', notifications: 'notifications', schemes: 'schemes', 'government schemes': 'schemes', planner: 'planner', passport: 'passport', routes: 'routes', captions: 'captions', alerts: 'alerts', feedback: 'feedback' };
+    return best ? best.route : (alias[said] || null);
+  }
   function handleVoice(text) {
     text = text.toLowerCase().trim().replace(/[.,!?]+$/, '');
     const rules = [
+      [/^(stop|turn off|switch off|end)\s+(listening|voice|voice commands?|the microphone|mic)$|^(stop listening|voice off)$/, () => stopVoice()],
+      [/^(help|voice help|what can i say|show commands|list commands)$/, () => navigate('speech')],
+      [/^(log ?in|sign ?in)$/, () => { if (user) toast(t('voice_already_in')); else $('#authBtn').click(); }],
+      [/^scroll (down|up)$/, (m) => window.scrollBy({ top: (m[1] === 'down' ? 1 : -1) * Math.round(innerHeight * 0.8), behavior: 'smooth' })],
+      [/^scroll to (the )?(top|bottom)$/, (m) => window.scrollTo({ top: m[2] === 'top' ? 0 : document.documentElement.scrollHeight, behavior: 'smooth' })],
+      [/^(go )?back$/, () => history.back()],
+      [/(go to|open|show|take me to)\s+(the\s+)?(.+)/, (m) => { const r = routeByLabel(m[3]); if (!r) return false; navigate(r); }],
       [/(go to|open|show)\s+(the\s+)?(settings|speech|image|picture|photo|checker|accessibility checker|dashboard|profile)/, (m) => navigate({ picture: 'image', photo: 'image', 'accessibility checker': 'checker' }[m[3]] || m[3])],
       [/(dark|night) (mode|theme)/, () => { prefs.theme = 'dark'; savePrefs(); }],
       [/light (mode|theme)/, () => { prefs.theme = 'light'; savePrefs(); }],
@@ -523,7 +541,7 @@
       [/^search (for )?(.+)/, (m) => { go('hub'); $('#q').value = m[2]; loadResources(); }],
       [/^ask (.+)/, (m) => { go('assistant'); ask(m[1]); }]
     ];
-    for (const [re, fn] of rules) { const m = text.match(re); if (m) { fn(m); showHeard(t('heard', { t: text })); return; } }
+    for (const [re, fn] of rules) { const m = text.match(re); if (m && fn(m) !== false) { showHeard(t('heard', { t: text })); return; } }
     // Hindi / Tamil: short phrases are commands; anything longer is a question for the assistant
     if (prefs.lang !== 'en') {
       if (text.split(/\s+/).length <= 5) {
@@ -534,15 +552,71 @@
     showHeard(t('not_understood', { t: text }));
   }
   function voiceLabel() { voiceBtn.textContent = t(listening ? 'voice_on' : 'voice'); }
-  voiceBtn.addEventListener('click', () => {
-    if (!SR) return toast(t('toast_no_voice'));
-    if (listening) { rec.stop(); return; }
-    rec = new SR(); rec.lang = speechLang(); rec.continuous = true; rec.interimResults = false;
-    rec.onresult = (e) => handleVoice(e.results[e.results.length - 1][0].transcript);
-    rec.onend = () => { listening = false; voiceBtn.setAttribute('aria-pressed', 'false'); voiceLabel(); };
-    rec.onerror = () => toast(t('toast_mic'));
-    rec.start(); listening = true; voiceBtn.setAttribute('aria-pressed', 'true'); voiceLabel();
-  });
+  /* One status bar (always visible, even after scrolling) shows what the microphone is doing, with its own Stop button. */
+  const voiceBar = $('#voiceBar'), voiceMsg = $('#voiceStatus');
+  let voiceBarTimer;
+  function voiceShow(msg, { live = false, keep = false } = {}) {
+    clearTimeout(voiceBarTimer);
+    voiceMsg.textContent = msg; voiceBar.hidden = false; voiceBar.dataset.live = live ? 'on' : 'off';
+    $('#voiceStop').hidden = !wantListening;
+    if (!keep && !wantListening) voiceBarTimer = setTimeout(() => { voiceBar.hidden = true; }, 7000);
+  }
+  function voiceSync() {
+    listening = wantListening;
+    voiceBtn.setAttribute('aria-pressed', String(listening)); voiceLabel();
+  }
+  const voiceErrorText = (code) => ({
+    'not-allowed': t('voice_denied'), 'service-not-allowed': t('voice_denied'),
+    'audio-capture': t('voice_nomic'), 'language-not-supported': t('stt_lang_unsupported'), network: t('stt_network')
+  }[code] || t('stt_error'));
+  function beginVoice() {
+    const r = new SR(); rec = r; voiceFatal = false;
+    r.lang = speechLang(); r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    r.onstart = () => { sessionStart = Date.now(); voiceShow(t('voice_listening'), { live: true, keep: true }); };
+    r.onresult = (e) => {
+      quickEnds = 0; let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i], txt = res[0].transcript;
+        if (res.isFinal) { if (txt.trim()) handleVoice(txt); } else interim += txt;
+      }
+      voiceShow(interim ? t('voice_hearing', { t: interim }) : t('voice_listening'), { live: true, keep: true });
+    };
+    r.onerror = (e) => {
+      if (e.error === 'no-speech') return;            // silence is normal; the session simply restarts
+      voiceFatal = true; wantListening = false;        // everything else needs the user to act, so stop cleanly
+      if (e.error !== 'aborted') { voiceShow(voiceErrorText(e.error), { keep: true }); toast(voiceErrorText(e.error)); }
+    };
+    r.onend = () => {
+      if (rec === r) rec = null;
+      if (wantListening && !voiceFatal) {              // browsers end continuous sessions after a pause: carry on listening
+        quickEnds = Date.now() - sessionStart < 1500 ? quickEnds + 1 : 0;
+        if (quickEnds < 5) { setTimeout(() => { if (wantListening && !rec) beginVoice(); }, 250); return; }
+        wantListening = false; voiceShow(t('stt_error'), { keep: true });
+      }
+      voiceSync();
+      if (!voiceBar.hidden && voiceBar.dataset.live === 'on') voiceShow(t('voice_off'));
+    };
+    try { r.start(); } catch { rec = null; wantListening = false; voiceSync(); voiceShow(t('stt_error'), { keep: true }); }
+  }
+  async function startVoice() {
+    if (!SR) { voiceShow(t('toast_no_voice'), { keep: true }); toast(t('toast_no_voice')); return; }
+    if (wantListening) return;
+    try { // where the browser can tell us, don't start when the microphone is already blocked
+      const perm = navigator.permissions && await navigator.permissions.query({ name: 'microphone' });
+      if (perm && perm.state === 'denied') { voiceShow(t('voice_denied'), { keep: true }); toast(t('voice_denied')); return; }
+    } catch { /* not supported: the browser will ask for permission when listening starts */ }
+    stopSpeaking(); quickEnds = 0; wantListening = true; voiceSync();
+    voiceShow(t('voice_starting'), { live: true, keep: true });
+    beginVoice();
+  }
+  function stopVoice() {
+    const was = wantListening;
+    wantListening = false; voiceSync();
+    if (rec) { try { rec.stop(); } catch { /* already stopped */ } }
+    if (was) voiceShow(t('voice_off'));
+  }
+  voiceBtn.addEventListener('click', () => (wantListening ? stopVoice() : startVoice()));
+  $('#voiceStop').addEventListener('click', stopVoice);
 
   /* ---------- apply language to the page ---------- */
   function applyLang() {
@@ -557,6 +631,7 @@
     const sel2 = $('#langSel2'); sel2.innerHTML = sel.innerHTML; sel2.value = prefs.lang;
     if (!history.length) hello.textContent = t('hello');
     voiceLabel(); setMode(mode); renderAuth(); renderResults(); loadStates();
+    if (wantListening && rec) { const r = rec; r.onend = () => { if (rec === r) rec = null; if (wantListening) beginVoice(); }; try { r.stop(); } catch { /* ignore */ } }
     document.title = viewTitle(currentView);
     stopSpeaking(); applyPrefs();
     document.dispatchEvent(new CustomEvent('ia:lang'));
@@ -597,7 +672,7 @@
     setToken(tk) { token = tk; store.set('ia_token', tk); },
     get saved() { return savedCache; }, get view() { return currentView; }, loadResources,
     searchDirectory(q) { navigate('hub'); $('#q').value = q; loadResources(); },
-    stopCommands() { if (listening && rec) rec.stop(); }, showHeard, handleVoice, get listening() { return listening; },
+    stopCommands() { if (wantListening) stopVoice(); }, showHeard, handleVoice, get listening() { return listening; },
     syncPrefsNow: () => (token ? api('/auth/preferences', { method: 'PUT', body: prefs }) : Promise.resolve())
   };
   document.dispatchEvent(new CustomEvent('ia:ready'));

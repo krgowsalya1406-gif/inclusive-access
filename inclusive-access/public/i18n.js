@@ -128,3 +128,23 @@ Object.assign(I18N.ta, {
   back_login: 'உள்நுழைவுக்குத் திரும்பு', forgot_sent: 'இந்த மின்னஞ்சலுக்குக் கணக்கு இருந்தால், மீட்டமைப்பு இணைப்பு அனுப்பப்படும். அது 1 மணி நேரம் செல்லும். ஸ்பேம் கோப்புறையையும் பாருங்கள்.',
   reset_title: 'புதிய கடவுச்சொல்லைத் தேர்வு செய்யுங்கள்', set_password: 'புதிய கடவுச்சொல்லைச் சேமி', reset_done: 'உங்கள் கடவுச்சொல் மாற்றப்பட்டது. உள்நுழையுங்கள்.'
 });
+
+/* Voice command status messages. Hindi and Tamil wording was written by an AI and needs native-speaker review. */
+Object.assign(I18N.en, {
+  voice_starting: 'Starting the microphone...', voice_listening: 'Listening. Say a command, for example "go to settings".', voice_hearing: 'Hearing: {t}',
+  voice_off: 'Voice commands are off.', voice_stop_btn: 'Stop', voice_already_in: 'You are already logged in.',
+  voice_denied: 'Microphone access is blocked. Allow the microphone for this site in your browser settings (the lock icon next to the address), then try again.',
+  voice_nomic: 'No microphone was found. Connect one and try again.'
+});
+Object.assign(I18N.hi, {
+  voice_starting: 'माइक्रोफ़ोन शुरू हो रहा है...', voice_listening: 'सुन रहा है। कोई आदेश बोलें, जैसे "go to settings"।', voice_hearing: 'सुनाई दिया: {t}',
+  voice_off: 'आवाज़ से आदेश बंद हैं।', voice_stop_btn: 'रोकें', voice_already_in: 'आप पहले से लॉग इन हैं।',
+  voice_denied: 'माइक्रोफ़ोन की अनुमति बंद है। ब्राउज़र सेटिंग में (पते के पास ताले के निशान से) इस साइट के लिए माइक्रोफ़ोन चालू करें और फिर कोशिश करें।',
+  voice_nomic: 'कोई माइक्रोफ़ोन नहीं मिला। एक जोड़ें और फिर कोशिश करें।'
+});
+Object.assign(I18N.ta, {
+  voice_starting: 'மைக்ரோஃபோன் தொடங்குகிறது...', voice_listening: 'கேட்கிறது. ஒரு கட்டளையைச் சொல்லுங்கள், எ.கா. "go to settings".', voice_hearing: 'கேட்டது: {t}',
+  voice_off: 'குரல் கட்டளைகள் நிறுத்தப்பட்டன.', voice_stop_btn: 'நிறுத்து', voice_already_in: 'நீங்கள் ஏற்கெனவே உள்நுழைந்துள்ளீர்கள்.',
+  voice_denied: 'மைக்ரோஃபோன் அனுமதி தடுக்கப்பட்டுள்ளது. உலாவி அமைப்புகளில் (முகவரிக்கு அருகிலுள்ள பூட்டு குறியீடு) இந்தத் தளத்திற்கு அனுமதித்து மீண்டும் முயலுங்கள்.',
+  voice_nomic: 'மைக்ரோஃபோன் எதுவும் கிடைக்கவில்லை. ஒன்றை இணைத்து மீண்டும் முயலுங்கள்.'
+});

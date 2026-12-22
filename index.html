@@ -62,7 +62,6 @@
       <ul>
           <li><a href="#/home" data-route="home"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span data-i18n="nav_home">Home</span></a></li>
           <li><a href="#/tools" data-route="tools"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-tools"/></svg><span data-i18n="nav_tools">AI Tools</span></a></li>
-          <li><a href="#hub"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="nav_find">Find help</span></a></li>
       </ul>
       <p class="nav-label" id="ngMe" data-i18n="ng_me">Me</p>
       <ul aria-labelledby="ngMe">
@@ -106,8 +105,7 @@
           <h1 id="heroTitle" data-i18n="hero_title">Breaking barriers, creating equal opportunities.</h1>
           <p class="lead" data-i18n="hero_lead">One place to find courses, jobs, government schemes and the information you need, in a website that adapts to you.</p>
           <div class="hero-cta">
-            <a class="btn solid large" href="#hub" data-i18n="hero_cta">Find education, jobs and services</a>
-            <a class="btn ghost large" href="#/tools" data-i18n="hero_tools">Explore all tools</a>
+            <a class="btn solid large" href="#/tools" data-i18n="hero_tools">Explore all tools</a>
             <button type="button" class="btn ghost large" id="readPageBtn" data-i18n="read_page">Read this page aloud</button>
           </div>
         </div>
@@ -137,48 +135,6 @@
         </ul>
       </section>
 
-    <section class="section" id="hub" aria-labelledby="hubTitle">
-      <h2 id="hubTitle" data-i18n="hub_title">Find help</h2>
-      <p class="lead small" data-i18n="hub_lead">Search the directory or choose a topic. Every entry links to the official source.</p>
-
-      <form id="searchForm" class="filters" role="search" aria-label="Search the directory">
-        <div class="field grow">
-          <label for="q" data-i18n="q_label">What are you looking for?</label>
-          <input id="q" type="search" data-i18n-ph="q_ph" placeholder="For example: scholarship, UDID, screen reader" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label for="tag" data-i18n="tag_label">Support needs</label>
-          <select id="tag">
-            <option value="" data-i18n="any">Any</option>
-            <option value="visual" data-i18n="t_visual">Vision</option>
-            <option value="hearing" data-i18n="t_hearing">Hearing</option>
-            <option value="mobility" data-i18n="t_mobility">Mobility</option>
-            <option value="cognitive" data-i18n="t_cognitive">Learning and thinking</option>
-            <option value="speech" data-i18n="t_speech">Speech</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="stateSel" data-i18n="state_label">Your state</label>
-          <select id="stateSel"><option value="" data-i18n="state_all">All states</option></select>
-        </div>
-        <button class="btn solid" type="submit" data-i18n="search">Search</button>
-      </form>
-
-      <div class="tabs" id="tabs" role="group" aria-label="Topic">
-        <button type="button" data-cat="" aria-pressed="true" data-i18n="tab_all">All</button>
-        <button type="button" data-cat="education" aria-pressed="false" data-i18n="cat_education">Education</button>
-        <button type="button" data-cat="employment" aria-pressed="false" data-i18n="cat_employment">Employment</button>
-        <button type="button" data-cat="services" aria-pressed="false" data-i18n="cat_services">Government services</button>
-        <button type="button" data-cat="information" aria-pressed="false" data-i18n="cat_information">Essential information</button>
-      </div>
-
-      <div class="list-head">
-        <p id="resultCount" class="count" role="status" aria-live="polite"></p>
-        <button type="button" class="btn ghost no-print" data-printlist="results" data-i18n="print_list">Print this list</button>
-      </div>
-      <ul id="results" class="results"></ul>
-    </section>
-
     <section class="section tinted" id="saved" aria-labelledby="savedTitle">
       <h2 id="savedTitle" data-i18n="saved_title">Your saved resources</h2>
       <p id="savedMsg" class="lead small">Log in to save resources and keep your accessibility settings on every device.</p>
@@ -186,16 +142,6 @@
       <ul id="savedList" class="results"></ul>
     </section>
 
-    <section class="section" id="feedback" aria-labelledby="fbTitle">
-      <h2 id="fbTitle" data-i18n="fb_title">Tell us what is missing</h2>
-      <p class="lead small" data-i18n="fb_lead">Know a service we should list, or found something hard to use? Let us know.</p>
-      <form id="fbForm" class="stack">
-        <div class="field"><label for="fbMsg" data-i18n="fb_msg">Your message</label><textarea id="fbMsg" rows="4" required></textarea></div>
-        <div class="field"><label for="fbContact" data-i18n="fb_contact">Email or phone (optional)</label><input id="fbContact" type="text" /></div>
-        <button class="btn solid" type="submit" data-i18n="fb_send">Send feedback</button>
-        <p id="fbStatus" role="status" aria-live="polite"></p>
-      </form>
-    </section>
     </div>
 
     <!-- ================= AI ASSISTANT ================= -->

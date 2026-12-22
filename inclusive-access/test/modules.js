@@ -185,5 +185,33 @@ const call = async (path, { method = 'GET', body, token } = {}) => {
   const sid = (await call('/api/schemes')).data.schemes[0].id;
   r = await call('/api/admin/schemes/' + sid + '/verify', { method: 'POST', token: carol.token }); assert.ok(r.status === 403 || r.status === 401);
   r = await call('/api/admin/schemes/' + sid + '/verify', { method: 'POST', token: boss.token }); assert.strictEqual(r.status, 200);
+
+  // ---- Emergency Centre: contacts, messages, activity ----
+  const A = (await reg2('Emma Em', 'emma@x.com', 'general')).token, E = '/api/emergency';
+  r = await call(E); assert.strictEqual(r.status, 401, 'login required');
+  r = await call(E + '/contacts', { method: 'POST', token: A, body: { name: 'Mum', phone: 'abc' } }); assert.strictEqual(r.status, 400, 'bad phone');
+  r = await call(E + '/contacts', { method: 'POST', token: A, body: { name: '', phone: '9876543210' } }); assert.strictEqual(r.status, 400, 'name required');
+  r = await call(E + '/contacts', { method: 'POST', token: A, body: { name: 'Mum', phone: '+91 98765 43210', relationship: 'Mother' } }); assert.strictEqual(r.status, 201); assert.strictEqual(r.data.contact.is_primary, true, 'first contact is primary');
+  const c1 = r.data.contact.id;
+  r = await call(E + '/contacts', { method: 'POST', token: A, body: { name: 'Raj', phone: '9000011111', relationship: 'Friend' } }); const c2 = r.data.contact.id; assert.strictEqual(r.data.contact.is_primary, false);
+  r = await call(E + '/contacts/' + c2 + '/primary', { method: 'POST', token: A }); assert.strictEqual(r.data.contacts.filter((x) => x.is_primary).length, 1); assert.strictEqual(r.data.contacts[0].id, c2);
+  r = await call(E + '/contacts/' + c1, { method: 'PUT', token: A, body: { name: 'Amma', phone: '9876543210', relationship: 'Mother' } }); assert.strictEqual(r.data.contact.name, 'Amma');
+  r = await call(E + '/contacts/' + c1, { method: 'PUT', token: boss.token, body: { name: 'Hacked', phone: '9876543210' } }); assert.strictEqual(r.status, 404, 'cannot edit another user\'s contact');
+  r = await call(E + '/contacts/' + c1, { method: 'DELETE', token: boss.token }); assert.strictEqual(r.status, 404);
+  r = await call(E + '/contacts/' + c2, { method: 'DELETE', token: A }); assert.strictEqual(r.data.contacts.length, 1); assert.strictEqual(r.data.contacts[0].is_primary, true, 'primary moves on when the primary is deleted');
+  r = await call(E + '/messages', { method: 'POST', token: A, body: { text_en: '', text_ta: 'x' } }); assert.strictEqual(r.status, 400);
+  r = await call(E + '/messages', { method: 'POST', token: A, body: { text_en: 'I am allergic to nuts.', text_ta: '' } }); assert.strictEqual(r.status, 201); const m1 = r.data.message.id;
+  r = await call(E + '/messages/' + m1, { method: 'PUT', token: A, body: { text_en: 'I am allergic to peanuts.', text_ta: 'எனக்கு வேர்க்கடலை ஒவ்வாமை.' } }); assert.strictEqual(r.data.message.text_ta.length > 0, true);
+  r = await call(E + '/messages/' + m1, { method: 'DELETE', token: boss.token }); assert.strictEqual(r.status, 404);
+  r = await call(E + '/activity', { method: 'POST', token: A, body: { message: 'I need help.', method: 'telepathy' } }); assert.strictEqual(r.status, 400, 'unknown method');
+  r = await call(E + '/activity', { method: 'POST', token: A, body: { message: 'I need help.', language: 'en', contact_id: c1, method: 'sms', with_location: true, status: 'delivered' } });
+  assert.strictEqual(r.status, 201); assert.strictEqual(r.data.activity.status, 'opened', 'a client can never record "delivered"'); assert.strictEqual(r.data.activity.contact_name, 'Amma');
+  r = await call(E + '/activity', { method: 'POST', token: A, body: { message: 'x', method: 'sms', contact_id: 999999 } }); assert.strictEqual(r.data.activity.contact_name, '', 'unknown contact id is ignored');
+  r = await call(E, { token: A }); assert.strictEqual(r.data.contacts.length, 1); assert.strictEqual(r.data.messages.length, 1); assert.strictEqual(r.data.activity.length, 2);
+  r = await call(E, { token: boss.token }); assert.strictEqual(r.data.contacts.length + r.data.messages.length + r.data.activity.length, 0, 'records are private');
+  r = await call(E + '/import', { method: 'POST', token: boss.token, body: { contacts: [{ name: 'Old', phone: '9111122222' }, { name: 'Bad', phone: 'zz' }, { name: 'Old again', phone: '91111 22222' }], messages: [{ en: 'Old msg', ta: '' }, { en: '' }] } });
+  assert.strictEqual(r.data.contactsAdded, 1); assert.strictEqual(r.data.messagesAdded, 1);
+  r = await call('/api/auth/export', { token: A }); assert.ok(r.data.emergencyContacts.length === 1 && r.data.emergencyActivity.length === 2, 'export includes emergency data');
+  r = await call(E + '/activity', { method: 'DELETE', token: A }); r = await call(E, { token: A }); assert.strictEqual(r.data.activity.length, 0);
     console.log('module tests passed'); process.exit(0);
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

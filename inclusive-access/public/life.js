@@ -66,77 +66,6 @@
   }
   IA.alertUser = alertUser;
 
-  /* ================= emergency centre ================= */
-  const HELP = [['112', 'em_help_112', 'tel:112'], ['102', 'em_help_102', 'tel:102'], ['1098', 'em_help_1098', 'tel:1098'], ['181', 'em_help_181', 'tel:181'], ['9415578606', 'em_help_dis', 'tel:9415578606']];
-  const PRESETS = [
-    ['🆘', 'I need help.', 'எனக்கு உதவி தேவை.'], ['👪', 'Please contact my family.', 'தயவுசெய்து என் குடும்பத்தினரைத் தொடர்பு கொள்ளுங்கள்.'],
-    ['🏥', 'I need medical assistance.', 'எனக்கு மருத்துவ உதவி தேவை.'], ['🤐', 'I cannot speak. Please read this.', 'என்னால் பேச முடியாது. தயவுசெய்து இதைப் படியுங்கள்.'],
-    ['🛡️', 'Please help me reach a safe place.', 'என்னைப் பாதுகாப்பான இடத்திற்குச் செல்ல உதவுங்கள்.'], ['📍', 'I am lost. Please help me.', 'நான் வழி தவறிவிட்டேன். தயவுசெய்து உதவுங்கள்.'],
-    ['🦻', 'I cannot hear. Please write or show me.', 'என்னால் கேட்க முடியாது. தயவுசெய்து எழுதிக் காட்டுங்கள்.'], ['🦯', 'I cannot see. Please guide me.', 'என்னால் பார்க்க முடியாது. தயவுசெய்து வழிகாட்டுங்கள்.']
-  ];
-  let emSel = null; // {en, ta}
-  const emLang = () => ($('input[name=emLang]:checked') || {}).value || 'en';
-  const emText = () => (emSel ? (emLang() === 'ta' && emSel.ta ? emSel.ta : emSel.en) : '');
-  const emLangCode = () => (emLang() === 'ta' && emSel && emSel.ta ? 'ta' : 'en');
-  function renderEmergency() {
-    $('#emHelp').innerHTML = HELP.map(([n, k, h]) => `<li><a href="${h}"><strong>${esc(n)}</strong></a> - ${esc(t(k))}</li>`).join('');
-    $('#emSrc').innerHTML = t('em_src', { a: '<a href="https://india.gov.in/directory/helpline" target="_blank" rel="noopener">india.gov.in</a>', b: '<a href="https://112.gov.in/about" target="_blank" rel="noopener">112.gov.in</a>' }) + ' <a href="https://depwd.gov.in/en/others-helplines/" target="_blank" rel="noopener">depwd.gov.in</a>';
-    const all = [...PRESETS.map(([i, en, ta]) => ({ icon: i, en, ta })), ...ld().msgs.map((m) => ({ icon: '💬', en: m.en, ta: m.ta, id: m.id }))];
-    if (emSel && !all.includes(emSel)) emSel = all.find((x) => x.en === emSel.en) || null; // cards are rebuilt on every render
-    $('#emCards').innerHTML = all.map((m, i) => `<button type="button" class="aac-card" data-i="${i}" aria-pressed="${emSel === m}"><span class="ic-big" aria-hidden="true">${m.icon}</span><span>${esc(emLang() === 'ta' && m.ta ? m.ta : m.en)}</span></button>`).join('');
-    $('#emCards').querySelectorAll('button').forEach((b, i) => { b.onclick = () => { emSel = all[i]; renderEmergency(); showSel(); }; });
-    showSel();
-    const s = ld();
-    $('#emContact').innerHTML = s.contacts.length ? s.contacts.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.phone)})</option>`).join('') : `<option value="">${esc(t('em_none_contacts'))}</option>`;
-    $('#emConList').innerHTML = s.contacts.length ? s.contacts.map((c) => `<li><span><strong>${esc(c.name)}</strong> ${esc(c.phone)}</span> <button type="button" class="btn ghost" data-del="${esc(c.id)}">${esc(t('em_remove'))}<span class="sr"> ${esc(c.name)}</span></button></li>`).join('') : `<li>${esc(t('em_none_contacts'))}</li>`;
-    $('#emMyList').innerHTML = s.msgs.length ? s.msgs.map((m) => `<li><span>${esc(m.en)}${m.ta ? ' / ' + esc(m.ta) : ''}</span> <button type="button" class="btn ghost" data-delm="${esc(m.id)}">${esc(t('em_edit'))}<span class="sr"> ${esc(m.en)}</span></button></li>`).join('') : `<li>${esc(t('em_my_none'))}</li>`;
-  }
-  function showSel() { const el = $('#emShow'); el.textContent = emSel ? emText() : t('em_pick'); el.classList.toggle('has', !!emSel); if (emSel) el.lang = emLangCode(); }
-  const needSel = () => { if (!emSel) { toast(t('em_pick')); $('#emCards button').focus(); return false; } return true; };
-  document.addEventListener('change', (e) => { if (e.target.name === 'emLang' && IA.view === 'emergency') renderEmergency(); });
-  $('#emSpeak').onclick = () => { if (needSel()) IA.speak(emText(), t('nav_emergency'), emLangCode()); };
-  $('#emCopy').onclick = async () => { if (!needSel()) return; try { await navigator.clipboard.writeText(emText()); toast(t('em_copied')); } catch { toast(emText()); } };
-  $('#emFlash').onclick = () => { if (needSel()) alertUser(emText(), { force: true }); };
-  $('#emFull').onclick = () => { if (!needSel()) return; const d = showDlg(`<p class="em-huge" lang="${emLangCode()}">${esc(emText())}</p>`, t('em_flashing')); d.classList.add('em-dlg'); };
-  $('#emConForm').onsubmit = (e) => {
-    e.preventDefault(); const name = $('#emConName').value.trim(), phone = $('#emConPhone').value.trim();
-    if (!name || !/^\+?[0-9 ()-]{7,18}$/.test(phone)) { toast(t('em_phone_bad')); $('#emConPhone').focus(); return; }
-    const s = ld(); if (s.contacts.length >= 10) { toast(t('em_max')); return; }
-    update((x) => x.contacts.push({ id: uid(), name: name.slice(0, 60), phone })); $('#emConForm').reset(); renderEmergency(); toast(t('em_added'));
-  };
-  $('#emConList').onclick = (e) => { const b = e.target.closest('[data-del]'); if (b) { update((x) => { x.contacts = x.contacts.filter((c) => c.id !== b.dataset.del); }); renderEmergency(); toast(t('em_removed')); } };
-  $('#emMyForm').onsubmit = (e) => {
-    e.preventDefault(); const en = $('#emMyEn').value.trim(), ta = $('#emMyTa').value.trim(); if (!en) return;
-    if (ld().msgs.length >= 20) { toast(t('em_max')); return; }
-    update((x) => x.msgs.push({ id: uid(), en: en.slice(0, 200), ta: ta.slice(0, 200) })); $('#emMyForm').reset(); renderEmergency(); toast(t('em_added'));
-  };
-  $('#emMyList').onclick = (e) => { const b = e.target.closest('[data-delm]'); if (b) { update((x) => { x.msgs = x.msgs.filter((m) => m.id !== b.dataset.delm); }); emSel = null; renderEmergency(); toast(t('em_removed')); } };
-  const here = () => new Promise((ok) => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition((p) => ok(p.coords), () => ok(null), { timeout: 10000, maximumAge: 60000 }); });
-  async function buildShare() {
-    if (!needSel()) return null;
-    const c = ld().contacts.find((x) => x.id === $('#emContact').value);
-    let body = emText();
-    if ($('#emLoc').checked) {
-      $('#emShareStatus').textContent = t('em_loc_ask'); const p = await here();
-      if (p) body += '\n' + t('em_loc_text', { url: `https://www.openstreetmap.org/?mlat=${p.latitude.toFixed(5)}&mlon=${p.longitude.toFixed(5)}#map=17/${p.latitude.toFixed(5)}/${p.longitude.toFixed(5)}` });
-      else $('#emShareStatus').textContent = t('em_loc_fail');
-    }
-    return { c, body };
-  }
-  async function shareVia(kind) {
-    if (!needSel()) return;
-    if (kind !== 'native' && !ld().contacts.find((x) => x.id === $('#emContact').value)) { $('#emShareStatus').textContent = t('em_no_contact'); $('#emConName').focus(); return; }
-    const c = ld().contacts.find((x) => x.id === $('#emContact').value);
-    const ok = await confirmDlg(kind === 'native' ? t('em_confirm', { name: '…' }) : t('em_confirm', { name: c.name })); if (!ok) return;
-    const r = await buildShare(); if (!r) return;
-    if (kind === 'native') { if (navigator.share) { try { await navigator.share({ title: t('em_shared_title'), text: r.body }); } catch { /* cancelled */ } } else { try { await navigator.clipboard.writeText(r.body); toast(t('em_copied')); } catch { toast(r.body); } } return; }
-    const digits = r.c.phone.replace(/[^\d+]/g, '');
-    const url = kind === 'sms' ? `sms:${digits}?body=${encodeURIComponent(r.body)}` : `https://wa.me/${(digits.replace(/^\+/, '').length === 10 ? '91' : '') + digits.replace(/^\+/, '')}?text=${encodeURIComponent(r.body)}`;
-    $('#emShareStatus').textContent = t('em_opened');
-    if (kind === 'sms') location.href = url; else window.open(url, '_blank', 'noopener');
-  }
-  $('#emSms').onclick = () => shareVia('sms'); $('#emWa').onclick = () => shareVia('wa'); $('#emNative').onclick = () => shareVia('native');
-
   /* ================= daily planner ================= */
   const ICONS = [['🌅', 'Wake up'], ['🪥', 'Brush teeth'], ['🚿', 'Wash'], ['👕', 'Get dressed'], ['🍚', 'Eat'], ['💊', 'Take medicine'], ['🚌', 'Travel'], ['📚', 'Study'], ['🧹', 'Clean'], ['🛒', 'Shop'], ['📞', 'Call someone'], ['😴', 'Sleep'], ['⭐', 'Other']];
   const visible = (s) => s.tasks.filter((k) => k.repeat === 'daily' || k.date === day());
@@ -360,7 +289,6 @@
   const leave = (v) => { if (v !== 'captions' && wantOn) stopCaptions(); if (v !== 'alerts') stopMic(); };
   const onView = (v) => {
     leave(v);
-    if (v === 'emergency') renderEmergency();
     if (v === 'planner') renderPlanner();
     if (v === 'living') renderLiving();
     if (v === 'alerts') renderAlerts();

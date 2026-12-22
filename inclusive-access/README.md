@@ -133,3 +133,9 @@ Set `ADMIN_EMAILS=you@example.com` (comma separated). Those accounts see the Adm
 - **Employment Hub (`#/jobs`):** listings that administrators add with an official apply link and a source, official job portals, a private application tracker, an employment profile and resume upload. The site never applies for you or contacts an employer, and it has no scraped or invented vacancies; the list is empty until an administrator adds some.
 - **Health check:** `GET /api/health` (used for uptime monitors and Render).
 - Full endpoint list: [docs/API.md](docs/API.md).
+
+## Emergency Centre
+
+A redesigned page (`#/emergency`) with a one-tap **CALL 112** button and a helpline directory, eight quick messages in English or Tamil (one language at a time), and a selected-message workspace that can speak (browser text-to-speech), show full screen, flash the screen, vibrate, copy or share the message. Logged-in users keep **trusted contacts** (add, edit, delete, primary, search), **personal messages** and a private **activity history** in PostgreSQL through `/api/emergency` (see `docs/API.md`). Sharing opens the person's own SMS or WhatsApp app (or the share menu) with a prefilled message after they confirm, optionally with a Google Maps link to their current location. The site never sends anything itself, so the history says "Opened in your app. Delivery not confirmed." and nothing stronger.
+
+What could not be tested here: opening real SMS and WhatsApp apps, the browser share menu and vibration on real phones, Tamil voices on real devices, and the Tamil wording of the interface by a native speaker (the eight quick messages are standard phrases but should still be reviewed). Contacts saved by earlier versions in the browser's local storage can be moved into the account with one button.

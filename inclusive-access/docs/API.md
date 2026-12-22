@@ -48,5 +48,22 @@ Errors look like `{ "error": "Readable message" }` with a suitable status code (
 | GET/PUT | `/jobs/profile` | Auth | `headline`, `skills`, `categories`, `work_needs`. |
 | PUT/GET/DELETE | `/jobs/profile/resume` | Auth | PDF or .docx, 1.5 MB. Only the owner can download it (`Cache-Control: private, no-store`). |
 
+## Emergency Centre (Auth)
+All routes need a login and only ever touch the caller's own rows.
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/emergency` | contacts, personal messages, the latest 50 activity entries and the limits |
+| `POST /api/emergency/contacts` | add a contact `{name, phone, relationship}` (max 20; the first becomes primary) |
+| `PUT /api/emergency/contacts/:id` | edit a contact |
+| `POST /api/emergency/contacts/:id/primary` | make this the primary contact |
+| `DELETE /api/emergency/contacts/:id` | delete (another contact becomes primary if needed) |
+| `POST /api/emergency/messages`, `PUT/DELETE /api/emergency/messages/:id` | personal messages `{text_en, text_ta?}` (max 30) |
+| `POST /api/emergency/activity` | record that a messaging app was opened `{message, method: sms/whatsapp/share/copy, contact_id?, with_location?, status?}` |
+| `DELETE /api/emergency/activity` | clear the history |
+| `POST /api/emergency/import` | one-time move of the older on-device lists into the account |
+
+Activity status is `opened`, `shared` or `cancelled`. There is no "delivered" status: the site opens the person's own SMS, WhatsApp or share menu and cannot see whether anything was sent. Coordinates are never stored, only whether a location link was included.
+
 ## Other modules
 `/schemes` (government schemes, public), `/resources` and `/saved` (directory), `/ai/*` (assistant, form guardian, translate, steps; needs `GEMINI_API_KEY`), `/vision/*` (image description), `/checker` (accessibility checker), `/cards` (communication cards), `/barriers` (barrier reports), `/activity`, `/feedback`, `/admin/*`. See the route files in `src/routes/` for the exact fields.

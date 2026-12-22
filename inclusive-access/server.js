@@ -32,7 +32,7 @@ const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: t
 app.use('/api', limiter(15 * 60 * 1000, 300));
 app.use('/api/auth', limiter(15 * 60 * 1000, 40));
 app.use('/api/ai', limiter(60 * 1000, 15));
-app.use(['/api/learning', '/api/jobs'], limiter(60 * 1000, 120));
+app.use(['/api/learning', '/api/jobs', '/api/emergency'], limiter(60 * 1000, 120));
 app.use('/api/checker', limiter(60 * 1000, 10));
 app.use('/api/vision', limiter(60 * 1000, 8));
 app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(60 * 60 * 1000, 10));
@@ -46,6 +46,7 @@ app.use('/api/vision', require('./src/routes/vision'));
 app.use('/api/feedback', require('./src/routes/feedback'));
 app.use('/api/activity', require('./src/routes/activity'));
 app.use('/api/cards', require('./src/routes/cards'));
+app.use('/api/emergency', require('./src/routes/emergency'));
 app.use('/api/barriers', require('./src/routes/barriers'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/schemes', require('./src/routes/schemes'));

@@ -623,6 +623,7 @@ html[data-contrast="high"] .voice-bar { border-color: var(--accent); }
 #siteNav a[aria-current="true"] { background: var(--brand); color: var(--brand-ink); }
 #siteNav a[aria-current="true"] .ic { color: var(--brand-ink); }
 #view-tools .field { max-width: 32rem; }
+#view-tools > .section { padding-top: .5rem; }
 .tool-group { margin-top: 1.5rem; }
 .tool-group > h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
 .tool-group[hidden], .tool-card[hidden] { display: none; }

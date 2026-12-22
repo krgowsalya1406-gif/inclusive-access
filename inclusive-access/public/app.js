@@ -182,6 +182,7 @@
   }
   function renderSaved() {
     document.dispatchEvent(new CustomEvent('ia:saved'));
+    if (!$('#savedList')) return;
     if (!token) { $('#savedList').innerHTML = ''; $('#savedMsg').textContent = t('saved_login'); return; }
     $('#savedMsg').textContent = savedCache.length === 1 ? t('saved_one') : savedCache.length ? t('saved_n', { n: savedCache.length }) : t('saved_none');
     $('#savedList').innerHTML = savedCache.map(cardHTML).join('');
@@ -269,7 +270,7 @@
       savedCache = (await api('/saved')).resources;
       savedIds.clear(); savedCache.forEach((r) => savedIds.add(r.id));
       renderSaved();
-    } catch (e) { $('#savedMsg').textContent = e.message; }
+    } catch (e) { toast(e.message); }
   }
 
   /* ---------- assistant ---------- */

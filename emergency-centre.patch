@@ -1,0 +1,1113 @@
+From c488c9378b1c050644fcd5727f4842673913418a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 21:33:02 +0530
+Subject: [PATCH] Emergency Centre redesign: premium dashboard layout, quick
+ messages (English or Tamil), selected-message tools, trusted contacts and
+ personal messages in PostgreSQL, honest activity history, accessibility fixes
+
+New /api/emergency routes and tables (em_contacts, em_messages, em_activity). The site never sends messages: it opens the person's SMS, WhatsApp or share menu after confirmation and records only that it did so; there is no delivered status. Older on-device contacts can be moved into the account. Export and account deletion cover the new data. Also adds scroll-padding so focused items are not hidden under the sticky header.
+---
+ inclusive-access/README.md                |   6 +
+ inclusive-access/docs/API.md              |  17 ++
+ inclusive-access/public/emergency.js      | 299 ++++++++++++++++++++++
+ inclusive-access/public/i18n-emergency.js |  55 ++++
+ inclusive-access/public/index.html        | 151 +++++++----
+ inclusive-access/public/life.js           |  72 ------
+ inclusive-access/public/styles.css        | 135 ++++++++++
+ inclusive-access/public/sw.js             |   4 +-
+ inclusive-access/server.js                |   3 +-
+ inclusive-access/src/db.js                |  28 ++
+ inclusive-access/src/routes/auth.js       |   3 +
+ inclusive-access/src/routes/emergency.js  | 121 +++++++++
+ inclusive-access/test/modules.js          |  28 ++
+ 13 files changed, 801 insertions(+), 121 deletions(-)
+ create mode 100644 inclusive-access/public/emergency.js
+ create mode 100644 inclusive-access/public/i18n-emergency.js
+ create mode 100644 inclusive-access/src/routes/emergency.js
+
+diff --git a/inclusive-access/README.md b/inclusive-access/README.md
+index f3d1f42..aace233 100644
+--- a/inclusive-access/README.md
++++ b/inclusive-access/README.md
+@@ -133,3 +133,9 @@ Set `ADMIN_EMAILS=you@example.com` (comma separated). Those accounts see the Adm
+ - **Employment Hub (`#/jobs`):** listings that administrators add with an official apply link and a source, official job portals, a private application tracker, an employment profile and resume upload. The site never applies for you or contacts an employer, and it has no scraped or invented vacancies; the list is empty until an administrator adds some.
+ - **Health check:** `GET /api/health` (used for uptime monitors and Render).
+ - Full endpoint list: [docs/API.md](docs/API.md).
++
++## Emergency Centre
++
++A redesigned page (`#/emergency`) with a one-tap **CALL 112** button and a helpline directory, eight quick messages in English or Tamil (one language at a time), and a selected-message workspace that can speak (browser text-to-speech), show full screen, flash the screen, vibrate, copy or share the message. Logged-in users keep **trusted contacts** (add, edit, delete, primary, search), **personal messages** and a private **activity history** in PostgreSQL through `/api/emergency` (see `docs/API.md`). Sharing opens the person's own SMS or WhatsApp app (or the share menu) with a prefilled message after they confirm, optionally with a Google Maps link to their current location. The site never sends anything itself, so the history says "Opened in your app. Delivery not confirmed." and nothing stronger.
++
++What could not be tested here: opening real SMS and WhatsApp apps, the browser share menu and vibration on real phones, Tamil voices on real devices, and the Tamil wording of the interface by a native speaker (the eight quick messages are standard phrases but should still be reviewed). Contacts saved by earlier versions in the browser's local storage can be moved into the account with one button.
+diff --git a/inclusive-access/docs/API.md b/inclusive-access/docs/API.md
+index 98beeed..810f7f7 100644
+--- a/inclusive-access/docs/API.md
++++ b/inclusive-access/docs/API.md
+@@ -48,5 +48,22 @@ Errors look like `{ "error": "Readable message" }` with a suitable status code (
+ | GET/PUT | `/jobs/profile` | Auth | `headline`, `skills`, `categories`, `work_needs`. |
+ | PUT/GET/DELETE | `/jobs/profile/resume` | Auth | PDF or .docx, 1.5 MB. Only the owner can download it (`Cache-Control: private, no-store`). |
+ 
++## Emergency Centre (Auth)
++All routes need a login and only ever touch the caller's own rows.
++
++| Method and path | What it does |
++|---|---|
++| `GET /api/emergency` | contacts, personal messages, the latest 50 activity entries and the limits |
++| `POST /api/emergency/contacts` | add a contact `{name, phone, relationship}` (max 20; the first becomes primary) |
++| `PUT /api/emergency/contacts/:id` | edit a contact |
++| `POST /api/emergency/contacts/:id/primary` | make this the primary contact |
++| `DELETE /api/emergency/contacts/:id` | delete (another contact becomes primary if needed) |
++| `POST /api/emergency/messages`, `PUT/DELETE /api/emergency/messages/:id` | personal messages `{text_en, text_ta?}` (max 30) |
++| `POST /api/emergency/activity` | record that a messaging app was opened `{message, method: sms/whatsapp/share/copy, contact_id?, with_location?, status?}` |
++| `DELETE /api/emergency/activity` | clear the history |
++| `POST /api/emergency/import` | one-time move of the older on-device lists into the account |
++
++Activity status is `opened`, `shared` or `cancelled`. There is no "delivered" status: the site opens the person's own SMS, WhatsApp or share menu and cannot see whether anything was sent. Coordinates are never stored, only whether a location link was included.
++
+ ## Other modules
+ `/schemes` (government schemes, public), `/resources` and `/saved` (directory), `/ai/*` (assistant, form guardian, translate, steps; needs `GEMINI_API_KEY`), `/vision/*` (image description), `/checker` (accessibility checker), `/cards` (communication cards), `/barriers` (barrier reports), `/activity`, `/feedback`, `/admin/*`. See the route files in `src/routes/` for the exact fields.
+diff --git a/inclusive-access/public/emergency.js b/inclusive-access/public/emergency.js
+new file mode 100644
+index 0000000..d66347b
+--- /dev/null
++++ b/inclusive-access/public/emergency.js
+@@ -0,0 +1,299 @@
++/* Emergency Centre: quick messages, selected-message tools, sharing with trusted contacts, contacts and personal messages
++   (saved to the user's account through /api/emergency), and a private activity history.
++   This page never sends anything. It opens the person's own SMS / WhatsApp / share menu and records only that it did so. */
++(() => {
++  'use strict';
++  const IA = window.IA; if (!IA) return;
++  const { $, $$, esc, t, api, toast } = IA;
++  const ic = (n) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="#l-${n}"/></svg>`;
++
++  const PRESETS = [
++    { id: 'help', icon: 'siren', cat: 'cat_help', en: 'I need help.', ta: 'எனக்கு உதவி தேவை.' },
++    { id: 'family', icon: 'users', cat: 'cat_family', en: 'Please contact my family.', ta: 'தயவுசெய்து என் குடும்பத்தினரைத் தொடர்பு கொள்ளுங்கள்.' },
++    { id: 'medical', icon: 'pulse', cat: 'cat_medical', en: 'I need medical assistance.', ta: 'எனக்கு மருத்துவ உதவி தேவை.' },
++    { id: 'nospeak', icon: 'micoff', cat: 'cat_comm', en: 'I cannot speak. Please read this message.', ta: 'என்னால் பேச முடியாது. தயவுசெய்து இந்தச் செய்தியைப் படியுங்கள்.' },
++    { id: 'safe', icon: 'shield', cat: 'cat_safety', en: 'Please help me reach a safe place.', ta: 'பாதுகாப்பான இடத்தை அடைய எனக்கு உதவுங்கள்.' },
++    { id: 'lost', icon: 'pin', cat: 'cat_nav', en: 'I am lost. Please help me.', ta: 'நான் வழி தவறிவிட்டேன். தயவுசெய்து எனக்கு உதவுங்கள்.' },
++    { id: 'nohear', icon: 'ear', cat: 'cat_comm', en: 'I cannot hear. Please communicate through writing.', ta: 'என்னால் கேட்க முடியாது. தயவுசெய்து எழுத்து மூலம் தொடர்பு கொள்ளுங்கள்.' },
++    { id: 'nosee', icon: 'eyeoff', cat: 'cat_nav', en: 'I cannot see. Please guide me.', ta: 'என்னால் பார்க்க முடியாது. தயவுசெய்து எனக்கு வழிகாட்டுங்கள்.' }
++  ];
++  const HELP = [['112', 'siren', 'em_help_112'], ['102', 'pulse', 'em_help_102'], ['1098', 'smile', 'em_help_1098'], ['181', 'person', 'em_help_181'], ['9415578606', 'access', 'em_help_dis']];
++
++  const S = { contacts: [], messages: [], activity: [], loaded: false, loading: false, failed: false, limits: { contacts: 20, messages: 30 } };
++  let selKey = null, toId = null, picked = false, loc = null, lastFocus = null;
++  const view = () => $('#view-emergency');
++  const loggedIn = () => !!IA.token;
++  const lang = () => ($('input[name=emLang]:checked') || {}).value || 'en';
++  const when = (iso) => new Date(iso).toLocaleString(IA.prefs.lang === 'ta' ? 'ta-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' });
++  const say = (id, msg) => { const el = $(id); if (el) el.textContent = msg || ''; };
++  const initials = (n) => (String(n).trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] || '').join('') || '?').toUpperCase();
++  const digits = (p) => String(p).replace(/[^\d+]/g, '');
++
++  /* ---------- messages ---------- */
++  const allMessages = () => [...PRESETS.map((p) => ({ key: 'p:' + p.id, icon: p.icon, cat: t(p.cat), en: p.en, ta: p.ta })),
++    ...S.messages.map((m) => ({ key: 'm:' + m.id, icon: 'msg', cat: t('cat_mine'), en: m.text_en, ta: m.text_ta, id: m.id }))];
++  const selected = () => allMessages().find((m) => m.key === selKey) || null;
++  const textOf = (m) => (lang() === 'ta' && m.ta ? m.ta : m.en);
++  const langOf = (m) => (lang() === 'ta' && m.ta ? 'ta' : 'en');
++
++  function renderCards() {
++    const L = lang();
++    $('#emCards').innerHTML = allMessages().map((m) => {
++      const on = m.key === selKey, fallback = L === 'ta' && !m.ta;
++      return `<article class="emc-card${on ? ' on' : ''}"><span class="emc-ico">${ic(m.icon)}</span><p class="emc-card-t" lang="${langOf(m)}">${esc(textOf(m))}</p>${fallback ? `<p class="meta">${esc(t('em2_no_ta'))}</p>` : ''}<span class="emc-tag">${esc(m.cat)}</span>
++        <button type="button" class="btn ${on ? 'solid' : 'ghost'}" data-k="${esc(m.key)}" aria-pressed="${on}">${esc(t(on ? 'em2_selected_btn' : 'em2_select'))}<span class="sr">: ${esc(textOf(m))}</span></button></article>`;
++    }).join('');
++  }
++  function renderWork() {
++    const m = selected(), box = $('#emShow');
++    $('#emWork').classList.toggle('has', !!m);
++    if (!m) { box.textContent = t('em2_none_sel'); box.removeAttribute('lang'); box.classList.remove('has'); $('#emSelCat').textContent = ''; $('#emSelLang').textContent = ''; return; }
++    box.textContent = textOf(m); box.lang = langOf(m); box.classList.add('has');
++    $('#emSelCat').textContent = m.cat;
++    $('#emSelLang').textContent = t(langOf(m) === 'ta' ? 'em2_lang_ta' : 'em2_lang_en') + (lang() === 'ta' && !m.ta ? ' · ' + t('em2_no_ta') : '');
++  }
++  function select(key, scroll) { selKey = key; renderCards(); renderWork(); if (scroll) { const w = $('#emWork'); w.scrollIntoView({ block: 'nearest', behavior: IA.prefs.reduceMotion ? 'auto' : 'smooth' }); } const b = $(`#emCards [data-k="${CSS.escape(key)}"]`); if (b) b.focus({ preventScroll: true }); }
++  const need = () => { const m = selected(); if (!m) { say('#emActStatus', t('em2_pick_first')); const b = $('#emCards button'); if (b) b.focus(); } return m; };
++
++  /* ---------- selected message tools ---------- */
++  const allVoices = () => (window.speechSynthesis ? speechSynthesis.getVoices() : IA.voices());
++  const hasVoice = (code) => allVoices().some((v) => v.lang.toLowerCase().startsWith(code));
++  $('#emSpeak').onclick = () => {
++    const m = need(); if (!m) return; const code = langOf(m);
++    if (code === 'ta' && allVoices().length && !hasVoice('ta')) { say('#emActStatus', t('em2_no_voice')); toast(t('em2_no_voice')); return; }
++    say('#emActStatus', ''); IA.speak(textOf(m), t('nav_emergency'), code);
++  };
++  $('#emFlash').onclick = () => { const m = need(); if (m && IA.alertUser) IA.alertUser(textOf(m), { force: true }); };
++  $('#emVib').onclick = () => { if (!need()) return; if (navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 600])) say('#emActStatus', t('em2_vibrating')); else say('#emActStatus', t('em2_no_vib')); };
++  $('#emCopy').onclick = async () => { const m = need(); if (!m) return; try { await navigator.clipboard.writeText(textOf(m)); say('#emActStatus', t('em2_copied')); toast(t('em2_copied')); } catch { say('#emActStatus', t('em2_copy_fail')); } };
++  $('#emFull').onclick = () => {
++    const m = need(); if (!m) return;
++    const d = document.createElement('dialog'); d.className = 'dlg em-dlg'; d.setAttribute('aria-label', t('nav_emergency'));
++    d.innerHTML = `<p class="em-huge" lang="${langOf(m)}">${esc(textOf(m))}</p><div class="btn-row"><button type="button" class="btn solid large" autofocus>${ic('x')}<span>${esc(t('em2_close'))}</span></button></div>`;
++    document.body.appendChild(d); d.addEventListener('click', (e) => { if (e.target.closest('button')) d.close(); }); d.addEventListener('close', () => d.remove()); d.showModal();
++  };
++  async function nativeShare(text, contact) {
++    if (navigator.share) {
++      try { await navigator.share({ title: t('em_shared_title'), text }); return 'shared'; } catch (e) { return e && e.name === 'AbortError' ? 'cancelled' : 'cancelled'; }
++    }
++    try { await navigator.clipboard.writeText(text); } catch { /* shown below */ }
++    return 'copy';
++  }
++  $('#emShareMsg').onclick = async () => {
++    const m = need(); if (!m) return;
++    const r = await nativeShare(textOf(m));
++    if (r === 'cancelled') return;
++    say('#emActStatus', t(r === 'copy' ? 'em2_share_copied' : 'em2_shared'));
++    record({ message: textOf(m), language: langOf(m), method: r === 'copy' ? 'copy' : 'share', status: r === 'copy' ? 'opened' : 'shared' });
++  };
++
++  /* ---------- location ---------- */
++  const position = (maxAge) => new Promise((ok) => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition((p) => ok(p.coords), () => ok(null), { timeout: 10000, maximumAge: maxAge }); });
++  $('#emLoc').onchange = async (e) => {
++    if (!e.target.checked) { loc = null; say('#emShareStatus', ''); return; }
++    say('#emShareStatus', t('em2_loc_ask'));
++    const p = await position(60000);
++    if (p) { loc = { lat: p.latitude, lng: p.longitude }; say('#emShareStatus', t('em2_loc_ok')); }
++    else { loc = null; e.target.checked = false; say('#emShareStatus', t('em2_loc_fail')); }
++  };
++  const mapLink = () => `https://www.google.com/maps?q=${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}`;
++
++  /* ---------- sharing with a trusted contact ---------- */
++  const chosen = () => S.contacts.find((c) => c.id === toId) || null;
++  function renderPick() {
++    const box = $('#emPick'); if (!loggedIn()) { box.innerHTML = ''; return; }
++    if (!S.contacts.length) { box.innerHTML = `<p class="meta">${esc(t('em2_no_contacts_pick'))}</p>`; return; }
++    if (!picked || !chosen()) { toId = (S.contacts.find((c) => c.is_primary) || S.contacts[0]).id; picked = false; } // follows the primary until the person chooses
++    box.innerHTML = S.contacts.map((c) => `<label class="emc-pc"><input type="radio" name="emTo" value="${c.id}" ${c.id === toId ? 'checked' : ''} />
++      <span class="emc-av" aria-hidden="true">${esc(initials(c.name))}</span><span class="emc-pc-t"><strong>${esc(c.name)}</strong><span>${esc(c.phone)}${c.relationship ? ' · ' + esc(c.relationship) : ''}</span>${c.is_primary ? `<span class="emc-tag">${esc(t('em2_primary'))}</span>` : ''}</span>
++      <span class="emc-tick" aria-hidden="true">${ic('check')}</span><span class="sr">${esc(t('em2_sel_contact'))}</span></label>`).join('');
++  }
++  $('#emPick').onchange = (e) => { if (e.target.name === 'emTo') { toId = Number(e.target.value); picked = true; } };
++  const waNumber = (p) => { let d = String(p).replace(/\D/g, ''); d = d.replace(/^00/, ''); if (!String(p).trim().startsWith('+')) { d = d.replace(/^0+/, ''); if (d.length === 10) d = '91' + d; } return d; };
++  async function shareVia(kind) {
++    const m = need(); if (!m) return;
++    const c = chosen();
++    if (kind !== 'native' && !c) { say('#emShareStatus', loggedIn() ? t('em2_need_contact') : t('em2_login_h')); if (!loggedIn()) $('#emLogin').focus(); return; }
++    const ok = await IA.confirmDlg(kind === 'native' ? t('em2_confirm_any') : t('em2_confirm', { name: c.name })); if (!ok) return;
++    let body = textOf(m), withLoc = false;
++    if ($('#emLoc').checked) { const p = await position(30000); if (p) loc = { lat: p.latitude, lng: p.longitude }; if (loc) { body += `\n${t('em2_my_loc')}: ${mapLink()}`; withLoc = true; } else say('#emShareStatus', t('em2_loc_fail')); }
++    const base = { message: body, language: langOf(m), contact_id: c ? c.id : undefined, with_location: withLoc };
++    if (kind === 'native') {
++      const r = await nativeShare(body); if (r === 'cancelled') return;
++      say('#emShareStatus', t(r === 'copy' ? 'em2_share_copied' : 'em2_shared'));
++      return record({ ...base, method: r === 'copy' ? 'copy' : 'share', status: r === 'copy' ? 'opened' : 'shared' });
++    }
++    const num = digits(c.phone), ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
++    const url = kind === 'sms' ? `sms:${num}${ios ? '&' : '?'}body=${encodeURIComponent(body)}` : `https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(body)}`;
++    record({ ...base, method: kind === 'sms' ? 'sms' : 'whatsapp', status: 'opened' }); // not awaited: opening the app must stay inside the tap
++    say('#emShareStatus', t('em2_opened'));
++    if (kind === 'sms') { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; a.hidden = true; document.body.appendChild(a); a.click(); a.remove(); } // an anchor opens the SMS app without replacing this page
++    else window.open(url, '_blank', 'noopener');
++  }
++  $('#emSms').onclick = () => shareVia('sms'); $('#emWa').onclick = () => shareVia('whatsapp'); $('#emNative').onclick = () => shareVia('native');
++  $('#emLogin').onclick = () => IA.openAuth && IA.openAuth();
++
++  /* ---------- activity ---------- */
++  async function record(a) {
++    if (!loggedIn()) return;
++    try { const r = await api('/emergency/activity', { method: 'POST', body: a }); S.activity.unshift(r.activity); renderActivity(); } catch { /* history is a convenience; sharing must never fail because of it */ }
++  }
++  function renderActivity() {
++    const ul = $('#emActList'), clr = $('#emClearAct');
++    clr.hidden = !S.activity.length;
++    if (!loggedIn()) { ul.innerHTML = `<li class="emc-empty">${ic('history')}<p>${esc(t('em2_empty_act_guest'))}</p></li>`; return; }
++    if (!S.activity.length) { ul.innerHTML = `<li class="emc-empty">${ic('history')}<p>${esc(t('em2_empty_act'))}</p></li>`; return; }
++    ul.innerHTML = S.activity.map((a) => `<li class="emc-act"><span class="emc-ico sm">${ic(a.method === 'sms' ? 'msg' : a.method === 'whatsapp' ? 'send' : a.method === 'copy' ? 'copy' : 'share')}</span>
++      <div><p class="emc-act-m" lang="${a.language === 'ta' ? 'ta' : 'en'}">${esc(a.message)}</p>
++      <p class="meta">${esc(t('em2_to'))}: ${esc(a.contact_name || t('em2_no_contact'))} · ${esc(when(a.created_at))}</p>
++      <p class="emc-badges"><span class="emc-tag">${esc(t('em2_m_' + a.method))}</span>${a.with_location ? `<span class="emc-tag">${esc(t('em2_with_loc'))}</span>` : ''}<span class="emc-tag st-${esc(a.status)}">${esc(t('em2_st_' + a.status))}</span></p></div></li>`).join('');
++  }
++  $('#emClearAct').onclick = async () => {
++    if (!(await IA.confirmDlg(t('em2_del_hist')))) return;
++    try { await api('/emergency/activity', { method: 'DELETE' }); S.activity = []; renderActivity(); toast(t('em2_cleared')); } catch (e) { toast(e.message || t('em2_err_generic')); }
++  };
++
++  /* ---------- contacts ---------- */
++  function renderContacts() {
++    const ul = $('#emConList'), q = $('#emConQ').value.trim().toLowerCase();
++    $('#emAddCon').hidden = !loggedIn(); $('#emConQ').closest('.field').hidden = !loggedIn() || !S.contacts.length;
++    if (!loggedIn()) { ul.innerHTML = `<li class="emc-empty">${ic('lock')}<h3>${esc(t('em2_login_h'))}</h3><p>${esc(t('em2_empty_guest_p'))}</p><button type="button" class="btn solid" data-login>${esc(t('em2_login'))}</button></li>`; return; }
++    if (S.failed) { ul.innerHTML = `<li class="emc-empty"><p>${esc(t('em2_load_fail'))}</p><button type="button" class="btn solid" data-retry>${esc(t('em2_retry'))}</button></li>`; return; }
++    if (!S.loaded) { ul.innerHTML = `<li class="emc-empty"><p>${esc(t('em2_loading'))}</p></li>`; return; }
++    if (!S.contacts.length) { ul.innerHTML = `<li class="emc-empty">${ic('users')}<h3>${esc(t('em2_empty_con_h'))}</h3><p>${esc(t('em2_empty_con_p'))}</p><button type="button" class="btn solid" data-add>${esc(t('em2_add_con'))}</button></li>`; return; }
++    const list = S.contacts.filter((c) => !q || `${c.name} ${c.phone} ${c.relationship}`.toLowerCase().includes(q));
++    if (!list.length) { ul.innerHTML = `<li class="emc-empty"><p>${esc(t('em2_search_none'))}</p></li>`; return; }
++    ul.innerHTML = list.map((c) => `<li class="emc-con"><span class="emc-av lg" aria-hidden="true">${esc(initials(c.name))}</span>
++      <div class="emc-con-t"><h3>${esc(c.name)}${c.is_primary ? ` <span class="emc-tag pri">${ic('star')}${esc(t('em2_primary'))}</span>` : ''}</h3><p><a href="tel:${esc(digits(c.phone))}">${esc(c.phone)}</a></p>${c.relationship ? `<p class="meta">${esc(c.relationship)}</p>` : ''}</div>
++      <div class="emc-con-a"><a class="btn ghost" href="tel:${esc(digits(c.phone))}">${ic('phone')}<span>${esc(t('em2_call_c'))}</span><span class="sr"> ${esc(c.name)}</span></a>
++      <button type="button" class="btn ghost" data-edit="${c.id}">${ic('pencil')}<span>${esc(t('em2_edit'))}</span><span class="sr"> ${esc(c.name)}</span></button>
++      ${c.is_primary ? '' : `<button type="button" class="btn ghost" data-pri="${c.id}">${ic('star')}<span>${esc(t('em2_set_primary'))}</span><span class="sr"> ${esc(c.name)}</span></button>`}
++      <button type="button" class="btn ghost emc-del" data-del="${c.id}">${ic('trash')}<span>${esc(t('em2_delete'))}</span><span class="sr"> ${esc(c.name)}</span></button></div></li>`).join('');
++  }
++  $('#emConQ').oninput = renderContacts;
++
++  /* a small reusable modal form */
++  function formDialog({ title, fields, saveLabel, onSave }) {
++    return new Promise((resolve) => {
++      const d = document.createElement('dialog'); d.className = 'dlg emc-dlg'; d.setAttribute('aria-labelledby', 'emDlgT');
++      d.innerHTML = `<form novalidate><h2 id="emDlgT">${esc(title)}</h2>${fields.map((f) => `<div class="field"><label for="emF_${f.name}">${esc(f.label)}</label>${f.area ? `<textarea id="emF_${f.name}" name="${f.name}" rows="3" maxlength="${f.max}" ${f.lang ? `lang="${f.lang}"` : ''} ${f.required ? 'required aria-required="true"' : ''}>${esc(f.value || '')}</textarea>` : `<input id="emF_${f.name}" name="${f.name}" maxlength="${f.max}" value="${esc(f.value || '')}" ${f.type ? `type="${f.type}" inputmode="${f.type}"` : ''} ${f.list ? 'list="emRelList"' : ''} ${f.ph ? `placeholder="${esc(f.ph)}"` : ''} ${f.required ? 'required aria-required="true"' : ''} autocomplete="off" />`}<p class="error" id="emE_${f.name}" role="alert"></p></div>`).join('')}
++        <datalist id="emRelList">${['Mother', 'Father', 'Brother', 'Sister', 'Spouse', 'Friend', 'Carer', 'Neighbour', 'Doctor'].map((r) => `<option value="${r}"></option>`).join('')}</datalist>
++        <p class="error" id="emE_form" role="alert"></p>
++        <div class="btn-row"><button type="submit" class="btn solid large">${esc(saveLabel)}</button><button type="button" class="btn ghost large" data-cancel>${esc(t('em2_cancel'))}</button></div></form>`;
++      document.body.appendChild(d);
++      const form = d.querySelector('form'); let done = false;
++      d.addEventListener('click', (e) => { if (e.target.closest('[data-cancel]')) d.close(); });
++      d.addEventListener('close', () => { d.remove(); if (lastFocus && document.contains(lastFocus)) lastFocus.focus(); resolve(done); });
++      form.onsubmit = async (e) => {
++        e.preventDefault(); const btn = form.querySelector('[type=submit]'); const v = {}; fields.forEach((f) => { v[f.name] = form[f.name].value.trim(); });
++        $$('[id^=emE_]', d).forEach((p) => { p.textContent = ''; });
++        const errs = fields.map((f) => [f, f.check ? f.check(v[f.name]) : '']).filter(([, m]) => m);
++        if (errs.length) { errs.forEach(([f, m]) => { $(`#emE_${f.name}`, d).textContent = m; form[f.name].setAttribute('aria-invalid', 'true'); }); form[errs[0][0].name].focus(); return; }
++        btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = t('em2_busy');
++        try { await onSave(v); done = true; d.close(); }
++        catch (err) { $('#emE_form', d).textContent = err.message || t('em2_err_generic'); btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = saveLabel; }
++      };
++      d.showModal(); const first = form.querySelector('input,textarea'); if (first) first.focus();
++    });
++  }
++  const phoneCheck = (v) => (/^\+?[0-9 ()-]{7,18}$/.test(v) && (v.match(/\d/g) || []).length >= 7 ? '' : t('em2_err_phone'));
++  async function contactDialog(c) {
++    const edit = !!c;
++    const ok = await formDialog({ title: t(edit ? 'em2_dlg_edit_con' : 'em2_dlg_new_con'), saveLabel: t('em2_save_con'),
++      fields: [{ name: 'name', label: t('em2_full_name'), max: 60, value: c && c.name, required: true, check: (v) => (v ? '' : t('em2_err_name')) },
++        { name: 'phone', label: t('em2_phone'), max: 20, type: 'tel', value: c && c.phone, required: true, check: phoneCheck },
++        { name: 'relationship', label: t('em2_rel'), max: 30, value: c && c.relationship, list: true, ph: t('em2_rel_ph') }],
++      onSave: (v) => api(edit ? `/emergency/contacts/${c.id}` : '/emergency/contacts', { method: edit ? 'PUT' : 'POST', body: v }) });
++    if (ok) { toast(t('em2_saved')); await load(); }
++  }
++  $('#emAddCon').onclick = (e) => { lastFocus = e.currentTarget; contactDialog(); };
++  $('#emConList').onclick = async (e) => {
++    const b = e.target.closest('button'); if (!b) return; lastFocus = b;
++    if (b.dataset.login !== undefined) return IA.openAuth && IA.openAuth();
++    if (b.dataset.retry !== undefined) return load();
++    if (b.dataset.add !== undefined) return contactDialog();
++    const id = Number(b.dataset.edit || b.dataset.pri || b.dataset.del), c = S.contacts.find((x) => x.id === id); if (!c) return;
++    if (b.dataset.edit) return contactDialog(c);
++    try {
++      if (b.dataset.pri) { await api(`/emergency/contacts/${id}/primary`, { method: 'POST' }); toast(t('em2_primary_set')); }
++      else { if (!(await IA.confirmDlg(t('em2_del_con', { name: c.name })))) return; await api(`/emergency/contacts/${id}`, { method: 'DELETE' }); if (toId === id) toId = null; toast(t('em2_deleted')); }
++      await load();
++    } catch (err) { toast(err.message || t('em2_err_generic')); }
++  };
++
++  /* ---------- personal messages ---------- */
++  function renderMine() {
++    const ul = $('#emMyList'); $('#emAddMsg').hidden = !loggedIn();
++    if (!loggedIn()) { ul.innerHTML = `<li class="emc-empty">${ic('lock')}<p>${esc(t('em2_empty_msg_guest'))}</p><button type="button" class="btn solid" data-login>${esc(t('em2_login'))}</button></li>`; return; }
++    if (!S.loaded) { ul.innerHTML = `<li class="emc-empty"><p>${esc(S.failed ? t('em2_load_fail') : t('em2_loading'))}</p></li>`; return; }
++    if (!S.messages.length) { ul.innerHTML = `<li class="emc-empty">${ic('msg')}<h3>${esc(t('em2_empty_msg_h'))}</h3><p>${esc(t('em2_empty_msg_p'))}</p><button type="button" class="btn solid" data-add>${esc(t('em2_add_msg'))}</button></li>`; return; }
++    ul.innerHTML = S.messages.map((m) => `<li class="emc-mine"><div><p class="emc-mine-t" lang="en">${esc(m.text_en)}</p>${m.text_ta ? `<p class="emc-mine-t" lang="ta">${esc(m.text_ta)}</p>` : ''}</div>
++      <div class="emc-con-a"><button type="button" class="btn solid" data-use="${m.id}">${esc(t('em2_use'))}<span class="sr"> ${esc(m.text_en)}</span></button>
++      <button type="button" class="btn ghost" data-medit="${m.id}">${ic('pencil')}<span>${esc(t('em2_edit'))}</span><span class="sr"> ${esc(m.text_en)}</span></button>
++      <button type="button" class="btn ghost emc-del" data-mdel="${m.id}">${ic('trash')}<span>${esc(t('em2_delete'))}</span><span class="sr"> ${esc(m.text_en)}</span></button></div></li>`).join('');
++  }
++  async function messageDialog(m) {
++    const edit = !!m;
++    const ok = await formDialog({ title: t(edit ? 'em2_dlg_edit_msg' : 'em2_dlg_new_msg'), saveLabel: t('em2_save_msg'),
++      fields: [{ name: 'text_en', label: t('em2_msg_en'), max: 200, area: true, value: m && m.text_en, required: true, check: (v) => (v ? '' : t('em2_err_msg')) },
++        { name: 'text_ta', label: t('em2_msg_ta'), max: 200, area: true, lang: 'ta', value: m && m.text_ta }],
++      onSave: (v) => api(edit ? `/emergency/messages/${m.id}` : '/emergency/messages', { method: edit ? 'PUT' : 'POST', body: v }) });
++    if (ok) { toast(t('em2_saved')); await load(); }
++  }
++  $('#emAddMsg').onclick = (e) => { lastFocus = e.currentTarget; messageDialog(); };
++  $('#emMyList').onclick = async (e) => {
++    const b = e.target.closest('button'); if (!b) return; lastFocus = b;
++    if (b.dataset.login !== undefined) return IA.openAuth && IA.openAuth();
++    if (b.dataset.add !== undefined) return messageDialog();
++    const id = Number(b.dataset.use || b.dataset.medit || b.dataset.mdel), m = S.messages.find((x) => x.id === id); if (!m) return;
++    if (b.dataset.use) return select('m:' + id, true);
++    if (b.dataset.medit) return messageDialog(m);
++    try { if (!(await IA.confirmDlg(t('em2_del_msg')))) return; await api(`/emergency/messages/${id}`, { method: 'DELETE' }); if (selKey === 'm:' + id) selKey = null; toast(t('em2_deleted')); await load(); } catch (err) { toast(err.message || t('em2_err_generic')); }
++  };
++
++  /* ---------- older on-device lists ---------- */
++  const legacy = () => { const o = IA.store.get('ia_life', {}) || {}; return { contacts: Array.isArray(o.contacts) ? o.contacts : [], msgs: Array.isArray(o.msgs) ? o.msgs : [] }; };
++  function renderImport() { const l = legacy(); $('#emImport').hidden = !(loggedIn() && S.loaded && (l.contacts.length || l.msgs.length)); }
++  $('#emImportBtn').onclick = async () => {
++    if (!(await IA.confirmDlg(t('em2_import_ask')))) return; const l = legacy();
++    try {
++      const r = await api('/emergency/import', { method: 'POST', body: { contacts: l.contacts.map((c) => ({ name: c.name, phone: c.phone })), messages: l.msgs } });
++      const o = IA.store.get('ia_life', {}); o.contacts = []; o.msgs = []; IA.store.set('ia_life', o);
++      toast(t('em2_imported', { c: r.contactsAdded, m: r.messagesAdded })); await load();
++    } catch (err) { toast(err.message || t('em2_err_generic')); }
++  };
++
++  /* ---------- loading and page wiring ---------- */
++  function renderAll() {
++    $('#emGuest').hidden = loggedIn(); const sendOnly = $('#emSms'), wa = $('#emWa');
++    [sendOnly, wa].forEach((b) => { b.disabled = !loggedIn() || !S.contacts.length; });
++    renderCards(); renderWork(); renderPick(); renderContacts(); renderMine(); renderActivity(); renderImport();
++  }
++  let pending = null;
++  function load() {
++    if (!loggedIn()) { Object.assign(S, { contacts: [], messages: [], activity: [], loaded: false, failed: false }); toId = null; picked = false; renderAll(); return Promise.resolve(); }
++    if (pending) return pending; // page entry and the sign-in event can both ask; only one request runs
++    S.failed = false; if (!S.loaded) renderAll(); // keep the lists on screen while refreshing
++    pending = (async () => {
++      try { const r = await api('/emergency'); Object.assign(S, { contacts: r.contacts, messages: r.messages, activity: r.activity, limits: r.limits || S.limits, loaded: true }); }
++      catch { S.failed = true; S.loaded = false; }
++      pending = null; if (selKey && !selected()) selKey = null; renderAll();
++    })();
++    return pending;
++  }
++  function renderStatic() {
++    $('#emHelp').innerHTML = HELP.map(([n, i, k]) => `<li><a class="emc-hl" href="tel:${n}"><span class="emc-ico sm">${ic(i)}</span><span><strong>${esc(n)}</strong><span>${esc(t(k))}</span></span><span class="sr"> ${esc(t('em2_call_n', { n }))}</span></a></li>`).join('');
++    $('#emSrc').innerHTML = t('em_src', { a: '<a href="https://india.gov.in/directory/helpline" target="_blank" rel="noopener">india.gov.in</a>', b: '<a href="https://112.gov.in/about" target="_blank" rel="noopener">112.gov.in</a>' }) + ' <a href="https://depwd.gov.in/en/others-helplines/" target="_blank" rel="noopener">depwd.gov.in</a>';
++  }
++  function syncTools() { $('#emcBig').setAttribute('aria-pressed', String(IA.prefs.fontScale >= 1.4)); $('#emcHc').setAttribute('aria-pressed', String(!!IA.prefs.contrast)); }
++  $('#emcBig').onclick = () => { IA.prefs.fontScale = IA.prefs.fontScale >= 1.4 ? 1 : 1.4; IA.savePrefs(); syncTools(); };
++  $('#emcHc').onclick = () => { IA.prefs.contrast = !IA.prefs.contrast; IA.savePrefs(); syncTools(); };
++  $('#emCards').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) select(b.dataset.k, true); };
++  document.addEventListener('change', (e) => { if (e.target.name === 'emLang') { renderCards(); renderWork(); } });
++  document.addEventListener('ia:prefs', syncTools);
++  document.addEventListener('ia:lang', () => { if (IA.view === 'emergency') { renderStatic(); renderAll(); } });
++  document.addEventListener('ia:auth', () => { if (IA.view === 'emergency') load(); });
++  const enter = () => { renderStatic(); syncTools(); load(); };
++  document.addEventListener('ia:view', (e) => { if (e.detail === 'emergency') enter(); });
++  if (IA.view === 'emergency' || /^#\/emergency/.test(location.hash)) enter();
++})();
+diff --git a/inclusive-access/public/i18n-emergency.js b/inclusive-access/public/i18n-emergency.js
+new file mode 100644
+index 0000000..5355a36
+--- /dev/null
++++ b/inclusive-access/public/i18n-emergency.js
+@@ -0,0 +1,55 @@
++/* Strings for the redesigned Emergency Centre. English is the reference; Tamil needs review by a native speaker
++   (the eight quick messages themselves are in emergency.js). Hindi falls back to English. */
++Object.assign(I18N.en, {
++  em2_lead: 'Fast help in a stressful moment: call, show, speak or send a message to someone you trust.',
++  em2_display: 'Page display options', em2_large: 'Large text', em2_contrast: 'High contrast',
++  em2_assist: 'Emergency Assistance', em2_assist_sub: 'Get immediate access to emergency communication tools.',
++  em2_call112: 'CALL 112', em2_call112_sub: 'For police, fire and ambulance emergencies in India.', em2_helplines: 'Helpline numbers', em2_call_n: 'Call {n}',
++  em2_quick: 'Quick Messages', em2_quick_sub: 'Select a message to communicate your needs instantly.', em2_msg_lang: 'Message language',
++  em2_select: 'Select', em2_selected_btn: 'Selected', em2_selected: 'Selected message', em2_none_sel: 'Select a message above to show, speak or send it.',
++  em2_no_ta: 'No Tamil version. Showing English.', em2_lang_en: 'English', em2_lang_ta: 'Tamil',
++  cat_help: 'Immediate Help', cat_medical: 'Medical Assistance', cat_family: 'Family Support', cat_comm: 'Communication Support', cat_safety: 'Personal Safety', cat_nav: 'Navigation Assistance', cat_mine: 'My message',
++  em2_speak: 'Speak Message', em2_full: 'Show Full Screen', em2_flash: 'Flash Screen', em2_vib: 'Vibrate', em2_copy: 'Copy Message', em2_share_msg: 'Share Message',
++  em2_pick_first: 'Please select a message first.', em2_no_voice: 'No Tamil voice was found on this device, so the message was not spoken. It is still shown on screen. A Tamil voice can be added in your device settings.',
++  em2_no_vib: 'This device or browser cannot vibrate. Phones using Chrome or Firefox on Android usually can.', em2_vibrating: 'Vibrating.', em2_copied: 'Message copied.', em2_copy_fail: 'Could not copy. The message is shown above.',
++  em2_shared: 'Handed to your device\'s share menu.', em2_share_copied: 'Your browser has no share menu, so the message was copied instead.', em2_close: 'Close',
++  em2_trust: 'Contact Someone You Trust', em2_trust_sub: 'Share an emergency message with a trusted person.', em2_pick_l: 'Choose who to send the message to',
++  em2_login_h: 'Log in to use trusted contacts', em2_login_p: 'Your contacts, personal messages and history are saved privately to your account, so they are there on any device.', em2_login: 'Log in or create an account',
++  em2_loc: 'Include my current location', em2_loc_sub: 'Your browser will ask for permission. A Google Maps link is added to the message.', em2_loc_ask: 'Asking your browser for your location…', em2_loc_ok: 'Location ready. A map link will be added.', em2_loc_fail: 'Could not get your location (permission was refused or it is unavailable). The message will not include it.', em2_my_loc: 'My location',
++  em2_sms: 'Send SMS', em2_wa: 'Send WhatsApp Message', em2_other: 'Share Another Way',
++  em2_open_note: 'Opening your messaging app does not mean the message has been sent or delivered. You must press send in that app, and Inclusive Access cannot see whether anyone received it.',
++  em2_confirm: 'Open your messaging app with this message for {name}? You still have to press send there.', em2_confirm_any: 'Open your device\'s share menu with this message? You still choose who gets it.',
++  em2_need_contact: 'Choose a trusted contact first, or add one below.', em2_opened: 'Your messaging app was opened. Nothing has been sent until you press send there, and delivery cannot be confirmed.',
++  em2_sel_contact: 'Selected', em2_primary: 'Primary', em2_no_contacts_pick: 'No trusted contacts yet. Add one below to send by SMS or WhatsApp.',
++  em2_mycon: 'My Trusted Contacts', em2_mycon_sub: 'People you can message in an emergency. Saved privately to your account.', em2_add_con: 'Add New Contact', em2_search: 'Search contacts', em2_search_none: 'No contacts match your search.',
++  em2_import_p: 'Contacts or messages saved on this device by an earlier version were found.', em2_import: 'Move them to my account', em2_imported: '{c} contacts and {m} messages moved to your account.', em2_import_ask: 'Move the contacts and messages saved on this device into your account? They will be removed from this device afterwards.',
++  em2_empty_con_h: 'No trusted contacts yet', em2_empty_con_p: 'Add someone you trust, such as a family member, friend or carer, so you can message them in one tap.', em2_empty_guest_p: 'Log in to save trusted contacts to your account.',
++  em2_call_c: 'Call', em2_edit: 'Edit', em2_delete: 'Delete', em2_set_primary: 'Set as primary', em2_is_primary: 'Primary contact',
++  em2_dlg_new_con: 'Add New Contact', em2_dlg_edit_con: 'Edit Contact', em2_full_name: 'Full name', em2_phone: 'Phone number', em2_rel: 'Relationship', em2_rel_ph: 'For example Mother, Friend, Carer', em2_save_con: 'Save Contact', em2_cancel: 'Cancel',
++  em2_err_name: 'Please enter the contact\'s name.', em2_err_phone: 'Please enter a phone number with at least 7 digits (digits, spaces, + ( ) - only).', em2_saved: 'Saved.', em2_deleted: 'Deleted.', em2_primary_set: 'Primary contact updated.',
++  em2_del_con: 'Delete {name} from your trusted contacts?', em2_del_msg: 'Delete this personal message?', em2_del_hist: 'Clear all your emergency activity history? This cannot be undone.',
++  em2_mymsg: 'My Personal Messages', em2_mymsg_sub: 'Your own words for emergencies, with an optional Tamil version.', em2_add_msg: 'Create Message', em2_use: 'Use',
++  em2_dlg_new_msg: 'Create Message', em2_dlg_edit_msg: 'Edit Message', em2_msg_en: 'Message in English', em2_msg_ta: 'Message in Tamil (optional)', em2_save_msg: 'Save Message', em2_err_msg: 'Please write the message in English.',
++  em2_empty_msg_h: 'No personal messages yet', em2_empty_msg_p: 'Write things only you need to say, such as an allergy or a medical condition. They appear in Quick Messages too.', em2_empty_msg_guest: 'Log in to save your own messages.',
++  em2_activity: 'Emergency Activity', em2_activity_sub: 'A private record of messages you started sharing from this site. It shows what you did, not whether anyone received it.', em2_clear: 'Clear history',
++  em2_empty_act: 'Nothing here yet. When you open SMS, WhatsApp or the share menu, it is listed here.', em2_empty_act_guest: 'Log in to keep a private history of what you shared.',
++  em2_st_opened: 'Opened in your app. Delivery not confirmed.', em2_st_shared: 'Handed to the share menu. Delivery not confirmed.', em2_st_cancelled: 'Cancelled.', em2_m_sms: 'SMS', em2_m_whatsapp: 'WhatsApp', em2_m_share: 'Share menu', em2_m_copy: 'Copied', em2_with_loc: 'Location included', em2_to: 'To', em2_no_contact: 'No contact chosen',
++  em2_loading: 'Loading…', em2_load_fail: 'Could not load your emergency data. Check your connection.', em2_retry: 'Try again', em2_busy: 'Saving…', em2_err_generic: 'Something went wrong. Please try again.', em2_cleared: 'History cleared.'
++});
++Object.assign(I18N.ta, {
++  em2_lead: 'பதற்றமான நேரத்தில் விரைவான உதவி: அழைக்கவும், காட்டவும், பேசவும் அல்லது நம்பிக்கையானவருக்குச் செய்தி அனுப்பவும்.',
++  em2_large: 'பெரிய எழுத்து', em2_contrast: 'அதிக மாறுபாடு', em2_assist: 'அவசர உதவி', em2_assist_sub: 'அவசரத் தகவல் தொடர்புக் கருவிகளை உடனே பெறுங்கள்.',
++  em2_call112: '112-ஐ அழைக்கவும்', em2_call112_sub: 'இந்தியாவில் காவல், தீயணைப்பு, ஆம்புலன்ஸ் அவசரங்களுக்கு.',
++  em2_quick: 'விரைவுச் செய்திகள்', em2_quick_sub: 'உங்கள் தேவையை உடனே தெரிவிக்க ஒரு செய்தியைத் தேர்ந்தெடுக்கவும்.', em2_msg_lang: 'செய்தி மொழி',
++  em2_select: 'தேர்ந்தெடு', em2_selected_btn: 'தேர்ந்தெடுக்கப்பட்டது', em2_selected: 'தேர்ந்தெடுத்த செய்தி',
++  cat_help: 'உடனடி உதவி', cat_medical: 'மருத்துவ உதவி', cat_family: 'குடும்ப ஆதரவு', cat_comm: 'தொடர்பு ஆதரவு', cat_safety: 'தனிப்பட்ட பாதுகாப்பு', cat_nav: 'வழிகாட்டல் உதவி', cat_mine: 'என் செய்தி',
++  em2_speak: 'செய்தியைப் பேசு', em2_full: 'முழுத்திரையில் காட்டு', em2_flash: 'திரையை ஒளிரச் செய்', em2_vib: 'அதிர்வு', em2_copy: 'செய்தியை நகலெடு', em2_share_msg: 'செய்தியைப் பகிர்',
++  em2_trust: 'நம்பிக்கையானவரைத் தொடர்பு கொள்ளுங்கள்', em2_trust_sub: 'அவசரச் செய்தியை நம்பிக்கையான ஒருவருடன் பகிருங்கள்.',
++  em2_loc: 'என் தற்போதைய இருப்பிடத்தைச் சேர்', em2_sms: 'SMS அனுப்பு', em2_wa: 'WhatsApp செய்தி அனுப்பு', em2_other: 'வேறு வழியில் பகிர்',
++  em2_mycon: 'என் நம்பிக்கையான தொடர்புகள்', em2_add_con: 'புதிய தொடர்பைச் சேர்', em2_search: 'தொடர்புகளைத் தேடு', em2_save_con: 'தொடர்பைச் சேமி', em2_cancel: 'ரத்து',
++  em2_full_name: 'முழுப் பெயர்', em2_phone: 'தொலைபேசி எண்', em2_rel: 'உறவு', em2_edit: 'திருத்து', em2_delete: 'நீக்கு', em2_set_primary: 'முதன்மையாக அமை', em2_primary: 'முதன்மை',
++  em2_mymsg: 'என் தனிப்பட்ட செய்திகள்', em2_add_msg: 'செய்தியை உருவாக்கு', em2_msg_en: 'ஆங்கிலத்தில் செய்தி', em2_msg_ta: 'தமிழில் செய்தி (விருப்பம்)', em2_save_msg: 'செய்தியைச் சேமி', em2_use: 'பயன்படுத்து',
++  em2_activity: 'அவசரச் செயல்பாடு', em2_clear: 'வரலாற்றை அழி', em2_lang_en: 'ஆங்கிலம்', em2_lang_ta: 'தமிழ்',
++  em2_open_note: 'செய்தி செயலியைத் திறப்பதால் செய்தி அனுப்பப்பட்டது அல்லது சென்றடைந்தது என்று அர்த்தமில்லை. அந்தச் செயலியில் நீங்களே அனுப்பு என்பதை அழுத்த வேண்டும்; யாராவது பெற்றார்களா என்பதை Inclusive Access அறியாது.',
++  em2_st_opened: 'உங்கள் செயலியில் திறக்கப்பட்டது. சென்றடைந்தது உறுதியில்லை.', em2_st_shared: 'பகிர்வு மெனுவுக்கு அனுப்பப்பட்டது. சென்றடைந்தது உறுதியில்லை.'
++});
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index f8d2fa0..2d01971 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -43,6 +43,37 @@
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-tools" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 13v7M13 16.5h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6 4.5 9 4.5 12 6.5c3-2 6-2 8-1v13c-2-1-5-1-8 1-3-2-6-2-8-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
++<symbol id="l-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></g></symbol>
++<symbol id="l-siren" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1M2 12h1M12 2v1M4.93 4.93l.7.7M19.07 4.93l-.7.7"/></g></symbol>
++<symbol id="l-pulse" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></g></symbol>
++<symbol id="l-smile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></g></symbol>
++<symbol id="l-person" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></g></symbol>
++<symbol id="l-access" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6M13.76 17.5a5 5 0 0 0-6.88-6"/></g></symbol>
++<symbol id="l-ear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></g></symbol>
++<symbol id="l-eyeoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></g></symbol>
++<symbol id="l-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></g></symbol>
++<symbol id="l-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></g></symbol>
++<symbol id="l-micoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33M9 9v3a3 3 0 0 0 5.12 2.12M12 19v3"/></g></symbol>
++<symbol id="l-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g></symbol>
++<symbol id="l-compass" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.8 5.41a2 2 0 0 1-1.27 1.27L7.76 16.24l1.8-5.41a2 2 0 0 1 1.27-1.27z"/></g></symbol>
++<symbol id="l-volume" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></g></symbol>
++<symbol id="l-expand" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></g></symbol>
++<symbol id="l-zap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></g></symbol>
++<symbol id="l-vibrate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 2 2-2 2 2 2-2 2M22 8l-2 2 2 2-2 2 2 2"/><rect x="7" y="4" width="10" height="16" rx="2"/></g></symbol>
++<symbol id="l-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></g></symbol>
++<symbol id="l-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></g></symbol>
++<symbol id="l-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></g></symbol>
++<symbol id="l-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></g></symbol>
++<symbol id="l-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g></symbol>
++<symbol id="l-star" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></g></symbol>
++<symbol id="l-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></g></symbol>
++<symbol id="l-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></g></symbol>
++<symbol id="l-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></g></symbol>
++<symbol id="l-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14h-5M16 16v-3.5a2.5 2.5 0 0 1 5 0V16M4.5 13h6M3 16l4.5-9 4.5 9"/></g></symbol>
++<symbol id="l-contrast" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></g></symbol>
++<symbol id="l-msg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></g></symbol>
++<symbol id="l-send" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></g></symbol>
++<symbol id="l-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></symbol>
+ <symbol id="i-sos" viewBox="0 0 24 24"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+@@ -915,59 +946,85 @@
+ 
+     <!-- ===== Batch 1: life and safety pages ===== -->
+     <div class="view" id="view-emergency" data-view="emergency" hidden>
+-      <header class="page-head"><h1 id="h-emergency" tabindex="-1" data-i18n="nav_emergency">Emergency Support Centre</h1>
+-        <p class="lead small" data-i18n="em_lead">Ready-made messages you can show, speak, flash or send to people you trust.</p></header>
+-      <div class="notice warn" role="note"><strong data-i18n="em_not_service_h">This is not an emergency service.</strong> <span data-i18n="em_not_service">Inclusive Access cannot call for help for you and cannot promise that anyone will respond. In danger, call the number below from your phone.</span></div>
+-      <section class="section" aria-labelledby="emCallT">
+-        <h2 id="emCallT" data-i18n="em_call">Call for help (India)</h2>
+-        <p><a class="btn solid large em-call" href="tel:112"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sos"/></svg> <span data-i18n="em_call112">Call 112</span></a></p>
+-        <ul id="emHelp" class="plain-list"></ul>
++      <header class="page-head"><h1 id="h-emergency" tabindex="-1" data-i18n="nav_emergency">Emergency Centre</h1>
++        <p class="lead small" data-i18n="em2_lead">Fast help in a stressful moment: call, show, speak or send a message to someone you trust.</p>
++        <div class="emc-tools" role="group" aria-label="Page display options" data-i18n-aria="em2_display">
++          <button type="button" class="emc-chip" id="emcBig" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-text"/></svg><span data-i18n="em2_large">Large text</span></button>
++          <button type="button" class="emc-chip" id="emcHc" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-contrast"/></svg><span data-i18n="em2_contrast">High contrast</span></button>
++        </div></header>
++
++      <section class="emc-hero" aria-labelledby="emCallT">
++        <div class="emc-hero-txt">
++          <h2 id="emCallT" data-i18n="em2_assist">Emergency Assistance</h2>
++          <p data-i18n="em2_assist_sub">Get immediate access to emergency communication tools.</p>
++          <a class="emc-call" href="tel:112"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-phone"/></svg><span><strong data-i18n="em2_call112">CALL 112</strong><small data-i18n="em2_call112_sub">For police, fire and ambulance emergencies in India.</small></span></a>
++        </div>
++        <ul id="emHelp" class="emc-help" aria-label="Helpline numbers" data-i18n-aria="em2_helplines"></ul>
++        <p class="emc-note" role="note"><strong data-i18n="em_not_service_h">This is not an emergency service.</strong> <span data-i18n="em_not_service">Inclusive Access cannot call for help for you and cannot promise that anyone will respond. In danger, call the number below from your phone.</span></p>
+         <p class="meta" id="emSrc"></p>
+       </section>
+-      <section class="section" aria-labelledby="emMsgT">
+-        <h2 id="emMsgT" data-i18n="em_msgs">Quick messages</h2>
+-        <fieldset class="langseg"><legend data-i18n="bridge_lang">Speak in</legend>
+-          <label><input type="radio" name="emLang" value="en" checked /> <span data-i18n="ocr_eng">English</span></label>
+-          <label><input type="radio" name="emLang" value="ta" /> <span data-i18n="ocr_tam">Tamil</span></label></fieldset>
+-        <div class="aac-grid" id="emCards"></div>
+-        <div id="emShow" class="em-show" role="status" aria-live="polite" tabindex="-1"></div>
+-        <div class="btn-row big-btns">
+-          <button type="button" class="btn solid large" id="emSpeak"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg> <span data-i18n="bridge_speak">Speak</span></button>
+-          <button type="button" class="btn ghost large" id="emFull" data-i18n="em_full">Show full screen</button>
+-          <button type="button" class="btn ghost large" id="emFlash" data-i18n="em_flash">Flash and vibrate</button>
+-          <button type="button" class="btn ghost large" id="emCopy" data-i18n="copy">Copy</button>
++
++      <section class="emc-sec" aria-labelledby="emMsgT">
++        <div class="emc-sec-head">
++          <div><h2 id="emMsgT" data-i18n="em2_quick">Quick Messages</h2><p data-i18n="em2_quick_sub">Select a message to communicate your needs instantly.</p></div>
++          <fieldset class="emc-seg"><legend data-i18n="em2_msg_lang">Message language</legend>
++            <label><input type="radio" name="emLang" value="en" checked /><span lang="en">English</span></label>
++            <label><input type="radio" name="emLang" value="ta" /><span lang="ta">தமிழ்</span></label></fieldset>
+         </div>
++        <div class="emc-grid" id="emCards"></div>
+       </section>
+-      <section class="section" aria-labelledby="emShareT">
+-        <h2 id="emShareT" data-i18n="em_share">Send to a trusted contact</h2>
+-        <p class="meta" data-i18n="em_share_note">Nothing is sent until you confirm. The message opens in your own SMS or WhatsApp app; you press send there.</p>
+-        <div class="field"><label for="emContact" data-i18n="em_contact_pick">Who to send to</label><select id="emContact"></select></div>
+-        <div class="field"><label class="check"><input type="checkbox" id="emLoc" /> <span data-i18n="em_loc">Add my current location to the message (your browser will ask for permission)</span></label></div>
+-        <div class="btn-row">
+-          <button type="button" class="btn solid" id="emSms" data-i18n="em_sms">Send by SMS</button>
+-          <button type="button" class="btn ghost" id="emWa" data-i18n="em_wa">Send by WhatsApp</button>
+-          <button type="button" class="btn ghost" id="emNative" data-i18n="em_native">Share another way</button>
++
++      <section class="emc-sec emc-work" id="emWork" aria-labelledby="emWorkT" tabindex="-1">
++        <h2 id="emWorkT" data-i18n="em2_selected">Selected message</h2>
++        <div class="emc-preview-meta"><span class="emc-tag" id="emSelCat"></span><span class="emc-tag" id="emSelLang"></span></div>
++        <div id="emShow" class="emc-preview" role="status" aria-live="polite"></div>
++        <div class="emc-actions">
++          <button type="button" class="btn solid large" id="emSpeak"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-volume"/></svg><span data-i18n="em2_speak">Speak Message</span></button>
++          <button type="button" class="btn ghost large" id="emFull"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-expand"/></svg><span data-i18n="em2_full">Show Full Screen</span></button>
++          <button type="button" class="btn ghost large" id="emFlash"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-zap"/></svg><span data-i18n="em2_flash">Flash Screen</span></button>
++          <button type="button" class="btn ghost large" id="emVib"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-vibrate"/></svg><span data-i18n="em2_vib">Vibrate</span></button>
++          <button type="button" class="btn ghost large" id="emCopy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-copy"/></svg><span data-i18n="em2_copy">Copy Message</span></button>
++          <button type="button" class="btn ghost large" id="emShareMsg"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-share"/></svg><span data-i18n="em2_share_msg">Share Message</span></button>
+         </div>
+-        <p id="emShareStatus" role="status" aria-live="polite"></p>
++        <p id="emActStatus" class="emc-status" role="status" aria-live="polite"></p>
+       </section>
+-      <section class="section" aria-labelledby="emConT">
+-        <h2 id="emConT" data-i18n="em_contacts">Trusted contacts</h2>
+-        <p class="meta" data-i18n="em_device_only">Saved only on this device, never sent to our server.</p>
+-        <form id="emConForm" class="inline-form">
+-          <div class="field"><label for="emConName" data-i18n="em_name">Name</label><input id="emConName" maxlength="60" required autocomplete="off" /></div>
+-          <div class="field"><label for="emConPhone" data-i18n="em_phone">Phone number</label><input id="emConPhone" type="tel" inputmode="tel" maxlength="20" required autocomplete="off" /></div>
+-          <button class="btn solid" type="submit" data-i18n="add">Add</button>
+-        </form>
+-        <ul id="emConList" class="adm-list"></ul>
++
++      <section class="emc-sec" aria-labelledby="emShareT">
++        <h2 id="emShareT" data-i18n="em2_trust">Contact Someone You Trust</h2>
++        <p data-i18n="em2_trust_sub">Share an emergency message with a trusted person.</p>
++        <div id="emGuest" class="emc-guest" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-lock"/></svg><div><strong data-i18n="em2_login_h">Log in to use trusted contacts</strong><p data-i18n="em2_login_p">Your contacts, personal messages and history are saved privately to your account, so they are there on any device.</p><button type="button" class="btn solid" id="emLogin" data-i18n="em2_login">Log in or create an account</button></div></div>
++        <div id="emShareBox">
++          <div class="emc-pick" id="emPick" role="radiogroup" aria-labelledby="emPickL"></div>
++          <p id="emPickL" class="sr" data-i18n="em2_pick_l">Choose who to send the message to</p>
++          <label class="emc-switch"><input type="checkbox" id="emLoc" /><span class="emc-track" aria-hidden="true"></span><span><strong data-i18n="em2_loc">Include my current location</strong><small data-i18n="em2_loc_sub">Your browser will ask for permission. A Google Maps link is added to the message.</small></span></label>
++          <div class="emc-actions">
++            <button type="button" class="btn solid large" id="emSms"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-msg"/></svg><span data-i18n="em2_sms">Send SMS</span></button>
++            <button type="button" class="btn ghost large" id="emWa"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-send"/></svg><span data-i18n="em2_wa">Send WhatsApp Message</span></button>
++            <button type="button" class="btn ghost large" id="emNative"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-share"/></svg><span data-i18n="em2_other">Share Another Way</span></button>
++          </div>
++          <p class="emc-note soft" role="note" data-i18n="em2_open_note">Opening your messaging app does not mean the message has been sent or delivered. You must press send in that app, and Inclusive Access cannot see whether anyone received it.</p>
++          <p id="emShareStatus" class="emc-status" role="status" aria-live="polite"></p>
++        </div>
+       </section>
+-      <section class="section" aria-labelledby="emMyT">
+-        <h2 id="emMyT" data-i18n="em_mine">My own messages</h2>
+-        <form id="emMyForm" class="inline-form">
+-          <div class="field"><label for="emMyEn" data-i18n="em_my_en">Message in English</label><input id="emMyEn" maxlength="200" required /></div>
+-          <div class="field"><label for="emMyTa" data-i18n="em_my_ta">Message in Tamil (optional)</label><input id="emMyTa" maxlength="200" lang="ta" /></div>
+-          <button class="btn solid" type="submit" data-i18n="add">Add</button>
+-        </form>
+-        <ul id="emMyList" class="adm-list"></ul>
++
++      <section class="emc-sec" aria-labelledby="emConT">
++        <div class="emc-sec-head"><div><h2 id="emConT" data-i18n="em2_mycon">My Trusted Contacts</h2><p data-i18n="em2_mycon_sub">People you can message in an emergency. Saved privately to your account.</p></div>
++          <button type="button" class="btn solid" id="emAddCon"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-plus"/></svg><span data-i18n="em2_add_con">Add New Contact</span></button></div>
++        <div id="emImport" class="emc-note soft" hidden><span data-i18n="em2_import_p">Contacts or messages saved on this device by an earlier version were found.</span> <button type="button" class="btn ghost" id="emImportBtn" data-i18n="em2_import">Move them to my account</button></div>
++        <div class="field emc-search"><label for="emConQ" data-i18n="em2_search">Search contacts</label><input id="emConQ" type="search" autocomplete="off" maxlength="60" /></div>
++        <ul id="emConList" class="emc-cons"></ul>
++      </section>
++
++      <section class="emc-sec" aria-labelledby="emMyT">
++        <div class="emc-sec-head"><div><h2 id="emMyT" data-i18n="em2_mymsg">My Personal Messages</h2><p data-i18n="em2_mymsg_sub">Your own words for emergencies, with an optional Tamil version.</p></div>
++          <button type="button" class="btn solid" id="emAddMsg"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-plus"/></svg><span data-i18n="em2_add_msg">Create Message</span></button></div>
++        <ul id="emMyList" class="emc-msgs"></ul>
++      </section>
++
++      <section class="emc-sec" aria-labelledby="emActT">
++        <div class="emc-sec-head"><div><h2 id="emActT" data-i18n="em2_activity">Emergency Activity</h2><p data-i18n="em2_activity_sub">A private record of messages you started sharing from this site. It shows what you did, not whether anyone received it.</p></div>
++          <button type="button" class="btn ghost" id="emClearAct"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-trash"/></svg><span data-i18n="em2_clear">Clear history</span></button></div>
++        <ul id="emActList" class="emc-acts"></ul>
+       </section>
+     </div>
+ 
+@@ -1167,6 +1224,7 @@
+   <script src="i18n-tools.js"></script>
+   <script src="i18n-modules.js"></script>
+   <script src="i18n-life.js"></script>
++  <script src="i18n-emergency.js"></script>
+   <script src="i18n-auto.js"></script>
+   <script src="app.js"></script>
+   <script src="tools.js"></script>
+@@ -1174,5 +1232,6 @@
+   <script src="life.js"></script>
+   <script src="schemes.js"></script>
+   <script src="hubs.js"></script>
++  <script src="emergency.js"></script>
+ </body>
+ </html>
+diff --git a/inclusive-access/public/life.js b/inclusive-access/public/life.js
+index c7a476c..f79a144 100644
+--- a/inclusive-access/public/life.js
++++ b/inclusive-access/public/life.js
+@@ -66,77 +66,6 @@
+   }
+   IA.alertUser = alertUser;
+ 
+-  /* ================= emergency centre ================= */
+-  const HELP = [['112', 'em_help_112', 'tel:112'], ['102', 'em_help_102', 'tel:102'], ['1098', 'em_help_1098', 'tel:1098'], ['181', 'em_help_181', 'tel:181'], ['9415578606', 'em_help_dis', 'tel:9415578606']];
+-  const PRESETS = [
+-    ['🆘', 'I need help.', 'எனக்கு உதவி தேவை.'], ['👪', 'Please contact my family.', 'தயவுசெய்து என் குடும்பத்தினரைத் தொடர்பு கொள்ளுங்கள்.'],
+-    ['🏥', 'I need medical assistance.', 'எனக்கு மருத்துவ உதவி தேவை.'], ['🤐', 'I cannot speak. Please read this.', 'என்னால் பேச முடியாது. தயவுசெய்து இதைப் படியுங்கள்.'],
+-    ['🛡️', 'Please help me reach a safe place.', 'என்னைப் பாதுகாப்பான இடத்திற்குச் செல்ல உதவுங்கள்.'], ['📍', 'I am lost. Please help me.', 'நான் வழி தவறிவிட்டேன். தயவுசெய்து உதவுங்கள்.'],
+-    ['🦻', 'I cannot hear. Please write or show me.', 'என்னால் கேட்க முடியாது. தயவுசெய்து எழுதிக் காட்டுங்கள்.'], ['🦯', 'I cannot see. Please guide me.', 'என்னால் பார்க்க முடியாது. தயவுசெய்து வழிகாட்டுங்கள்.']
+-  ];
+-  let emSel = null; // {en, ta}
+-  const emLang = () => ($('input[name=emLang]:checked') || {}).value || 'en';
+-  const emText = () => (emSel ? (emLang() === 'ta' && emSel.ta ? emSel.ta : emSel.en) : '');
+-  const emLangCode = () => (emLang() === 'ta' && emSel && emSel.ta ? 'ta' : 'en');
+-  function renderEmergency() {
+-    $('#emHelp').innerHTML = HELP.map(([n, k, h]) => `<li><a href="${h}"><strong>${esc(n)}</strong></a> - ${esc(t(k))}</li>`).join('');
+-    $('#emSrc').innerHTML = t('em_src', { a: '<a href="https://india.gov.in/directory/helpline" target="_blank" rel="noopener">india.gov.in</a>', b: '<a href="https://112.gov.in/about" target="_blank" rel="noopener">112.gov.in</a>' }) + ' <a href="https://depwd.gov.in/en/others-helplines/" target="_blank" rel="noopener">depwd.gov.in</a>';
+-    const all = [...PRESETS.map(([i, en, ta]) => ({ icon: i, en, ta })), ...ld().msgs.map((m) => ({ icon: '💬', en: m.en, ta: m.ta, id: m.id }))];
+-    if (emSel && !all.includes(emSel)) emSel = all.find((x) => x.en === emSel.en) || null; // cards are rebuilt on every render
+-    $('#emCards').innerHTML = all.map((m, i) => `<button type="button" class="aac-card" data-i="${i}" aria-pressed="${emSel === m}"><span class="ic-big" aria-hidden="true">${m.icon}</span><span>${esc(emLang() === 'ta' && m.ta ? m.ta : m.en)}</span></button>`).join('');
+-    $('#emCards').querySelectorAll('button').forEach((b, i) => { b.onclick = () => { emSel = all[i]; renderEmergency(); showSel(); }; });
+-    showSel();
+-    const s = ld();
+-    $('#emContact').innerHTML = s.contacts.length ? s.contacts.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.phone)})</option>`).join('') : `<option value="">${esc(t('em_none_contacts'))}</option>`;
+-    $('#emConList').innerHTML = s.contacts.length ? s.contacts.map((c) => `<li><span><strong>${esc(c.name)}</strong> ${esc(c.phone)}</span> <button type="button" class="btn ghost" data-del="${esc(c.id)}">${esc(t('em_remove'))}<span class="sr"> ${esc(c.name)}</span></button></li>`).join('') : `<li>${esc(t('em_none_contacts'))}</li>`;
+-    $('#emMyList').innerHTML = s.msgs.length ? s.msgs.map((m) => `<li><span>${esc(m.en)}${m.ta ? ' / ' + esc(m.ta) : ''}</span> <button type="button" class="btn ghost" data-delm="${esc(m.id)}">${esc(t('em_edit'))}<span class="sr"> ${esc(m.en)}</span></button></li>`).join('') : `<li>${esc(t('em_my_none'))}</li>`;
+-  }
+-  function showSel() { const el = $('#emShow'); el.textContent = emSel ? emText() : t('em_pick'); el.classList.toggle('has', !!emSel); if (emSel) el.lang = emLangCode(); }
+-  const needSel = () => { if (!emSel) { toast(t('em_pick')); $('#emCards button').focus(); return false; } return true; };
+-  document.addEventListener('change', (e) => { if (e.target.name === 'emLang' && IA.view === 'emergency') renderEmergency(); });
+-  $('#emSpeak').onclick = () => { if (needSel()) IA.speak(emText(), t('nav_emergency'), emLangCode()); };
+-  $('#emCopy').onclick = async () => { if (!needSel()) return; try { await navigator.clipboard.writeText(emText()); toast(t('em_copied')); } catch { toast(emText()); } };
+-  $('#emFlash').onclick = () => { if (needSel()) alertUser(emText(), { force: true }); };
+-  $('#emFull').onclick = () => { if (!needSel()) return; const d = showDlg(`<p class="em-huge" lang="${emLangCode()}">${esc(emText())}</p>`, t('em_flashing')); d.classList.add('em-dlg'); };
+-  $('#emConForm').onsubmit = (e) => {
+-    e.preventDefault(); const name = $('#emConName').value.trim(), phone = $('#emConPhone').value.trim();
+-    if (!name || !/^\+?[0-9 ()-]{7,18}$/.test(phone)) { toast(t('em_phone_bad')); $('#emConPhone').focus(); return; }
+-    const s = ld(); if (s.contacts.length >= 10) { toast(t('em_max')); return; }
+-    update((x) => x.contacts.push({ id: uid(), name: name.slice(0, 60), phone })); $('#emConForm').reset(); renderEmergency(); toast(t('em_added'));
+-  };
+-  $('#emConList').onclick = (e) => { const b = e.target.closest('[data-del]'); if (b) { update((x) => { x.contacts = x.contacts.filter((c) => c.id !== b.dataset.del); }); renderEmergency(); toast(t('em_removed')); } };
+-  $('#emMyForm').onsubmit = (e) => {
+-    e.preventDefault(); const en = $('#emMyEn').value.trim(), ta = $('#emMyTa').value.trim(); if (!en) return;
+-    if (ld().msgs.length >= 20) { toast(t('em_max')); return; }
+-    update((x) => x.msgs.push({ id: uid(), en: en.slice(0, 200), ta: ta.slice(0, 200) })); $('#emMyForm').reset(); renderEmergency(); toast(t('em_added'));
+-  };
+-  $('#emMyList').onclick = (e) => { const b = e.target.closest('[data-delm]'); if (b) { update((x) => { x.msgs = x.msgs.filter((m) => m.id !== b.dataset.delm); }); emSel = null; renderEmergency(); toast(t('em_removed')); } };
+-  const here = () => new Promise((ok) => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition((p) => ok(p.coords), () => ok(null), { timeout: 10000, maximumAge: 60000 }); });
+-  async function buildShare() {
+-    if (!needSel()) return null;
+-    const c = ld().contacts.find((x) => x.id === $('#emContact').value);
+-    let body = emText();
+-    if ($('#emLoc').checked) {
+-      $('#emShareStatus').textContent = t('em_loc_ask'); const p = await here();
+-      if (p) body += '\n' + t('em_loc_text', { url: `https://www.openstreetmap.org/?mlat=${p.latitude.toFixed(5)}&mlon=${p.longitude.toFixed(5)}#map=17/${p.latitude.toFixed(5)}/${p.longitude.toFixed(5)}` });
+-      else $('#emShareStatus').textContent = t('em_loc_fail');
+-    }
+-    return { c, body };
+-  }
+-  async function shareVia(kind) {
+-    if (!needSel()) return;
+-    if (kind !== 'native' && !ld().contacts.find((x) => x.id === $('#emContact').value)) { $('#emShareStatus').textContent = t('em_no_contact'); $('#emConName').focus(); return; }
+-    const c = ld().contacts.find((x) => x.id === $('#emContact').value);
+-    const ok = await confirmDlg(kind === 'native' ? t('em_confirm', { name: '…' }) : t('em_confirm', { name: c.name })); if (!ok) return;
+-    const r = await buildShare(); if (!r) return;
+-    if (kind === 'native') { if (navigator.share) { try { await navigator.share({ title: t('em_shared_title'), text: r.body }); } catch { /* cancelled */ } } else { try { await navigator.clipboard.writeText(r.body); toast(t('em_copied')); } catch { toast(r.body); } } return; }
+-    const digits = r.c.phone.replace(/[^\d+]/g, '');
+-    const url = kind === 'sms' ? `sms:${digits}?body=${encodeURIComponent(r.body)}` : `https://wa.me/${(digits.replace(/^\+/, '').length === 10 ? '91' : '') + digits.replace(/^\+/, '')}?text=${encodeURIComponent(r.body)}`;
+-    $('#emShareStatus').textContent = t('em_opened');
+-    if (kind === 'sms') location.href = url; else window.open(url, '_blank', 'noopener');
+-  }
+-  $('#emSms').onclick = () => shareVia('sms'); $('#emWa').onclick = () => shareVia('wa'); $('#emNative').onclick = () => shareVia('native');
+-
+   /* ================= daily planner ================= */
+   const ICONS = [['🌅', 'Wake up'], ['🪥', 'Brush teeth'], ['🚿', 'Wash'], ['👕', 'Get dressed'], ['🍚', 'Eat'], ['💊', 'Take medicine'], ['🚌', 'Travel'], ['📚', 'Study'], ['🧹', 'Clean'], ['🛒', 'Shop'], ['📞', 'Call someone'], ['😴', 'Sleep'], ['⭐', 'Other']];
+   const visible = (s) => s.tasks.filter((k) => k.repeat === 'daily' || k.date === day());
+@@ -358,7 +287,6 @@
+   const leave = (v) => { if (v !== 'captions' && wantOn) stopCaptions(); if (v !== 'alerts') stopMic(); };
+   const onView = (v) => {
+     leave(v);
+-    if (v === 'emergency') renderEmergency();
+     if (v === 'planner') renderPlanner();
+     if (v === 'living') renderLiving();
+     if (v === 'alerts') renderAlerts();
+diff --git a/inclusive-access/public/styles.css b/inclusive-access/public/styles.css
+index 7037c40..01eeb29 100644
+--- a/inclusive-access/public/styles.css
++++ b/inclusive-access/public/styles.css
+@@ -566,3 +566,138 @@ html[data-contrast="high"] .sc-card, html[data-contrast="high"] .sc-filters { bo
+ .nt-item .btn-row { grid-column: 1 / -1; margin: .25rem 0 0; }
+ .check-inline { display: inline-flex; align-items: center; gap: .4rem; }
+ @media (forced-colors: active) { .bell-count { border: 1px solid CanvasText; } }
++
++/* ===== Emergency Centre (palette variables only; red is the existing --danger token) ===== */
++#view-emergency { --emc-gut: clamp(1rem, 4vw, 3rem); container-type: inline-size; }
++#view-emergency .page-head, #view-emergency .emc-hero, #view-emergency .emc-sec { margin-left: var(--emc-gut); margin-right: var(--emc-gut); max-width: 78rem; }
++#view-emergency .page-head { padding-left: 0; padding-right: 0; }
++.emc-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
++.emc-chip { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .5rem 1rem; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
++.emc-chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink, #fff); }
++.emc-hero, .emc-sec { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: clamp(1rem, 3vw, 1.75rem); margin-top: 1.25rem; }
++.emc-hero { border-top: 6px solid var(--danger); display: grid; gap: 1.1rem; }
++.emc-hero h2, .emc-sec h2 { margin: 0 0 .25rem; font-size: clamp(1.25rem, 2.6vw, 1.6rem); }
++.emc-hero p, .emc-sec p { margin: 0 0 .5rem; }
++.emc-call { display: flex; align-items: center; gap: 1rem; margin-top: .9rem; padding: 1rem 1.4rem; min-height: 72px; border-radius: 16px; background: var(--danger); color: #fff; text-decoration: none; border: 3px solid var(--danger); }
++.emc-call .ic { width: 2.2rem; height: 2.2rem; margin: 0; }
++.emc-call strong { display: block; font-size: clamp(1.6rem, 6vw, 2.2rem); letter-spacing: .04em; line-height: 1.1; }
++.emc-call small { display: block; font-size: 1rem; opacity: .95; }
++.emc-call:hover { filter: brightness(.93); }
++html[data-contrast="high"] .emc-call { background: #000; border-color: var(--brand); color: var(--brand); }
++.emc-help { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
++.emc-hl { display: flex; align-items: center; gap: .75rem; min-height: 64px; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); text-decoration: none; height: 100%; }
++.emc-hl > span:nth-child(2) { display: grid; min-width: 0; overflow-wrap: anywhere; }
++.emc-hl strong { font-size: 1.25rem; }
++.emc-hl:hover { border-color: var(--danger); }
++.emc-ico { flex: none; display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; background: var(--tint); color: var(--brand); }
++.emc-ico.sm { width: 2.5rem; height: 2.5rem; border-radius: 12px; }
++.emc-ico .ic { width: 1.5rem; height: 1.5rem; margin: 0; }
++.emc-hl .emc-ico { background: var(--surface); color: var(--danger); }
++.emc-note { padding: .75rem 1rem; border-left: 5px solid var(--danger); border-radius: 8px; background: var(--tint); }
++.emc-note.soft { border-left-color: var(--brand); }
++.emc-sec-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1rem; }
++.emc-sec-head > div { flex: 1 1 18rem; min-width: 0; }
++.emc-seg { display: inline-flex; gap: .25rem; margin: 0; padding: .25rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); min-inline-size: 0; }
++.emc-seg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
++.emc-seg label { position: relative; display: inline-flex; }
++.emc-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
++.emc-seg span { display: inline-flex; align-items: center; min-height: 44px; padding: .4rem 1.2rem; border-radius: 999px; font-weight: 700; }
++.emc-seg input:checked + span { background: var(--brand); color: var(--brand-ink, #fff); }
++.emc-seg label:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 999px; }
++.emc-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
++@container (min-width: 36rem) { .emc-grid { grid-template-columns: repeat(2, 1fr); } }
++@container (min-width: 62rem) { .emc-grid { grid-template-columns: repeat(3, 1fr); } }
++.emc-card { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; min-width: 0; padding: 1.1rem; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); transition: border-color .15s, box-shadow .15s; }
++.emc-card.on { border-color: var(--brand); background: var(--tint); }
++.emc-card .emc-ico { width: 3.4rem; height: 3.4rem; }
++.emc-card .emc-ico .ic { width: 1.9rem; height: 1.9rem; }
++.emc-card-t { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; flex: 1; }
++.emc-card .btn { margin-top: auto; min-height: 44px; }
++.emc-tag { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: .85rem; font-weight: 600; }
++.emc-tag .ic { width: 1em; height: 1em; margin: 0; }
++.emc-tag.pri { border-color: var(--brand); color: var(--brand); }
++.emc-tag.st-cancelled { border-style: dashed; }
++.emc-work { border-top: 6px solid var(--brand); scroll-margin-top: 1rem; }
++.emc-preview-meta, .emc-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 .6rem; }
++.emc-preview { min-height: 6rem; padding: 1.2rem 1.4rem; border: 2px dashed var(--line); border-radius: 16px; font-size: 1.4rem; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
++.emc-preview.has { border-style: solid; border-color: var(--brand); background: var(--tint); color: var(--ink); font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.25; }
++.emc-actions { display: grid; gap: .75rem; margin-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
++.emc-actions .btn { justify-content: center; min-height: 52px; }
++.emc-status { min-height: 1.4em; margin: .75rem 0 0; font-weight: 600; }
++.emc-guest { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem; border: 1px dashed var(--brand); border-radius: 14px; background: var(--tint); margin-bottom: 1rem; }
++.emc-guest[hidden], .emc-import[hidden] { display: none; }
++.emc-guest > .ic { width: 1.8rem; height: 1.8rem; flex: none; color: var(--brand); }
++.emc-pick { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); margin-bottom: 1rem; }
++.emc-pc { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 64px; padding: .75rem 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
++.emc-pc input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
++.emc-pc:has(input:checked) { border-color: var(--brand); background: var(--tint); }
++.emc-pc:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
++.emc-pc-t { display: grid; gap: .1rem; min-width: 0; flex: 1; overflow-wrap: anywhere; }
++.emc-pc-t > span:not(.emc-tag) { color: var(--muted); font-size: .95rem; }
++.emc-tick { flex: none; display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 2px solid var(--line); color: transparent; }
++.emc-pc:has(input:checked) .emc-tick { background: var(--brand); border-color: var(--brand); color: var(--brand-ink, #fff); }
++.emc-tick .ic { width: 1rem; height: 1rem; margin: 0; }
++.emc-av { flex: none; display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--tint); color: var(--brand); font-weight: 800; border: 1px solid var(--line); }
++.emc-av.lg { width: 3.4rem; height: 3.4rem; font-size: 1.15rem; }
++.emc-switch { display: flex; align-items: center; gap: .85rem; min-height: 52px; cursor: pointer; padding: .5rem 0; position: relative; }
++.emc-switch input { position: absolute; opacity: 0; width: 3.2rem; height: 1.9rem; margin: 0; cursor: pointer; z-index: 1; }
++.emc-track { flex: none; position: relative; width: 3.2rem; height: 1.9rem; border-radius: 999px; background: var(--line); border: 2px solid var(--line); transition: background .15s; }
++.emc-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
++.emc-switch input:checked + .emc-track { background: var(--brand); border-color: var(--brand); }
++.emc-switch input:checked + .emc-track::after { transform: translateX(1.3rem); }
++.emc-switch input:focus-visible + .emc-track { outline: 3px solid var(--focus); outline-offset: 2px; }
++.emc-switch small { display: block; color: var(--muted); }
++.emc-search { max-width: 24rem; margin-bottom: 1rem; }
++.emc-cons, .emc-msgs, .emc-acts { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
++.emc-cons { grid-template-columns: 1fr; }
++@container (min-width: 62rem) { .emc-cons { grid-template-columns: repeat(2, 1fr); } }
++.emc-con, .emc-mine, .emc-act { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
++.emc-con-t { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
++.emc-con-t h3 { margin: 0 0 .15rem; font-size: 1.1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
++.emc-con-t p { margin: 0; }
++.emc-con-a { display: flex; flex-wrap: wrap; gap: .5rem; flex: 1 1 100%; }
++.emc-con-a .btn, .emc-mine .btn { min-height: 44px; }
++.emc-mine { justify-content: space-between; }
++.emc-mine > div:first-child { flex: 1 1 14rem; min-width: 0; }
++.emc-mine-t { margin: 0 0 .25rem; font-weight: 600; overflow-wrap: anywhere; }
++.emc-mine .emc-con-a { flex: 0 1 auto; }
++.btn.emc-del { color: var(--danger); border-color: var(--danger); background: var(--surface); }
++.emc-act { align-items: flex-start; flex-wrap: nowrap; }
++.emc-act > div { min-width: 0; flex: 1; }
++.emc-act-m { margin: 0 0 .15rem; font-weight: 700; overflow-wrap: anywhere; }
++.emc-act .meta { margin: 0 0 .3rem; }
++.emc-empty { display: grid; justify-items: center; gap: .5rem; padding: 1.75rem 1rem; text-align: center; border: 2px dashed var(--line); border-radius: 16px; color: var(--ink); grid-column: 1 / -1; }
++.emc-empty > .ic { width: 2.4rem; height: 2.4rem; color: var(--brand); margin: 0; }
++.emc-empty h3, .emc-empty p { margin: 0; }
++dialog.emc-dlg { width: min(32rem, 94vw); }
++dialog.emc-dlg h2 { margin-top: 0; }
++dialog.emc-dlg .field { margin-bottom: .75rem; }
++dialog.emc-dlg input, dialog.emc-dlg textarea { min-height: 48px; width: 100%; box-sizing: border-box; font: inherit; }
++.btn .ic + span, .emc-actions .btn .ic { margin-right: 0; }
++.emc-actions .btn .ic { margin-right: .5rem; }
++@media (max-width: 520px) { .emc-call { padding: .9rem 1rem; } .emc-act { flex-wrap: wrap; } }
++@media (prefers-reduced-motion: reduce) { .emc-card, .emc-track, .emc-track::after { transition: none; } }
++html[data-motion="reduce"] .emc-card, html[data-motion="reduce"] .emc-track, html[data-motion="reduce"] .emc-track::after { transition: none; }
++html { scroll-padding-top: 7rem; } /* keeps focused items from hiding under the sticky header (WCAG 2.2 Focus Not Obscured) */
++.emc-note { max-width: none; }
++.emc-pc-t .emc-tag { justify-self: start; }
++@container (min-width: 56rem) { .emc-help li:last-child:nth-child(5) { grid-column: 1 / -1; } }
++.emc-cons { grid-template-columns: 1fr !important; }
++@container (min-width: 50rem) { .emc-con { flex-wrap: nowrap; } .emc-con .emc-con-a { flex: 0 1 auto; justify-content: flex-end; } }
++html[data-theme="dark"] .emc-call { color: #000; }
++html[data-theme="dark"] .emc-call small { opacity: 1; }
++.emc-hero { grid-template-columns: minmax(0, 1fr); }
++.emc-call strong { overflow-wrap: anywhere; }
++.emc-call > span { min-width: 0; }
++.emc-sec-head > div { flex: 1 1 min(100%, 18rem); }
++.emc-con-t { flex: 1 1 min(100%, 10rem); }
++.emc-mine > div:first-child { flex: 1 1 min(100%, 14rem); }
++.emc-seg { flex-wrap: wrap; max-width: 100%; border-radius: 22px; }
++.emc-seg span { padding: .4rem 1rem; }
++.emc-call { flex-wrap: wrap; }
++.emc-call > span { flex: 1 1 min(100%, 12rem); }
++.emc-hero, .emc-sec { padding: clamp(.75rem, 3vw, 1.75rem); }
++.emc-card, .emc-tag, .emc-card .btn { overflow-wrap: anywhere; max-width: 100%; }
++.emc-card .btn { white-space: normal; }
++@container (max-width: 30rem) { .emc-hero, .emc-sec { padding: .75rem; } }
++.emc-guest > div, .emc-switch > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index 9e26e66..16d4aa7 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,8 +2,8 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v10';
+-const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/schemes.js', '/hubs.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
++const VERSION = 'ia-v11';
++const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 
+ self.addEventListener('install', (e) => {
+diff --git a/inclusive-access/server.js b/inclusive-access/server.js
+index f4957d0..00bb4e3 100644
+--- a/inclusive-access/server.js
++++ b/inclusive-access/server.js
+@@ -32,7 +32,7 @@ const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: t
+ app.use('/api', limiter(15 * 60 * 1000, 300));
+ app.use('/api/auth', limiter(15 * 60 * 1000, 40));
+ app.use('/api/ai', limiter(60 * 1000, 15));
+-app.use(['/api/learning', '/api/jobs'], limiter(60 * 1000, 120));
++app.use(['/api/learning', '/api/jobs', '/api/emergency'], limiter(60 * 1000, 120));
+ app.use('/api/checker', limiter(60 * 1000, 10));
+ app.use('/api/vision', limiter(60 * 1000, 8));
+ app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(60 * 60 * 1000, 10));
+@@ -46,6 +46,7 @@ app.use('/api/vision', require('./src/routes/vision'));
+ app.use('/api/feedback', require('./src/routes/feedback'));
+ app.use('/api/activity', require('./src/routes/activity'));
+ app.use('/api/cards', require('./src/routes/cards'));
++app.use('/api/emergency', require('./src/routes/emergency'));
+ app.use('/api/barriers', require('./src/routes/barriers'));
+ app.use('/api/admin', require('./src/routes/admin'));
+ app.use('/api/schemes', require('./src/routes/schemes'));
+diff --git a/inclusive-access/src/db.js b/inclusive-access/src/db.js
+index dca69ab..72c7cfe 100644
+--- a/inclusive-access/src/db.js
++++ b/inclusive-access/src/db.js
+@@ -55,6 +55,34 @@ CREATE TABLE IF NOT EXISTS password_resets (
+   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+   expires_at TIMESTAMPTZ NOT NULL
+ );
++CREATE TABLE IF NOT EXISTS em_contacts (
++  id           SERIAL PRIMARY KEY,
++  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
++  name         TEXT NOT NULL,
++  phone        TEXT NOT NULL,
++  relationship TEXT NOT NULL DEFAULT '',
++  is_primary   BOOLEAN NOT NULL DEFAULT FALSE,
++  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
++);
++CREATE TABLE IF NOT EXISTS em_messages (
++  id         SERIAL PRIMARY KEY,
++  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
++  text_en    TEXT NOT NULL,
++  text_ta    TEXT NOT NULL DEFAULT '',
++  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
++);
++CREATE TABLE IF NOT EXISTS em_activity (
++  id            SERIAL PRIMARY KEY,
++  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
++  message       TEXT NOT NULL,
++  language      TEXT NOT NULL DEFAULT 'en',
++  contact_id    INTEGER,
++  contact_name  TEXT NOT NULL DEFAULT '',
++  method        TEXT NOT NULL,
++  with_location BOOLEAN NOT NULL DEFAULT FALSE,
++  status        TEXT NOT NULL DEFAULT 'opened',
++  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
++);
+ CREATE TABLE IF NOT EXISTS comm_cards (
+   id         SERIAL PRIMARY KEY,
+   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+diff --git a/inclusive-access/src/routes/auth.js b/inclusive-access/src/routes/auth.js
+index e80c6cc..1bfaf2b 100644
+--- a/inclusive-access/src/routes/auth.js
++++ b/inclusive-access/src/routes/auth.js
+@@ -144,6 +144,9 @@ router.get('/export', requireAuth, wrap(async (req, res) => {
+     communicationCards: await db.query('SELECT label, text_en, text_ta, icon FROM comm_cards WHERE user_id = $1', [req.userId]),
+     activity: await db.query('SELECT kind, title, created_at FROM activity WHERE user_id = $1 ORDER BY id DESC', [req.userId]),
+     barrierReports: await db.query('SELECT category, place_name, description, status, created_at FROM barrier_reports WHERE user_id = $1', [req.userId]),
++    emergencyContacts: await db.query('SELECT name, phone, relationship, is_primary FROM em_contacts WHERE user_id = $1', [req.userId]),
++    emergencyMessages: await db.query('SELECT text_en, text_ta FROM em_messages WHERE user_id = $1', [req.userId]),
++    emergencyActivity: await db.query('SELECT message, language, contact_name, method, with_location, status, created_at FROM em_activity WHERE user_id = $1 ORDER BY id DESC', [req.userId]),
+     notifications: await db.query('SELECT kind, title, body, is_read, created_at FROM notifications WHERE user_id = $1 ORDER BY id DESC', [req.userId]),
+     learning: await db.query('SELECT l.title, p.bookmarked, p.status FROM learning_progress p JOIN learning_items l ON l.id = p.item_id WHERE p.user_id = $1', [req.userId]),
+     jobTracker: await db.query('SELECT title, employer, status, notes, created_at FROM job_tracker WHERE user_id = $1', [req.userId]),
+diff --git a/inclusive-access/src/routes/emergency.js b/inclusive-access/src/routes/emergency.js
+new file mode 100644
+index 0000000..8d58ec1
+--- /dev/null
++++ b/inclusive-access/src/routes/emergency.js
+@@ -0,0 +1,121 @@
++// Emergency Centre: trusted contacts, personal messages and sharing history, all private to the signed-in user.
++// Honesty rule: this site never sends a message. "Activity" records that a messaging app was opened; it can never say "delivered".
++const router = require('express').Router();
++const db = require('../db');
++const wrap = require('../middleware/wrap');
++const { requireAuth } = require('../middleware/auth');
++router.use(requireAuth);
++
++const MAX_CONTACTS = 20, MAX_MESSAGES = 30;
++const METHODS = ['sms', 'whatsapp', 'share', 'copy'];
++const STATUSES = ['opened', 'shared', 'cancelled'];
++const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
++const phoneOk = (p) => /^\+?[0-9 ()-]{7,18}$/.test(p) && (p.match(/\d/g) || []).length >= 7;
++const cleanContact = (b) => ({ name: clip(b.name, 60), phone: clip(b.phone, 20), relationship: clip(b.relationship, 30) });
++const bad = (res, error) => res.status(400).json({ error });
++const idOf = (req) => { const n = Number.parseInt(req.params.id, 10); return Number.isInteger(n) ? n : -1; };
++const CONTACT_COLS = 'id, name, phone, relationship, is_primary, created_at';
++
++const loadContacts = (uid) => db.query(`SELECT ${CONTACT_COLS} FROM em_contacts WHERE user_id = $1 ORDER BY is_primary DESC, name, id`, [uid]);
++const loadMessages = (uid) => db.query('SELECT id, text_en, text_ta, created_at FROM em_messages WHERE user_id = $1 ORDER BY id DESC', [uid]);
++const loadActivity = (uid, n = 50) => db.query('SELECT id, message, language, contact_name, method, with_location, status, created_at FROM em_activity WHERE user_id = $1 ORDER BY id DESC LIMIT $2', [uid, n]);
++
++router.get('/', wrap(async (req, res) => {
++  res.json({ contacts: await loadContacts(req.userId), messages: await loadMessages(req.userId), activity: await loadActivity(req.userId), limits: { contacts: MAX_CONTACTS, messages: MAX_MESSAGES } });
++}));
++
++/* ---- trusted contacts ---- */
++const checkContact = (c) => {
++  if (!c.name) return 'Please enter the contact\'s name.';
++  if (!phoneOk(c.phone)) return 'Please enter a phone number with at least 7 digits (digits, spaces, + ( ) - only).';
++  return null;
++};
++router.post('/contacts', wrap(async (req, res) => {
++  const c = cleanContact(req.body), err = checkContact(c); if (err) return bad(res, err);
++  const list = await loadContacts(req.userId);
++  if (list.length >= MAX_CONTACTS) return bad(res, `You can keep up to ${MAX_CONTACTS} contacts. Delete one first.`);
++  const primary = list.length === 0; // the first contact becomes primary
++  const row = await db.one(`INSERT INTO em_contacts (user_id, name, phone, relationship, is_primary) VALUES ($1,$2,$3,$4,$5) RETURNING ${CONTACT_COLS}`, [req.userId, c.name, c.phone, c.relationship, primary]);
++  res.status(201).json({ contact: row });
++}));
++router.put('/contacts/:id', wrap(async (req, res) => {
++  const c = cleanContact(req.body), err = checkContact(c); if (err) return bad(res, err);
++  const row = await db.one(`UPDATE em_contacts SET name = $1, phone = $2, relationship = $3 WHERE id = $4 AND user_id = $5 RETURNING ${CONTACT_COLS}`, [c.name, c.phone, c.relationship, idOf(req), req.userId]);
++  if (!row) return res.status(404).json({ error: 'That contact was not found.' });
++  res.json({ contact: row });
++}));
++router.post('/contacts/:id/primary', wrap(async (req, res) => {
++  const id = idOf(req);
++  const own = await db.one('SELECT id FROM em_contacts WHERE id = $1 AND user_id = $2', [id, req.userId]);
++  if (!own) return res.status(404).json({ error: 'That contact was not found.' });
++  await db.query('UPDATE em_contacts SET is_primary = FALSE WHERE user_id = $1', [req.userId]);
++  await db.query('UPDATE em_contacts SET is_primary = TRUE WHERE id = $1 AND user_id = $2', [id, req.userId]);
++  res.json({ contacts: await loadContacts(req.userId) });
++}));
++router.delete('/contacts/:id', wrap(async (req, res) => {
++  const id = idOf(req);
++  const gone = await db.one('SELECT is_primary FROM em_contacts WHERE id = $1 AND user_id = $2', [id, req.userId]);
++  if (!gone) return res.status(404).json({ error: 'That contact was not found.' });
++  await db.query('DELETE FROM em_contacts WHERE id = $1 AND user_id = $2', [id, req.userId]);
++  if (gone.is_primary) { // never leave someone with contacts but no primary
++    const next = await db.one('SELECT id FROM em_contacts WHERE user_id = $1 ORDER BY id LIMIT 1', [req.userId]);
++    if (next) await db.query('UPDATE em_contacts SET is_primary = TRUE WHERE id = $1', [next.id]);
++  }
++  res.json({ contacts: await loadContacts(req.userId) });
++}));
++
++/* ---- personal messages ---- */
++const cleanMsg = (b) => ({ en: clip(b.text_en, 200), ta: clip(b.text_ta, 200) });
++router.post('/messages', wrap(async (req, res) => {
++  const m = cleanMsg(req.body); if (!m.en) return bad(res, 'Please write the message in English. A Tamil version is optional.');
++  const n = await db.one('SELECT COUNT(*) AS n FROM em_messages WHERE user_id = $1', [req.userId]);
++  if (Number(n.n) >= MAX_MESSAGES) return bad(res, `You can keep up to ${MAX_MESSAGES} personal messages. Delete one first.`);
++  res.status(201).json({ message: await db.one('INSERT INTO em_messages (user_id, text_en, text_ta) VALUES ($1,$2,$3) RETURNING id, text_en, text_ta, created_at', [req.userId, m.en, m.ta]) });
++}));
++router.put('/messages/:id', wrap(async (req, res) => {
++  const m = cleanMsg(req.body); if (!m.en) return bad(res, 'Please write the message in English. A Tamil version is optional.');
++  const row = await db.one('UPDATE em_messages SET text_en = $1, text_ta = $2 WHERE id = $3 AND user_id = $4 RETURNING id, text_en, text_ta, created_at', [m.en, m.ta, idOf(req), req.userId]);
++  if (!row) return res.status(404).json({ error: 'That message was not found.' });
++  res.json({ message: row });
++}));
++router.delete('/messages/:id', wrap(async (req, res) => {
++  const row = await db.one('SELECT id FROM em_messages WHERE id = $1 AND user_id = $2', [idOf(req), req.userId]);
++  if (!row) return res.status(404).json({ error: 'That message was not found.' });
++  await db.query('DELETE FROM em_messages WHERE id = $1 AND user_id = $2', [row.id, req.userId]);
++  res.json({ deleted: true });
++}));
++
++/* ---- activity: what the person did on this device, never proof of delivery ---- */
++router.post('/activity', wrap(async (req, res) => {
++  const b = req.body || {}, message = clip(b.message, 600);
++  const method = String(b.method || ''), status = STATUSES.includes(b.status) ? b.status : 'opened';
++  if (!message || !METHODS.includes(method)) return bad(res, 'An activity needs a message and a method (sms, whatsapp, share or copy).');
++  let contact = null;
++  if (b.contact_id != null) contact = await db.one('SELECT id, name FROM em_contacts WHERE id = $1 AND user_id = $2', [Number.parseInt(b.contact_id, 10), req.userId]);
++  const row = await db.one('INSERT INTO em_activity (user_id, message, language, contact_id, contact_name, method, with_location, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, message, language, contact_name, method, with_location, status, created_at',
++    [req.userId, message, b.language === 'ta' ? 'ta' : 'en', contact ? contact.id : null, contact ? contact.name : '', method, b.with_location === true, status]);
++  // keep the history short: the newest 200 only
++  const old = await db.query('SELECT id FROM em_activity WHERE user_id = $1 ORDER BY id DESC LIMIT 1000 OFFSET 200', [req.userId]);
++  for (const o of old) await db.query('DELETE FROM em_activity WHERE id = $1', [o.id]);
++  res.status(201).json({ activity: row });
++}));
++router.delete('/activity', wrap(async (req, res) => { await db.query('DELETE FROM em_activity WHERE user_id = $1', [req.userId]); res.json({ deleted: true }); }));
++
++/* ---- one-time move of the older on-device lists into the account ---- */
++router.post('/import', wrap(async (req, res) => {
++  const inC = Array.isArray(req.body.contacts) ? req.body.contacts.slice(0, MAX_CONTACTS) : [], inM = Array.isArray(req.body.messages) ? req.body.messages.slice(0, MAX_MESSAGES) : [];
++  let list = await loadContacts(req.userId), cAdded = 0, mAdded = 0;
++  for (const raw of inC) {
++    const c = cleanContact(raw || {}); if (checkContact(c) || list.length >= MAX_CONTACTS) continue;
++    if (list.some((x) => x.phone.replace(/\D/g, '') === c.phone.replace(/\D/g, ''))) continue;
++    const row = await db.one(`INSERT INTO em_contacts (user_id, name, phone, relationship, is_primary) VALUES ($1,$2,$3,$4,$5) RETURNING ${CONTACT_COLS}`, [req.userId, c.name, c.phone, c.relationship, list.length === 0]);
++    list = [...list, row]; cAdded++;
++  }
++  const have = await loadMessages(req.userId);
++  for (const raw of inM) {
++    const m = cleanMsg({ text_en: (raw || {}).en, text_ta: (raw || {}).ta }); if (!m.en || have.length + mAdded >= MAX_MESSAGES || have.some((x) => x.text_en === m.en)) continue;
++    await db.query('INSERT INTO em_messages (user_id, text_en, text_ta) VALUES ($1,$2,$3)', [req.userId, m.en, m.ta]); mAdded++;
++  }
++  res.json({ contactsAdded: cAdded, messagesAdded: mAdded, contacts: await loadContacts(req.userId), messages: await loadMessages(req.userId) });
++}));
++module.exports = router;
+diff --git a/inclusive-access/test/modules.js b/inclusive-access/test/modules.js
+index 33e52ad..420ad97 100644
+--- a/inclusive-access/test/modules.js
++++ b/inclusive-access/test/modules.js
+@@ -185,5 +185,33 @@ const call = async (path, { method = 'GET', body, token } = {}) => {
+   const sid = (await call('/api/schemes')).data.schemes[0].id;
+   r = await call('/api/admin/schemes/' + sid + '/verify', { method: 'POST', token: carol.token }); assert.ok(r.status === 403 || r.status === 401);
+   r = await call('/api/admin/schemes/' + sid + '/verify', { method: 'POST', token: boss.token }); assert.strictEqual(r.status, 200);
++
++  // ---- Emergency Centre: contacts, messages, activity ----
++  const A = (await reg2('Emma Em', 'emma@x.com', 'general')).token, E = '/api/emergency';
++  r = await call(E); assert.strictEqual(r.status, 401, 'login required');
++  r = await call(E + '/contacts', { method: 'POST', token: A, body: { name: 'Mum', phone: 'abc' } }); assert.strictEqual(r.status, 400, 'bad phone');
++  r = await call(E + '/contacts', { method: 'POST', token: A, body: { name: '', phone: '9876543210' } }); assert.strictEqual(r.status, 400, 'name required');
++  r = await call(E + '/contacts', { method: 'POST', token: A, body: { name: 'Mum', phone: '+91 98765 43210', relationship: 'Mother' } }); assert.strictEqual(r.status, 201); assert.strictEqual(r.data.contact.is_primary, true, 'first contact is primary');
++  const c1 = r.data.contact.id;
++  r = await call(E + '/contacts', { method: 'POST', token: A, body: { name: 'Raj', phone: '9000011111', relationship: 'Friend' } }); const c2 = r.data.contact.id; assert.strictEqual(r.data.contact.is_primary, false);
++  r = await call(E + '/contacts/' + c2 + '/primary', { method: 'POST', token: A }); assert.strictEqual(r.data.contacts.filter((x) => x.is_primary).length, 1); assert.strictEqual(r.data.contacts[0].id, c2);
++  r = await call(E + '/contacts/' + c1, { method: 'PUT', token: A, body: { name: 'Amma', phone: '9876543210', relationship: 'Mother' } }); assert.strictEqual(r.data.contact.name, 'Amma');
++  r = await call(E + '/contacts/' + c1, { method: 'PUT', token: boss.token, body: { name: 'Hacked', phone: '9876543210' } }); assert.strictEqual(r.status, 404, 'cannot edit another user\'s contact');
++  r = await call(E + '/contacts/' + c1, { method: 'DELETE', token: boss.token }); assert.strictEqual(r.status, 404);
++  r = await call(E + '/contacts/' + c2, { method: 'DELETE', token: A }); assert.strictEqual(r.data.contacts.length, 1); assert.strictEqual(r.data.contacts[0].is_primary, true, 'primary moves on when the primary is deleted');
++  r = await call(E + '/messages', { method: 'POST', token: A, body: { text_en: '', text_ta: 'x' } }); assert.strictEqual(r.status, 400);
++  r = await call(E + '/messages', { method: 'POST', token: A, body: { text_en: 'I am allergic to nuts.', text_ta: '' } }); assert.strictEqual(r.status, 201); const m1 = r.data.message.id;
++  r = await call(E + '/messages/' + m1, { method: 'PUT', token: A, body: { text_en: 'I am allergic to peanuts.', text_ta: 'எனக்கு வேர்க்கடலை ஒவ்வாமை.' } }); assert.strictEqual(r.data.message.text_ta.length > 0, true);
++  r = await call(E + '/messages/' + m1, { method: 'DELETE', token: boss.token }); assert.strictEqual(r.status, 404);
++  r = await call(E + '/activity', { method: 'POST', token: A, body: { message: 'I need help.', method: 'telepathy' } }); assert.strictEqual(r.status, 400, 'unknown method');
++  r = await call(E + '/activity', { method: 'POST', token: A, body: { message: 'I need help.', language: 'en', contact_id: c1, method: 'sms', with_location: true, status: 'delivered' } });
++  assert.strictEqual(r.status, 201); assert.strictEqual(r.data.activity.status, 'opened', 'a client can never record "delivered"'); assert.strictEqual(r.data.activity.contact_name, 'Amma');
++  r = await call(E + '/activity', { method: 'POST', token: A, body: { message: 'x', method: 'sms', contact_id: 999999 } }); assert.strictEqual(r.data.activity.contact_name, '', 'unknown contact id is ignored');
++  r = await call(E, { token: A }); assert.strictEqual(r.data.contacts.length, 1); assert.strictEqual(r.data.messages.length, 1); assert.strictEqual(r.data.activity.length, 2);
++  r = await call(E, { token: boss.token }); assert.strictEqual(r.data.contacts.length + r.data.messages.length + r.data.activity.length, 0, 'records are private');
++  r = await call(E + '/import', { method: 'POST', token: boss.token, body: { contacts: [{ name: 'Old', phone: '9111122222' }, { name: 'Bad', phone: 'zz' }, { name: 'Old again', phone: '91111 22222' }], messages: [{ en: 'Old msg', ta: '' }, { en: '' }] } });
++  assert.strictEqual(r.data.contactsAdded, 1); assert.strictEqual(r.data.messagesAdded, 1);
++  r = await call('/api/auth/export', { token: A }); assert.ok(r.data.emergencyContacts.length === 1 && r.data.emergencyActivity.length === 2, 'export includes emergency data');
++  r = await call(E + '/activity', { method: 'DELETE', token: A }); r = await call(E, { token: A }); assert.strictEqual(r.data.activity.length, 0);
+     console.log('module tests passed'); process.exit(0);
+ })().catch((e) => { console.error('FAIL', e); process.exit(1); });
+-- 
+2.43.0
+

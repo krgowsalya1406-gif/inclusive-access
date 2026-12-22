@@ -1,0 +1,97 @@
+diff --git a/inclusive-access/public/app.js b/inclusive-access/public/app.js
+index c3a17f1..953222e 100644
+--- a/inclusive-access/public/app.js
++++ b/inclusive-access/public/app.js
+@@ -210,6 +210,17 @@
+       renderResults();
+     } catch (e) { $('#resultCount').textContent = e.message; }
+   }
++  if ($('#searchForm')) {
++    $('#searchForm').addEventListener('submit', (e) => { e.preventDefault(); loadResources(); });
++    $('#tag').addEventListener('change', loadResources);
++    $('#stateSel').addEventListener('change', () => { prefs.state = $('#stateSel').value; savePrefs(); loadResources(); });
++    $('#tabs').addEventListener('click', (e) => {
++      const b = e.target.closest('button[data-cat]'); if (!b) return;
++      state.cat = b.dataset.cat;
++      $$('#tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
++      loadResources();
++    });
++  }
+   async function loadStates() {
+     if (!$('#stateSel')) return;
+     try { states = (await api('/resources/states')).states; } catch { /* keep any earlier list */ }
+@@ -618,7 +629,7 @@
+     sel.value = prefs.lang;
+     const sel2 = $('#langSel2'); sel2.innerHTML = sel.innerHTML; sel2.value = prefs.lang;
+     if (!history.length) hello.textContent = t('hello');
+-    voiceLabel(); setMode(mode); renderAuth(); renderResults(); loadStates();
++    voiceLabel(); setMode(mode); renderAuth(); renderResults(); loadStates(); loadResources();
+     if (wantListening && rec) { const r = rec; r.onend = () => { if (rec === r) rec = null; if (wantListening) beginVoice(); }; try { r.stop(); } catch { /* ignore */ } }
+     document.title = viewTitle(currentView);
+     stopSpeaking(); applyPrefs();
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index 2169fa8..a387284 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -135,6 +135,48 @@
+         </ul>
+       </section>
+ 
++    <section class="section" id="hub" aria-labelledby="hubTitle">
++      <h2 id="hubTitle" data-i18n="hub_title">Find help</h2>
++      <p class="lead small" data-i18n="hub_lead">Search the directory or choose a topic. Every entry links to the official source.</p>
++
++      <form id="searchForm" class="filters" role="search" aria-label="Search the directory">
++        <div class="field grow">
++          <label for="q" data-i18n="q_label">What are you looking for?</label>
++          <input id="q" type="search" data-i18n-ph="q_ph" placeholder="For example: scholarship, UDID, screen reader" autocomplete="off" />
++        </div>
++        <div class="field">
++          <label for="tag" data-i18n="tag_label">Support needs</label>
++          <select id="tag">
++            <option value="" data-i18n="any">Any</option>
++            <option value="visual" data-i18n="t_visual">Vision</option>
++            <option value="hearing" data-i18n="t_hearing">Hearing</option>
++            <option value="mobility" data-i18n="t_mobility">Mobility</option>
++            <option value="cognitive" data-i18n="t_cognitive">Learning and thinking</option>
++            <option value="speech" data-i18n="t_speech">Speech</option>
++          </select>
++        </div>
++        <div class="field">
++          <label for="stateSel" data-i18n="state_label">Your state</label>
++          <select id="stateSel"><option value="" data-i18n="state_all">All states</option></select>
++        </div>
++        <button class="btn solid" type="submit" data-i18n="search">Search</button>
++      </form>
++
++      <div class="tabs" id="tabs" role="group" aria-label="Topic">
++        <button type="button" data-cat="" aria-pressed="true" data-i18n="tab_all">All</button>
++        <button type="button" data-cat="education" aria-pressed="false" data-i18n="cat_education">Education</button>
++        <button type="button" data-cat="employment" aria-pressed="false" data-i18n="cat_employment">Employment</button>
++        <button type="button" data-cat="services" aria-pressed="false" data-i18n="cat_services">Government services</button>
++        <button type="button" data-cat="information" aria-pressed="false" data-i18n="cat_information">Essential information</button>
++      </div>
++
++      <div class="list-head">
++        <p id="resultCount" class="count" role="status" aria-live="polite"></p>
++        <button type="button" class="btn ghost no-print" data-printlist="results" data-i18n="print_list">Print this list</button>
++      </div>
++      <ul id="results" class="results"></ul>
++    </section>
++
+     <section class="section tinted" id="saved" aria-labelledby="savedTitle">
+       <h2 id="savedTitle" data-i18n="saved_title">Your saved resources</h2>
+       <p id="savedMsg" class="lead small">Log in to save resources and keep your accessibility settings on every device.</p>
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index 4dd31a1..3316452 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,7 +2,7 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v13';
++const VERSION = 'ia-v14';
+ const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/schemes.js', '/hubs.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 

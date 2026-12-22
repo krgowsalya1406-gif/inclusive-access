@@ -641,11 +641,11 @@
   $('#langSel2').addEventListener('change', changeLang);
 
   /* quick actions on the landing page */
-  $$('.quick-card, .side-quick').forEach((box) => box.addEventListener('click', (e) => {
+  $('.quick-card').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     ({ 'size-up': () => setSize(0.1), 'size-down': () => setSize(-0.1), theme: () => $('#themeBtn').click(),
       contrast: () => { prefs.contrast = !prefs.contrast; savePrefs(); }, voice: () => voiceBtn.click() })[b.dataset.act]();
-  }));
+  });
 
   /* ---------- offline + install (PWA) ---------- */
   const syncOnline = () => { $('#offlineBanner').hidden = navigator.onLine; };

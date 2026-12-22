@@ -627,8 +627,3 @@ html[data-contrast="high"] .voice-bar { border-color: var(--accent); }
 .tool-group > h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
 .tool-group[hidden], .tool-card[hidden] { display: none; }
 .tool-card .tool-open { align-self: stretch; margin-top: .5rem; }
-
-/* Quick controls in the sidebar */
-.side-quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
-.side-quick-grid .btn { font-size: .85rem; padding: .4rem .3rem; text-align: center; justify-content: center; }
-@media (min-width: 1100px) { html[data-nav="mini"] .side-quick { display: none; } }

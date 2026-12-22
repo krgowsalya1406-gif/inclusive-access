@@ -175,6 +175,7 @@
   }
 
   function renderResults() {
+    if (!$('#results')) return;
     $('#results').innerHTML = lastResults.map(cardHTML).join('');
     $('#resultCount').textContent = lastResults.length === 1 ? t('results_one')
       : lastResults.length ? t('results_n', { n: lastResults.length }) : t('results_none');
@@ -197,6 +198,7 @@
   }
 
   async function loadResources() {
+    if (!$('#results')) return;
     const p = new URLSearchParams();
     if (state.cat) p.set('category', state.cat);
     if ($('#tag').value) p.set('tag', $('#tag').value);
@@ -208,17 +210,8 @@
       renderResults();
     } catch (e) { $('#resultCount').textContent = e.message; }
   }
-  $('#searchForm').addEventListener('submit', (e) => { e.preventDefault(); loadResources(); });
-  $('#tag').addEventListener('change', loadResources);
-  $('#stateSel').addEventListener('change', () => { prefs.state = $('#stateSel').value; savePrefs(); loadResources(); });
-  $('#tabs').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-cat]'); if (!b) return;
-    state.cat = b.dataset.cat;
-    $$('#tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    loadResources();
-  });
-
   async function loadStates() {
+    if (!$('#stateSel')) return;
     try { states = (await api('/resources/states')).states; } catch { /* keep any earlier list */ }
     const sel = $('#stateSel');
     sel.innerHTML = `<option value="">${esc(t('state_all'))}</option>` + states.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -275,7 +268,7 @@
     $('#chatLog').appendChild(d); $('#chatLog').scrollTop = 1e6; return d;
   }
   const hello = addMsg(t('hello'), 'bot');
-  const PAGE_LABEL = { hub: 'nav_find', settings: 'nav_settings', speech: 'nav_speech', image: 'nav_image', checker: 'nav_checker', dashboard: 'nav_dashboard', assistant: 'nav_assistant' };
+  const PAGE_LABEL = { settings: 'nav_settings', speech: 'nav_speech', image: 'nav_image', checker: 'nav_checker', dashboard: 'nav_dashboard', assistant: 'nav_assistant' };
   async function ask(text) {
     addMsg(text, 'me'); history.push({ role: 'user', text });
     const wait = addMsg(t('thinking'), 'bot');
@@ -370,14 +363,6 @@
   }
 
   /* ---------- feedback ---------- */
-  $('#fbForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-      await api('/feedback', { method: 'POST', body: { message: $('#fbMsg').value, contact: $('#fbContact').value } });
-      $('#fbStatus').textContent = t('fb_thanks'); $('#fbForm').reset();
-    } catch (err) { $('#fbStatus').textContent = err.message; }
-  });
-
   /* ---------- voice commands ---------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceBtn = $('#voiceBtn');
@@ -390,6 +375,8 @@
     if (!VIEWS.includes(name)) name = 'home';
     $$('.view').forEach((v) => { v.hidden = v.dataset.view !== name; });
     $$('#siteNav a[data-route]').forEach((a) => { if (a.dataset.route === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    // Tools opened from the AI Tools page keep that menu entry highlighted
+    if ($(`#view-tools a[data-route="${name}"]`) && !$(`#siteNav a[data-route="${name}"]`)) $('#siteNav a[data-route="tools"]').setAttribute('aria-current', 'true');
     const changed = currentView !== name; currentView = name;
     document.title = viewTitle(name);
     closeMenu();
@@ -449,7 +436,7 @@
   document.addEventListener('ia:lang', syncMenu);
   syncMenu();
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('no-anim')));
-  const catTab = (c) => { go('hub'); $(`#tabs [data-cat="${c}"]`).click(); };
+  const catTab = (c) => navigate({ education: 'learning', employment: 'jobs', services: 'schemes', information: 'schemes' }[c]);
 
   // Spoken commands in Hindi and Tamil (same actions as the English list below). Native-speaker review recommended.
   const LOCAL_RULES = {
@@ -504,11 +491,12 @@
   function routeByLabel(said) {
     said = said.replace(/\s+(page|section|screen)$/, '').trim();
     let best = null;
-    $$('#siteNav a[data-route]').forEach((a) => {
-      const label = (a.querySelector('span') || a).textContent.trim().toLowerCase();
+    $$('#siteNav a[data-route], #view-tools a[data-route]').forEach((a) => {
+      const card = a.closest('.tool-card');
+      const label = (card ? card.querySelector('h3') : a.querySelector('span') || a).textContent.trim().toLowerCase();
       if (label && said.includes(label) && (!best || label.length > best.len)) best = { route: a.dataset.route, len: label.length };
     });
-    const alias = { tools: 'tools', 'all tools': 'tools', jobs: 'jobs', courses: 'learning', education: null, emergency: 'emergency', sos: 'emergency', notifications: 'notifications', schemes: 'schemes', 'government schemes': 'schemes', planner: 'planner', passport: 'passport', routes: 'routes', captions: 'captions', alerts: 'alerts', feedback: 'feedback' };
+    const alias = { tools: 'tools', 'all tools': 'tools', 'ai tools': 'tools', guardian: 'forms', 'wordly reader': 'reader', 'virtual alert': 'alerts', 'accessible route': 'routes', 'live caption': 'captions', 'emergency center': 'emergency', jobs: 'jobs', courses: 'learning', education: null, emergency: 'emergency', sos: 'emergency', notifications: 'notifications', schemes: 'schemes', 'government schemes': 'schemes', planner: 'planner', passport: 'passport', routes: 'routes', captions: 'captions', alerts: 'alerts', feedback: 'feedback' };
     return best ? best.route : (alias[said] || null);
   }
   function handleVoice(text) {
@@ -538,7 +526,7 @@
       [/(bigger|larger|increase).*(text|font)|zoom in/, () => setSize(0.1)],
       [/(smaller|decrease|reduce).*(text|font)|zoom out/, () => setSize(-0.1)],
       [/contrast/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }],
-      [/^search (for )?(.+)/, (m) => { go('hub'); $('#q').value = m[2]; loadResources(); }],
+      [/^search (for )?(.+)/, (m) => { go('assistant'); ask(m[2]); }],
       [/^ask (.+)/, (m) => { go('assistant'); ask(m[1]); }]
     ];
     for (const [re, fn] of rules) { const m = text.match(re); if (m && fn(m) !== false) { showHeard(t('heard', { t: text })); return; } }
@@ -671,7 +659,7 @@
     get user() { return user; }, set user(u) { user = u; renderAuth(); }, get token() { return token; },
     setToken(tk) { token = tk; store.set('ia_token', tk); },
     get saved() { return savedCache; }, get view() { return currentView; }, loadResources,
-    searchDirectory(q) { navigate('hub'); $('#q').value = q; loadResources(); },
+    searchDirectory(q) { navigate('assistant'); ask(q); },
     stopCommands() { if (wantListening) stopVoice(); }, showHeard, handleVoice, get listening() { return listening; },
     syncPrefsNow: () => (token ? api('/auth/preferences', { method: 'PUT', body: prefs }) : Promise.resolve())
   };

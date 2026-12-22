@@ -38,6 +38,31 @@
     $('#svcRow').innerHTML = row.map(([k, v]) => `<li>${esc(k)}: ${esc(t(v ? 'on' : 'off'))}</li>`).join('');
   }
 
+  /* ---- search box and category buttons on the AI Tools page ---- */
+  let toolCat = '';
+  function filterTools() {
+    const q = $('#toolQ').value.trim().toLowerCase();
+    let shown = 0;
+    $$('#view-tools .tool-group').forEach((group) => {
+      let n = 0;
+      group.querySelectorAll('.tool-card').forEach((card) => {
+        const text = [card.querySelector('h3').textContent, card.querySelector('p').textContent, card.dataset.keywords || ''].join(' ').toLowerCase();
+        const ok = (!toolCat || group.dataset.group === toolCat) && (!q || text.includes(q));
+        card.hidden = !ok; if (ok) n++;
+      });
+      group.hidden = !n; shown += n;
+    });
+    $('#toolNone').hidden = shown > 0;
+    $('#toolCount').textContent = shown ? t('tool_count').replace('{n}', shown) : '';
+  }
+  $('#toolQ').addEventListener('input', filterTools);
+  $('#toolCats').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tcat]'); if (!b) return;
+    toolCat = b.dataset.tcat;
+    $$('#toolCats button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    filterTools();
+  });
+
   /* ================= OCR (Tesseract.js, runs in the browser, files served from this site) ================= */
   let ocrWorker = null, ocrLangs = '', ocrProgress = null;
   async function getWorker(langs) {

@@ -7,7 +7,6 @@ const LANGS = { en: 'English', hi: 'Hindi', ta: 'Tamil' };
 
 // What the site can do. The assistant uses this to explain features and to point people to the right page.
 const FEATURES = [
-  { id: 'hub', re: /\b(find|directory|scheme|job|course|scholarship|search|resource|udid|certificate)/i, text: 'Find help: search the directory of courses, jobs, government schemes and rights information, filter by support need and state, then save, share, print or listen to any entry.' },
   { id: 'settings', re: /\b(text size|font|bigger|larger|contrast|dark|light mode|theme|colou?r.?blind|dyslexi|spacing|accessib\w* settings|settings|customi[sz])/i, text: 'Settings: change text size, line spacing, light/dark/high-contrast themes, colour-blind-friendly palettes, an easy-read font, reduce motion, reading voice and speed, and language. Everything is remembered, and follows you to other devices when you log in.' },
   { id: 'speech', re: /\b(speech|voice|speak|listen|read aloud|read out|dictat|microphone|text.to.speech|speech.to.text|tts)/i, text: 'Speech tools: paste or type any text and have it read aloud (play, pause, resume, stop, speed, voice), or dictate text by speaking. You can also search by voice.' },
   { id: 'image', re: /\b(image|photo|picture|describe|alt text|vision)/i, text: 'Image description: upload a photo and get a plain-language description (and short alt text) that you can listen to or copy. It needs the AI service to be switched on.' },

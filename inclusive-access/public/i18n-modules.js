@@ -2,6 +2,7 @@
    Accessibility Passport, Accessible Routes). Text that is written in the page itself is read from the page by i18n-auto.js.
    Tamil wording was written by an AI and needs native-speaker review before launch. Hindi falls back to English for these pages. */
 Object.assign(I18N.en, {
+  tool_count: '{n} tools shown',
   nav_checker: 'Barrier Radar', chk_lead: 'Scan a public web page, or an HTML file from your computer, for accessibility barriers: missing text for images, low contrast, unlabelled form fields, keyboard problems and more. You get a score and a list of fixes.',
   chip_ai_on: 'AI service on', chip_ai_off: 'Needs the AI service (not switched on)', chip_basic: 'Basic mode without AI', chip_device: 'Reads on your device', chip_net: 'Needs internet',
   svc_ai: 'AI service', svc_tts: 'Read aloud in this browser', svc_stt: 'Speech recognition in this browser', svc_login: 'Logged in',
@@ -44,7 +45,10 @@ Object.assign(I18N.en, {
 });
 
 Object.assign(I18N.ta, {
-  nav_tools: 'அனைத்துக் கருவிகள்', nav_forms: 'படிவ உதவியாளர்', nav_reader: 'உலக வாசிப்பான்', nav_checker: 'தடை ரேடார்', nav_smart: 'எளிய முறை', nav_bridge: 'தொடர்பு பாலம்', nav_passport: 'அணுகல் கடவுச்சீட்டு', nav_routes: 'அணுகத்தக்க வழிகள்', nav_activity: 'என் செயல்பாடு', nav_admin: 'நிர்வாகம்',
+  ng_more: 'மேலும் கருவிகள்', tool_search: 'கருவிகளைத் தேடு', tool_search_ph: 'எடுத்துக்காட்டு: வசனங்கள், அவசரம், வேலை', tool_cat: 'வகை', tool_none: 'உங்கள் தேடலுக்குப் பொருந்தும் கருவி இல்லை.', tool_count: '{n} கருவிகள்',
+  tcat_safety: 'பாதுகாப்பு', tcat_communication: 'தொடர்பு', tcat_accessibility: 'அணுகல்தன்மை', tcat_daily: 'அன்றாட வாழ்க்கை', tcat_education: 'கல்வி', tcat_employment: 'வேலைவாய்ப்பு',
+  tool_emergency: 'உதவிக்கு அழைக்கவும், தயார் செய்தியை அனுப்பவும், உங்கள் இருப்பிடத்தைப் பகிரவும்.', tool_alerts: 'ஒலி கேட்க இயலாதவர்களுக்கு ஒளி மற்றும் அதிர்வு எச்சரிக்கைகள்.', tool_captions: 'சுற்றியுள்ள பேச்சைப் பெரிய எழுத்தில் திரையில் காட்டும்.', tool_planner: 'உங்கள் நாளைத் திட்டமிட்டு நினைவூட்டல்களை ஒரே இடத்தில் வைக்கவும்.', tool_living: 'அன்றாடப் பணிகளுக்கு வாங்கும் பட்டியல்களும் படிப்படியான வழிகாட்டிகளும்.', tool_learning: 'படிப்புகளையும் கற்றல் வளங்களையும் கண்டறியவும்.', tool_jobs: 'வேலைத் தளங்களைப் பார்த்து, உங்கள் விண்ணப்பங்களைக் கண்காணிக்கவும்.',
+  nav_tools: 'AI கருவிகள்', nav_forms: 'படிவ உதவியாளர்', nav_reader: 'உலக வாசிப்பான்', nav_checker: 'தடை ரேடார்', nav_smart: 'எளிய முறை', nav_bridge: 'தொடர்பு பாலம்', nav_passport: 'அணுகல் கடவுச்சீட்டு', nav_routes: 'அணுகத்தக்க வழிகள்', nav_activity: 'என் செயல்பாடு', nav_admin: 'நிர்வாகம்',
   ng_ai: 'AI கருவிகள்', ng_acc: 'அணுகல்தன்மை', ng_me: 'நான்',
   tools_lead: 'ஒவ்வொரு கருவியும் உங்கள் அணுகல் அமைப்புகளுடன் வேலை செய்யும். இன்று உங்களுக்குத் தேவையானதைத் தேர்வுசெய்யுங்கள்.', hero_tools: 'அனைத்துக் கருவிகளையும் பாருங்கள்',
   forms_lead: 'படிவத்தின் புகைப்படம் அல்லது ஸ்கேனைச் சேர்க்கவும். அது உங்கள் சாதனத்திலேயே படிக்கப்படும்; பிறகு ஒவ்வொரு கேள்வியும் எளிய சொற்களில் விளக்கப்பட்டு படிப்படியாக வழிகாட்டப்படும்.',

@@ -618,3 +618,12 @@ img, video, canvas, svg { max-width: 100%; }
 @keyframes voicepulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent); } 50% { box-shadow: 0 0 0 .4rem transparent; } }
 html[data-contrast="high"] .voice-bar { border-color: var(--accent); }
 @media (max-width: 560px) { .voice-bar { left: .75rem; right: .75rem; top: auto; bottom: .75rem; max-width: none; } .quick-grid { grid-template-columns: 1fr 1fr; } }
+
+/* AI Tools page: categories, search, Open buttons */
+#siteNav a[aria-current="true"] { background: var(--brand); color: var(--brand-ink); }
+#siteNav a[aria-current="true"] .ic { color: var(--brand-ink); }
+#view-tools .field { max-width: 32rem; }
+.tool-group { margin-top: 1.5rem; }
+.tool-group > h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+.tool-group[hidden], .tool-card[hidden] { display: none; }
+.tool-card .tool-open { align-self: stretch; margin-top: .5rem; }

@@ -210,6 +210,17 @@
       renderResults();
     } catch (e) { $('#resultCount').textContent = e.message; }
   }
+  if ($('#searchForm')) {
+    $('#searchForm').addEventListener('submit', (e) => { e.preventDefault(); loadResources(); });
+    $('#tag').addEventListener('change', loadResources);
+    $('#stateSel').addEventListener('change', () => { prefs.state = $('#stateSel').value; savePrefs(); loadResources(); });
+    $('#tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-cat]'); if (!b) return;
+      state.cat = b.dataset.cat;
+      $$('#tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      loadResources();
+    });
+  }
   async function loadStates() {
     if (!$('#stateSel')) return;
     try { states = (await api('/resources/states')).states; } catch { /* keep any earlier list */ }

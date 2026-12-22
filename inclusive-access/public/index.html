@@ -123,17 +123,47 @@
         </aside>
       </section>
 
-      <section class="section" aria-labelledby="featTitle">
-        <h2 id="featTitle" data-i18n="feat_title">Tools that adapt to you</h2>
-        <ul class="features">
-        <li><a class="feature" href="#/assistant"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg></span><h3 data-i18n="nav_assistant">AI assistant</h3><p data-i18n="f_assistant">Ask in plain words, get answers from our directory, and turn hard text into simple language.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
-        <li><a class="feature" href="#/speech"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg></span><h3 data-i18n="nav_speech">Speech tools</h3><p data-i18n="f_speech">Listen to any text, dictate by voice, search by voice and control the site by speaking.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
-        <li><a class="feature" href="#/settings"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg></span><h3 data-i18n="nav_settings">Settings</h3><p data-i18n="f_settings">Text size, spacing, dark and high-contrast themes, colour-blind palettes and easy-read font.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
-        <li><a class="feature" href="#/image"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-image"/></svg></span><h3 data-i18n="nav_image">Image description</h3><p data-i18n="f_image">Upload a photo and get a clear description you can read, copy or listen to.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
-        <li><a class="feature" href="#/checker"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><h3 data-i18n="nav_checker">Website checker</h3><p data-i18n="f_checker">Check any web page or HTML file for common accessibility problems and get a fix list.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
-        <li><a class="feature" href="#/dashboard"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg></span><h3 data-i18n="nav_dashboard">Dashboard</h3><p data-i18n="f_dashboard">Log in to see your saved help, your settings and shortcuts in one place.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
-        </ul>
-      </section>
+    <section class="section" id="hub" aria-labelledby="hubTitle">
+      <h2 id="hubTitle" data-i18n="hub_title">Find help</h2>
+      <p class="lead small" data-i18n="hub_lead">Search the directory or choose a topic. Every entry links to the official source.</p>
+
+      <form id="searchForm" class="filters" role="search" aria-label="Search the directory">
+        <div class="field grow">
+          <label for="q" data-i18n="q_label">What are you looking for?</label>
+          <input id="q" type="search" data-i18n-ph="q_ph" placeholder="For example: scholarship, UDID, screen reader" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="tag" data-i18n="tag_label">Support needs</label>
+          <select id="tag">
+            <option value="" data-i18n="any">Any</option>
+            <option value="visual" data-i18n="t_visual">Vision</option>
+            <option value="hearing" data-i18n="t_hearing">Hearing</option>
+            <option value="mobility" data-i18n="t_mobility">Mobility</option>
+            <option value="cognitive" data-i18n="t_cognitive">Learning and thinking</option>
+            <option value="speech" data-i18n="t_speech">Speech</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="stateSel" data-i18n="state_label">Your state</label>
+          <select id="stateSel"><option value="" data-i18n="state_all">All states</option></select>
+        </div>
+        <button class="btn solid" type="submit" data-i18n="search">Search</button>
+      </form>
+
+      <div class="tabs" id="tabs" role="group" aria-label="Topic">
+        <button type="button" data-cat="" aria-pressed="true" data-i18n="tab_all">All</button>
+        <button type="button" data-cat="education" aria-pressed="false" data-i18n="cat_education">Education</button>
+        <button type="button" data-cat="employment" aria-pressed="false" data-i18n="cat_employment">Employment</button>
+        <button type="button" data-cat="services" aria-pressed="false" data-i18n="cat_services">Government services</button>
+        <button type="button" data-cat="information" aria-pressed="false" data-i18n="cat_information">Essential information</button>
+      </div>
+
+      <div class="list-head">
+        <p id="resultCount" class="count" role="status" aria-live="polite"></p>
+        <button type="button" class="btn ghost no-print" data-printlist="results" data-i18n="print_list">Print this list</button>
+      </div>
+      <ul id="results" class="results"></ul>
+    </section>
 
     <section class="section tinted" id="saved" aria-labelledby="savedTitle">
       <h2 id="savedTitle" data-i18n="saved_title">Your saved resources</h2>

@@ -1,0 +1,103 @@
+diff --git a/inclusive-access/public/app.js b/inclusive-access/public/app.js
+index 2ac6cfa..c7636f2 100644
+--- a/inclusive-access/public/app.js
++++ b/inclusive-access/public/app.js
+@@ -369,14 +369,6 @@
+     catch { token = null; store.set('ia_token', null); }
+   }
+ 
+-  /* ---------- feedback ---------- */
+-  $('#fbForm').addEventListener('submit', async (e) => {
+-    e.preventDefault();
+-    try {
+-      await api('/feedback', { method: 'POST', body: { message: $('#fbMsg').value, contact: $('#fbContact').value } });
+-      $('#fbStatus').textContent = t('fb_thanks'); $('#fbForm').reset();
+-    } catch (err) { $('#fbStatus').textContent = err.message; }
+-  });
+ 
+   /* ---------- voice commands ---------- */
+   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+@@ -643,8 +635,8 @@
+   /* quick actions on the landing page */
+   $('.quick-card').addEventListener('click', (e) => {
+     const b = e.target.closest('[data-act]'); if (!b) return;
+-    ({ 'size-up': () => setSize(0.1), 'size-down': () => setSize(-0.1), theme: () => $('#themeBtn').click(),
+-      contrast: () => { prefs.contrast = !prefs.contrast; savePrefs(); }, voice: () => voiceBtn.click() })[b.dataset.act]();
++    ({ 'size-up': () => setSize(0.1), 'size-down': () => setSize(-0.1),
++      contrast: () => { prefs.contrast = !prefs.contrast; savePrefs(); } })[b.dataset.act]();
+   });
+ 
+   /* ---------- offline + install (PWA) ---------- */
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index c6ba5f9..96bf5eb 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -45,7 +45,6 @@
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6 4.5 9 4.5 12 6.5c3-2 6-2 8-1v13c-2-1-5-1-8 1-3-2-6-2-8-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-sos" viewBox="0 0 24 24"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+-<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ </defs></svg>
+@@ -147,9 +146,7 @@
+           <div class="quick-grid">
+             <button type="button" class="btn ghost" data-act="size-down" data-i18n="qa_smaller">Smaller text</button>
+             <button type="button" class="btn ghost" data-act="size-up" data-i18n="qa_bigger">Bigger text</button>
+-            <button type="button" class="btn ghost" data-act="theme" data-i18n="qa_theme">Dark / light</button>
+             <button type="button" class="btn ghost" data-act="contrast" data-i18n="qa_contrast">High contrast</button>
+-            <button type="button" class="btn ghost" data-act="voice" data-i18n="qa_voice">Voice commands</button>
+             <a class="btn ghost" href="#/settings" data-i18n="qa_more">All settings</a>
+           </div>
+         </aside>
+@@ -160,9 +157,8 @@
+         <ul class="features">
+         <li><a class="feature" href="#/assistant"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg></span><h3 data-i18n="nav_assistant">AI assistant</h3><p data-i18n="f_assistant">Ask in plain words, get answers from our directory, and turn hard text into simple language.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+         <li><a class="feature" href="#/speech"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg></span><h3 data-i18n="nav_speech">Speech tools</h3><p data-i18n="f_speech">Listen to any text, dictate by voice, search by voice and control the site by speaking.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+-        <li><a class="feature" href="#/settings"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg></span><h3 data-i18n="nav_settings">Settings</h3><p data-i18n="f_settings">Text size, spacing, dark and high-contrast themes, colour-blind palettes and easy-read font.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+         <li><a class="feature" href="#/image"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-image"/></svg></span><h3 data-i18n="nav_image">Image description</h3><p data-i18n="f_image">Upload a photo and get a clear description you can read, copy or listen to.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+-        <li><a class="feature" href="#/checker"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><h3 data-i18n="nav_checker">Website checker</h3><p data-i18n="f_checker">Check any web page or HTML file for common accessibility problems and get a fix list.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
++        <li><a class="feature" href="#/checker"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><h3 data-i18n="nav_checker">Barrier Radar</h3><p data-i18n="f_checker">Check any web page or HTML file for common accessibility problems and get a fix list.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+         <li><a class="feature" href="#/dashboard"><span class="feature-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg></span><h3 data-i18n="nav_dashboard">Dashboard</h3><p data-i18n="f_dashboard">Log in to see your saved help, your settings and shortcuts in one place.</p><span class="feature-go" data-i18n="open">Open</span></a></li>
+         </ul>
+       </section>
+@@ -215,17 +211,6 @@
+       <button type="button" class="btn ghost no-print" data-printlist="saved" data-i18n="print_list">Print this list</button>
+       <ul id="savedList" class="results"></ul>
+     </section>
+-
+-    <section class="section" id="feedback" aria-labelledby="fbTitle">
+-      <h2 id="fbTitle" data-i18n="fb_title">Tell us what is missing</h2>
+-      <p class="lead small" data-i18n="fb_lead">Know a service we should list, or found something hard to use? Let us know.</p>
+-      <form id="fbForm" class="stack">
+-        <div class="field"><label for="fbMsg" data-i18n="fb_msg">Your message</label><textarea id="fbMsg" rows="4" required></textarea></div>
+-        <div class="field"><label for="fbContact" data-i18n="fb_contact">Email or phone (optional)</label><input id="fbContact" type="text" /></div>
+-        <button class="btn solid" type="submit" data-i18n="fb_send">Send feedback</button>
+-        <p id="fbStatus" role="status" aria-live="polite"></p>
+-      </form>
+-    </section>
+     </div>
+ 
+     <!-- ================= AI ASSISTANT ================= -->
+@@ -449,8 +434,6 @@
+         <div class="dash-grid">
+           <div class="panel" aria-labelledby="dsTitle"><h2 id="dsTitle" data-i18n="dash_saved">Recently saved</h2><ul id="dashSaved" class="plain-list"></ul>
+             <a class="btn ghost" href="#saved" data-i18n="dash_all_saved">See all saved</a></div>
+-          <div class="panel" aria-labelledby="dqTitle"><h2 id="dqTitle" data-i18n="dash_quick">Shortcuts</h2>
+-            <ul class="plain-list links"><li><a href="#/settings" data-i18n="nav_settings">Settings</a></li><li><a href="#/assistant" data-i18n="nav_assistant">AI assistant</a></li><li><a href="#/image" data-i18n="nav_image">Image description</a></li><li><a href="#/checker" data-i18n="nav_checker">Website checker</a></li><li><a href="#/profile" data-i18n="nav_profile">My profile</a></li></ul></div>
+           <div class="panel" aria-labelledby="dcTitle"><h2 id="dcTitle" data-i18n="dash_checks">Recent website checks</h2><p class="hint" data-i18n="dash_checks_note">Kept on this device only.</p><ul id="dashChecks" class="plain-list"></ul></div>
+         </div>
+       </section>
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index 676ddc5..d85c9aa 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,7 +2,7 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v11';
++const VERSION = 'ia-v12';
+ const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/schemes.js', '/hubs.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 

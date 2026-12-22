@@ -35,7 +35,7 @@
     const chips = { ai: ai ? t('chip_ai_on') : t('chip_ai_off'), 'ai-optional': ai ? t('chip_ai_on') : t('chip_basic'), ocr: t('chip_device'), net: t('chip_net'), none: '' };
     $$('.svc-chip').forEach((c) => { c.textContent = chips[c.dataset.needs] || ''; });
    
-    $('#svcRow').innerHTML = row.map(([k, v]) => `<li>${esc(k)}: ${esc(t(v ? 'on' : 'off'))}</li>`).join('');
+   
   }
 
   /* ---- search box and category buttons on the AI Tools page ---- */

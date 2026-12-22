@@ -34,7 +34,7 @@
     const ai = !!cfg.aiEnabled, tts = !!window.speechSynthesis, stt = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     const chips = { ai: ai ? t('chip_ai_on') : t('chip_ai_off'), 'ai-optional': ai ? t('chip_ai_on') : t('chip_basic'), ocr: t('chip_device'), net: t('chip_net'), none: '' };
     $$('.svc-chip').forEach((c) => { c.textContent = chips[c.dataset.needs] || ''; });
-    const row = [[t('svc_ai'), ai], [t('svc_tts'), tts], [t('svc_stt'), stt], [t('svc_login'), !!IA.user]];
+   
     $('#svcRow').innerHTML = row.map(([k, v]) => `<li>${esc(k)}: ${esc(t(v ? 'on' : 'off'))}</li>`).join('');
   }
 

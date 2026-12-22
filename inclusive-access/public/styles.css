@@ -627,3 +627,4 @@ html[data-contrast="high"] .voice-bar { border-color: var(--accent); }
 .tool-group > h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
 .tool-group[hidden], .tool-card[hidden] { display: none; }
 .tool-card .tool-open { align-self: stretch; margin-top: .5rem; }
+#view-tools > .section { padding-top: .5rem; }

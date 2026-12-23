@@ -73,3 +73,30 @@ if (I18N.hi) Object.assign(I18N.hi, {
   al2_pf_home: 'घर', al2_pf_study: 'पढ़ाई', al2_pf_outdoor: 'बाहर', al2_pf_emergency: 'आपातकाल', al2_pf_night: 'रात', al2_active_tag: 'सक्रिय',
   al2_cats: 'सूचना का प्रकार आज़माएँ', al2_perm: 'माइक्रोफ़ोन अनुमति', al2_monitor: 'निगरानी'
 });
+
+/* Visual Alerts dashboard redesign. Tamil was written with AI help and needs review by a native speaker. */
+Object.assign(I18N.en, {
+  al3_sub: 'Stay aware of important sounds and notifications through visual, vibration and voice alerts.', al3_open_set: 'Alert settings', al3_overview: 'Alert overview', al3_test: 'Test', al3_settings: 'Settings',
+  al3_prof_note: 'Each profile keeps its own settings. Pick one to use it.', al3_manage: 'Manage profiles', al3_prof_new: 'Create from current settings', al3_prof_rename: 'Rename active', al3_prof_del: 'Delete active',
+  al3_dirty: 'Unsaved changes', al3_preview_btn: 'Preview', al3_save: 'Save changes', al3_privacy: 'Shows approximate loudness only. It cannot tell what made a sound. Audio stays on this device: analysed live, never recorded, saved or uploaded.',
+  al3_try: 'Try an alert', al3_try_note: 'Triggers an alert by hand with the active profile. This page cannot detect calls, doorbells or messages on its own.', al3_custom_card: 'Custom Alert',
+  al3_hist_note: 'Kept on this device only. Only the type, time and method are stored, never your custom text.', al3_view_all: 'View all ({n} more)', al3_show_less: 'Show latest 5', al3_clear_q: 'Clear all alert history? This cannot be undone.',
+  al3_set_title: 'Alert settings', al3_close: 'Close settings', al3_cat_aria: 'Settings category', al3_done: 'Done', al3_editing: 'Editing the {name} profile.',
+  al3_dirty_hint: 'You have unsaved changes. Use Save changes in the Live alert preview card, or Discard changes.', al3_mic_live: 'Microphone on',
+  al3_pd_home: 'Everyday use at home', al3_pd_study: 'Quiet, steady banner', al3_pd_outdoor: 'High contrast and voice', al3_pd_emergency: 'Flashing, full screen, voice', al3_pd_night: 'Soft amber, no sound', al3_pd_custom: 'Your own profile'
+});
+Object.assign(I18N.ta, {
+  al3_sub: 'காட்சி, அதிர்வு மற்றும் குரல் எச்சரிக்கைகள் மூலம் முக்கியமான ஒலிகள் மற்றும் அறிவிப்புகளை அறிந்திருங்கள்.', al3_open_set: 'எச்சரிக்கை அமைப்புகள்', al3_overview: 'எச்சரிக்கை மேலோட்டம்', al3_test: 'சோதி', al3_settings: 'அமைப்புகள்',
+  al3_prof_note: 'ஒவ்வொரு சுயவிவரமும் தனது அமைப்புகளை வைத்திருக்கும். பயன்படுத்த ஒன்றைத் தேர்ந்தெடுங்கள்.', al3_manage: 'சுயவிவரங்களை நிர்வகி', al3_prof_new: 'தற்போதைய அமைப்புகளிலிருந்து உருவாக்கு', al3_prof_rename: 'செயலில் உள்ளதை மறுபெயரிடு', al3_prof_del: 'செயலில் உள்ளதை நீக்கு',
+  al3_dirty: 'சேமிக்கப்படாத மாற்றங்கள்', al3_preview_btn: 'முன்னோட்டம்', al3_save: 'மாற்றங்களைச் சேமி', al3_privacy: 'தோராயமான ஒலி அளவை மட்டுமே காட்டும். எது ஒலி எழுப்பியது என்பதை அது அறியாது. ஒலி இந்தச் சாதனத்திலேயே நேரடியாகப் பகுப்பாய்வு செய்யப்படும்; பதிவு, சேமிப்பு, பதிவேற்றம் எதுவும் இல்லை.',
+  al3_try: 'ஒரு எச்சரிக்கையை முயன்று பார்', al3_try_note: 'செயலில் உள்ள சுயவிவரத்துடன் கையால் ஒரு எச்சரிக்கையைத் தூண்டுகிறது. அழைப்புகள், கதவு மணி அல்லது செய்திகளை இந்தப் பக்கம் தானாகக் கண்டறியாது.', al3_custom_card: 'தனிப்பயன் எச்சரிக்கை',
+  al3_hist_note: 'இந்தச் சாதனத்தில் மட்டும் வைக்கப்படும். வகை, நேரம், முறை மட்டுமே சேமிக்கப்படும்; உங்கள் தனிப்பயன் உரை சேமிக்கப்படாது.', al3_view_all: 'அனைத்தையும் காட்டு (மேலும் {n})', al3_show_less: 'சமீபத்திய 5 மட்டும்', al3_clear_q: 'எல்லா எச்சரிக்கை வரலாற்றையும் அழிக்கவா? இதைத் திரும்பப் பெற முடியாது.',
+  al3_set_title: 'எச்சரிக்கை அமைப்புகள்', al3_close: 'அமைப்புகளை மூடு', al3_cat_aria: 'அமைப்பு வகை', al3_done: 'முடிந்தது', al3_editing: '{name} சுயவிவரத்தைத் திருத்துகிறீர்கள்.',
+  al3_dirty_hint: 'சேமிக்கப்படாத மாற்றங்கள் உள்ளன. நேரடி எச்சரிக்கை முன்னோட்ட அட்டையில் "மாற்றங்களைச் சேமி" அல்லது "மாற்றங்களை நிராகரி" பயன்படுத்துங்கள்.', al3_mic_live: 'மைக்ரோஃபோன் இயங்குகிறது',
+  al3_pd_home: 'வீட்டில் தினசரி பயன்பாடு', al3_pd_study: 'அமைதியான, நிலையான பேனர்', al3_pd_outdoor: 'அதிக மாறுபாடு மற்றும் குரல்', al3_pd_emergency: 'ஒளிரும், முழுத்திரை, குரல்', al3_pd_night: 'மென்மையான அம்பர், ஒலி இல்லை', al3_pd_custom: 'உங்கள் சொந்த சுயவிவரம்'
+});
+if (I18N.hi) Object.assign(I18N.hi, {
+  al3_sub: 'दृश्य, कंपन और आवाज़ वाले अलर्ट से ज़रूरी आवाज़ों और सूचनाओं के प्रति सजग रहें।', al3_open_set: 'अलर्ट सेटिंग्स', al3_overview: 'अलर्ट का सारांश', al3_test: 'जाँचें', al3_settings: 'सेटिंग्स',
+  al3_manage: 'प्रोफ़ाइल प्रबंधित करें', al3_dirty: 'बिना सहेजे बदलाव', al3_preview_btn: 'पूर्वावलोकन', al3_save: 'बदलाव सहेजें', al3_try: 'अलर्ट आज़माएँ', al3_custom_card: 'कस्टम अलर्ट', al3_done: 'पूरा हुआ', al3_set_title: 'अलर्ट सेटिंग्स',
+  al3_pd_home: 'घर पर रोज़ का उपयोग', al3_pd_study: 'शांत, स्थिर बैनर', al3_pd_outdoor: 'ज़्यादा कंट्रास्ट और आवाज़', al3_pd_emergency: 'चमकता, पूरी स्क्रीन, आवाज़', al3_pd_night: 'हल्का एम्बर, बिना आवाज़', al3_pd_custom: 'आपकी अपनी प्रोफ़ाइल', al3_mic_live: 'माइक्रोफ़ोन चालू है'
+});

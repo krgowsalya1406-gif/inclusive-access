@@ -1149,127 +1149,139 @@
     </div>
 
     <div class="view" id="view-alerts" data-view="alerts" hidden>
-      <header class="page-head"><h1 id="h-alerts" tabindex="-1" data-i18n="nav_alerts">Visual Alerts</h1>
-        <p class="lead small" data-i18n="al2_lead">Choose how this site gets your attention: a banner, a screen flash, a vibration or a spoken message. Everything is saved on this device.</p></header>
-      <div class="notice warn" role="note" data-i18n="al2_photo">Flashing can trigger seizures in some people. Flashing is off unless you turn it on, never goes above 3 flashes a second, and is replaced by a steady colour if you choose reduced motion.</div>
+      <header class="page-head alp-head">
+        <div class="alp-head-text"><h1 id="h-alerts" tabindex="-1" data-i18n="nav_alerts">Visual Alerts</h1>
+          <p class="lead small" data-i18n="al3_sub">Stay aware of important sounds and notifications through visual, vibration and voice alerts.</p></div>
+        <div class="alp-head-actions"><p class="alp-active-chip" id="alpActiveLine"></p>
+          <button type="button" class="btn solid" id="alpOpenSet"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg> <span data-i18n="al3_open_set">Alert settings</span></button></div>
+      </header>
+      <div class="notice warn alp-photo" role="note" data-i18n="al2_photo">Flashing can trigger seizures in some people. Flashing is off unless you turn it on, never goes above 3 flashes a second, and is replaced by a steady colour if you choose reduced motion.</div>
 
-      <section class="section" aria-labelledby="alpDashT">
-        <h2 id="alpDashT" data-i18n="al2_dash">Smart alert dashboard</h2>
-        <p class="small" id="alpActiveLine"></p>
+      <section class="section alp-sec" aria-labelledby="alpDashT">
+        <h2 id="alpDashT" data-i18n="al3_overview">Alert overview</h2>
         <div class="alp-cards">
           <article class="alp-card" id="alpCardVisual" aria-labelledby="alpCvT">
-            <h3 id="alpCvT"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-zap"/></svg> <span data-i18n="al2_visual">Visual alert</span></h3>
-            <p class="alp-state" id="alpStVisual"></p><p class="small" id="alpSumVisual"></p>
-            <button type="button" class="btn" id="alpQtVisual" data-i18n="al2_test_visual">Test visual alert</button>
+            <div class="alp-card-top"><span class="alp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-zap"/></svg></span><span class="alp-state" id="alpStVisual"></span></div>
+            <h3 id="alpCvT" data-i18n="al2_visual">Visual alert</h3>
+            <p class="small alp-sum" id="alpSumVisual"></p>
+            <div class="alp-card-foot"><button type="button" class="btn solid" id="alpQtVisual" data-i18n="al3_test">Test</button><button type="button" class="btn" data-set="visual" data-i18n="al3_settings">Settings</button></div>
           </article>
           <article class="alp-card" id="alpCardVib" aria-labelledby="alpCbT">
-            <h3 id="alpCbT"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-vibrate"/></svg> <span data-i18n="al2_vib">Vibration</span></h3>
-            <p class="alp-state" id="alpStVib"></p><p class="small" id="alpSumVib"></p>
-            <button type="button" class="btn" id="alpQtVib" data-i18n="al2_test_vib">Test vibration</button>
+            <div class="alp-card-top"><span class="alp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-vibrate"/></svg></span><span class="alp-state" id="alpStVib"></span></div>
+            <h3 id="alpCbT" data-i18n="al2_vib">Vibration</h3>
+            <p class="small alp-sum" id="alpSumVib"></p>
+            <div class="alp-card-foot"><button type="button" class="btn solid" id="alpQtVib" data-i18n="al3_test">Test</button><button type="button" class="btn" data-set="vib" data-i18n="al3_settings">Settings</button></div>
           </article>
           <article class="alp-card" id="alpCardVoice" aria-labelledby="alpCoT">
-            <h3 id="alpCoT"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-volume"/></svg> <span data-i18n="al2_voice">Voice</span></h3>
-            <p class="alp-state" id="alpStVoice"></p><p class="small" id="alpSumVoice"></p>
-            <button type="button" class="btn" id="alpQtVoice" data-i18n="al2_test_voice">Test voice</button>
+            <div class="alp-card-top"><span class="alp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-volume"/></svg></span><span class="alp-state" id="alpStVoice"></span></div>
+            <h3 id="alpCoT" data-i18n="al2_voice">Voice</h3>
+            <p class="small alp-sum" id="alpSumVoice"></p>
+            <div class="alp-card-foot"><button type="button" class="btn solid" id="alpQtVoice" data-i18n="al3_test">Test</button><button type="button" class="btn" data-set="voice" data-i18n="al3_settings">Settings</button></div>
           </article>
         </div>
-        <p id="alpQtStatus" role="status" aria-live="polite"></p>
+        <p id="alpQtStatus" class="alp-status-line" role="status" aria-live="polite"></p>
       </section>
 
-      <section class="section" aria-labelledby="alpProfT">
-        <h2 id="alpProfT" data-i18n="al2_profiles">Alert profiles</h2>
-        <p class="small" data-i18n="al2_prof_note">A profile keeps its own visual, vibration and voice settings. Pick one to use it. The settings below edit the profile that is active.</p>
+      <section class="section alp-sec" aria-labelledby="alpProfT">
+        <div class="alp-sec-head"><h2 id="alpProfT" data-i18n="al2_profiles">Alert profiles</h2>
+          <p class="small" data-i18n="al3_prof_note">Each profile keeps its own settings. Pick one to use it.</p></div>
         <div class="alp-profiles" id="alpProfList" role="group" aria-labelledby="alpProfT"></div>
-        <div class="inline-form">
-          <div class="field"><label for="alpProfName" data-i18n="al2_prof_name">Profile name</label><input id="alpProfName" type="text" maxlength="30" autocomplete="off" /></div>
-          <button type="button" class="btn" id="alpProfNew" data-i18n="al2_prof_new">Create from current settings</button>
-          <button type="button" class="btn" id="alpProfRename" data-i18n="al2_prof_rename">Rename active profile</button>
-          <button type="button" class="btn emc-del" id="alpProfDel" data-i18n="al2_prof_del">Delete active profile</button>
-        </div>
-        <p id="alpProfStatus" role="status" aria-live="polite"></p>
-      </section>
-
-      <section class="section" aria-labelledby="alpSetT">
-        <h2 id="alpSetT" data-i18n="al2_settings">Customise the active profile</h2>
-        <div class="alp-layout">
-          <div class="alp-forms">
-            <fieldset class="fieldset alp-set"><legend data-i18n="al2_visual_set">Visual alert</legend>
-              <div class="field"><label class="check"><input type="checkbox" id="alvOn" /> <span data-i18n="al2_on_visual">Show a visual alert</span></label></div>
-              <div class="field"><label class="check"><input type="checkbox" id="alvFlash" /> <span data-i18n="al2_flash">Allow flashing (off gives a steady colour instead)</span></label></div>
-              <div class="field"><label for="alvColor" data-i18n="al_color">Flash colour</label><select id="alvColor"><option value="amber" data-i18n="al_amber">Amber</option><option value="red" data-i18n="al_red">Red</option><option value="blue" data-i18n="al_blue">Blue</option><option value="green" data-i18n="al2_green">Green</option><option value="white" data-i18n="al2_white">White</option></select></div>
-              <div class="field"><label for="alvSpeed" data-i18n="al_rate">Flash speed</label><select id="alvSpeed"><option value="slow" data-i18n="al2_slow">Slow (1 a second)</option><option value="medium" data-i18n="al2_medium">Medium (2 a second)</option><option value="fast" data-i18n="al2_fast">Fast (3 a second, the safe maximum)</option></select></div>
-              <div class="field"><label for="alvSecs" data-i18n="al2_secs">Duration</label><select id="alvSecs"><option value="1">1 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></div>
-              <fieldset class="fieldset"><legend data-i18n="al2_show_as">Show the alert as</legend>
-                <label class="check"><input type="checkbox" id="alvBanner" /> <span data-i18n="al2_banner">Banner at the top</span></label>
-                <label class="check"><input type="checkbox" id="alvLarge" /> <span data-i18n="al2_large">Large banner text</span></label>
-                <label class="check"><input type="checkbox" id="alvBorder" /> <span data-i18n="al2_border">Screen border</span></label>
-                <label class="check"><input type="checkbox" id="alvFull" /> <span data-i18n="al2_full">Full-screen alert</span></label>
-                <label class="check"><input type="checkbox" id="alvHc" /> <span data-i18n="al2_hc">High-contrast alert (black and white)</span></label>
-              </fieldset>
-            </fieldset>
-            <fieldset class="fieldset alp-set"><legend data-i18n="al2_vib_set">Vibration</legend>
-              <div class="field"><label class="check"><input type="checkbox" id="albOn" /> <span data-i18n="al2_on_vib">Vibrate when an alert is shown</span></label></div>
-              <div class="field"><label for="albPat" data-i18n="al2_pattern">Pattern</label><select id="albPat"><option value="short" data-i18n="al2_p_short">Short</option><option value="double" data-i18n="al2_p_double">Double</option><option value="long" data-i18n="al2_p_long">Long</option><option value="custom" data-i18n="al2_p_custom">Custom</option></select></div>
-              <div class="field" id="albCustomWrap"><label for="albCustom" data-i18n="al2_custom_pat">Custom pattern in milliseconds, vibrate then pause, for example 200, 100, 200</label><input id="albCustom" type="text" inputmode="numeric" maxlength="60" autocomplete="off" /></div>
-              <p class="small" id="albNote" role="status"></p>
-              <button type="button" class="btn" id="albTest" data-i18n="al2_test_vib">Test vibration</button>
-            </fieldset>
-            <fieldset class="fieldset alp-set"><legend data-i18n="al2_voice_set">Voice</legend>
-              <div class="field"><label class="check"><input type="checkbox" id="aloOn" /> <span data-i18n="al2_on_voice">Read alerts aloud</span></label></div>
-              <div class="field"><label class="check"><input type="checkbox" id="aloAuto" /> <span data-i18n="al2_auto">Announce automatically when an alert appears</span></label></div>
-              <div class="field"><label for="aloLang" data-i18n="al2_vlang">Voice language</label><select id="aloLang"><option value="en">English</option><option value="ta">தமிழ் (Tamil)</option><option value="hi">हिन्दी (Hindi)</option></select></div>
-              <div class="field"><label for="aloRate" data-i18n="al2_rate">Speaking speed</label><input id="aloRate" type="range" min="0.5" max="1.5" step="0.1" /></div>
-              <div class="field"><label for="aloVol" data-i18n="al2_vol">Volume</label><input id="aloVol" type="range" min="0.1" max="1" step="0.1" /></div>
-              <p class="small" id="aloNote" role="status"></p>
-              <button type="button" class="btn" id="aloTest" data-i18n="al2_test_voice">Test voice</button>
-            </fieldset>
+        <details class="alp-manage" id="alpManage"><summary data-i18n="al3_manage">Manage profiles</summary>
+          <div class="inline-form">
+            <div class="field grow"><label for="alpProfName" data-i18n="al2_prof_name">Profile name</label><input id="alpProfName" type="text" maxlength="30" autocomplete="off" /></div>
+            <button type="button" class="btn" id="alpProfNew" data-i18n="al3_prof_new">Create from current settings</button>
+            <button type="button" class="btn" id="alpProfRename" data-i18n="al3_prof_rename">Rename active</button>
+            <button type="button" class="btn emc-del" id="alpProfDel" data-i18n="al3_prof_del">Delete active</button>
           </div>
-          <aside class="alp-preview" aria-labelledby="alpPrevT">
-            <h3 id="alpPrevT" data-i18n="al2_preview">Preview</h3>
-            <div class="alp-stage" id="alpStage" aria-hidden="true"><span class="alp-stage-hint" data-i18n="al2_stage_hint">Your alert appears here</span></div>
-            <div class="btn-row">
-              <button type="button" class="btn solid" id="alpPreview" data-i18n="al2_preview_btn">Preview these settings</button>
-              <button type="button" class="btn solid" id="alpSave" data-i18n="al2_save">Save settings</button>
-              <button type="button" class="btn" id="alpDiscard" data-i18n="al2_discard">Discard changes</button>
-            </div>
-            <p id="alpSaveStatus" role="status" aria-live="polite"></p>
-          </aside>
-        </div>
+        </details>
+        <p id="alpProfStatus" class="alp-status-line" role="status" aria-live="polite"></p>
       </section>
 
-      <section class="section" aria-labelledby="alSndT">
-        <h2 id="alSndT" data-i18n="al2_sound">Loud sound watcher</h2>
-        <div class="notice" role="note" data-i18n="al2_sound_note">This shows an approximate loudness only. It cannot tell what made a sound, so it cannot recognise a doorbell, alarm, baby or voice. Audio stays on this device: it is analysed live, never recorded, saved or uploaded.</div>
-        <div class="alp-meterbox">
-          <canvas id="alpViz" width="640" height="120" aria-hidden="true"></canvas>
-          <div class="meter alp-meter" id="alpMeter" role="meter" aria-labelledby="alpMeterLbl" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="alLevel"></div><span class="alp-thr" id="alpThrMark" aria-hidden="true"></span></div>
-          <p class="small"><span id="alpMeterLbl" data-i18n="al2_level">Loudness</span>: <strong id="alpLevelNum">0</strong> / 100</p>
-        </div>
-        <div class="field"><label for="alThr" data-i18n="al_thr">Alert above this loudness</label><input id="alThr" type="range" min="10" max="90" value="50" /> <output id="alpThrOut" for="alThr">50</output></div>
-        <div class="field"><label class="check"><input type="checkbox" id="alSudden" /> <span data-i18n="al2_sudden">Also alert on a sudden jump in loudness</span></label></div>
-        <ul class="alp-status">
-          <li><span data-i18n="al2_perm">Microphone permission</span>: <strong id="alpPerm"></strong></li>
-          <li><span data-i18n="al2_monitor">Monitoring</span>: <strong id="alSndStatus" role="status" aria-live="polite"></strong></li>
-        </ul>
-        <div class="btn-row"><button type="button" class="btn solid" id="alMic" aria-pressed="false" data-i18n="al_mic_on">Start listening</button></div>
-      </section>
+      <div class="section alp-duo">
+        <section class="alp-panel" aria-labelledby="alpPrevT">
+          <div class="alp-sec-head"><h2 id="alpPrevT" data-i18n="al2_preview">Live alert preview</h2><span class="alp-dirty" id="alpDirty" hidden data-i18n="al3_dirty">Unsaved changes</span></div>
+          <div class="alp-stage" id="alpStage" aria-hidden="true"><span class="alp-stage-hint" data-i18n="al2_stage_hint">Your alert appears here</span></div>
+          <div class="btn-row">
+            <button type="button" class="btn solid" id="alpPreview" data-i18n="al3_preview_btn">Preview</button>
+            <button type="button" class="btn solid" id="alpSave" data-i18n="al3_save">Save changes</button>
+            <button type="button" class="btn" id="alpDiscard" data-i18n="al2_discard">Discard changes</button>
+          </div>
+          <p id="alpSaveStatus" class="alp-status-line" role="status" aria-live="polite"></p>
+        </section>
 
-      <section class="section" aria-labelledby="alpCatT">
-        <h2 id="alpCatT" data-i18n="al2_cats">Try a notification type</h2>
-        <p class="small" data-i18n="al2_cats_note">These buttons trigger an alert by hand with the active profile. This page cannot detect calls, doorbells, timers or messages on its own. Only loud noise is checked automatically.</p>
+        <section class="alp-panel" aria-labelledby="alSndT">
+          <div class="alp-sec-head"><h2 id="alSndT" data-i18n="al2_sound">Loud sound watcher</h2>
+            <span class="alp-mic" id="alpMicBadge"><span class="alp-dot" aria-hidden="true"></span><strong id="alpPerm"></strong></span></div>
+          <div class="alp-meterbox">
+            <p class="alp-level"><strong id="alpLevelNum">0</strong><span class="alp-pct" aria-hidden="true">%</span><span class="sr"> / 100</span> <span class="alp-level-lbl" id="alpMeterLbl" data-i18n="al2_level">Loudness</span></p>
+            <div class="meter alp-meter" id="alpMeter" role="meter" aria-labelledby="alpMeterLbl" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="alLevel"></div><span class="alp-thr" id="alpThrMark" aria-hidden="true"></span></div>
+          </div>
+          <div class="field"><label for="alThr" data-i18n="al_thr">Alert above this loudness</label><div class="alp-range"><input id="alThr" type="range" min="10" max="90" value="50" /> <output id="alpThrOut" for="alThr">50</output></div></div>
+          <label class="check"><input type="checkbox" id="alSudden" /> <span data-i18n="al2_sudden">Also alert on a sudden jump in loudness</span></label>
+          <p class="alp-status-line"><span data-i18n="al2_monitor">Monitoring</span>: <strong id="alSndStatus" role="status" aria-live="polite"></strong></p>
+          <div class="btn-row"><button type="button" class="btn solid" id="alMic" aria-pressed="false" data-i18n="al_mic_on">Start listening</button></div>
+          <p class="alp-privacy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-lock"/></svg> <span data-i18n="al3_privacy">Audio is measured live on this device. It is never recorded, saved or uploaded. It cannot tell what made a sound.</span></p>
+        </section>
+      </div>
+
+      <section class="section alp-sec" aria-labelledby="alpCatT">
+        <div class="alp-sec-head"><h2 id="alpCatT" data-i18n="al3_try">Try an alert</h2>
+          <p class="small" data-i18n="al3_try_note">Triggers an alert by hand with the active profile. This page cannot detect calls, doorbells or messages on its own.</p></div>
         <div class="alp-cats" id="alpCats"></div>
-        <div class="inline-form">
-          <div class="field"><label for="alpCustomMsg" data-i18n="al2_custom_msg">Custom alert text</label><input id="alpCustomMsg" type="text" maxlength="120" autocomplete="off" /></div>
+        <div class="alp-custom">
+          <div class="field grow"><label for="alpCustomMsg" data-i18n="al2_custom_msg">Custom alert text</label><input id="alpCustomMsg" type="text" maxlength="120" autocomplete="off" /></div>
           <button type="button" class="btn" id="alpCustomGo" data-i18n="al2_custom_go">Show custom alert</button>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="alpHistT">
-        <h2 id="alpHistT" data-i18n="al2_history">Alert history</h2>
-        <p class="small" data-i18n="al2_hist_note">The last 50 alerts, kept on this device only. Only the type, time and method are stored, never your custom text.</p>
-        <ul class="alp-hist" id="alpHist"></ul>
-        <div class="btn-row"><button type="button" class="btn" id="alpHistClear" data-i18n="al2_hist_clear">Clear history</button></div>
+      <section class="section alp-sec" aria-labelledby="alpHistT">
+        <div class="alp-sec-head"><h2 id="alpHistT" data-i18n="al2_history">Alert history</h2>
+          <p class="small" data-i18n="al3_hist_note">Kept on this device only. Only the type, time and method are stored, never your custom text.</p></div>
+        <ol class="alp-hist" id="alpHist"></ol>
+        <div class="btn-row"><button type="button" class="btn" id="alpHistAll" aria-expanded="false" hidden></button>
+          <button type="button" class="btn ghost" id="alpHistClear" data-i18n="al2_hist_clear">Clear history</button></div>
       </section>
+
+      <dialog class="alp-drawer" id="alpSettings" aria-labelledby="alsT">
+        <div class="als-head"><h2 id="alsT" data-i18n="al3_set_title">Alert settings</h2><button type="button" class="btn ghost" id="alsClose" aria-label="Close settings" data-i18n-aria="al3_close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-x"/></svg></button></div>
+        <p class="small" id="alsFor"></p>
+        <div class="alp-tabs" role="group" aria-label="Settings category" data-i18n-aria="al3_cat_aria">
+          <button type="button" data-tab="visual" aria-pressed="true" data-i18n="al2_visual_set">Visual alert</button>
+          <button type="button" data-tab="vib" aria-pressed="false" data-i18n="al2_vib_set">Vibration</button>
+          <button type="button" data-tab="voice" aria-pressed="false" data-i18n="al2_voice_set">Voice</button>
+        </div>
+        <div class="alp-panelset" id="alsPanelVisual" data-panel="visual">
+          <label class="check"><input type="checkbox" id="alvOn" /> <span data-i18n="al2_on_visual">Show a visual alert</span></label>
+          <label class="check"><input type="checkbox" id="alvFlash" /> <span data-i18n="al2_flash">Allow flashing (off gives a steady colour instead)</span></label>
+          <div class="field"><label for="alvColor" data-i18n="al_color">Flash colour</label><select id="alvColor"><option value="amber" data-i18n="al_amber">Amber</option><option value="red" data-i18n="al_red">Red</option><option value="blue" data-i18n="al_blue">Blue</option><option value="green" data-i18n="al2_green">Green</option><option value="white" data-i18n="al2_white">White</option></select></div>
+          <div class="field"><label for="alvSpeed" data-i18n="al_rate">Flash speed</label><select id="alvSpeed"><option value="slow" data-i18n="al2_slow">Slow (1 a second)</option><option value="medium" data-i18n="al2_medium">Medium (2 a second)</option><option value="fast" data-i18n="al2_fast">Fast (3 a second, the safe maximum)</option></select></div>
+          <div class="field"><label for="alvSecs" data-i18n="al2_secs">Duration</label><select id="alvSecs"><option value="1">1 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></div>
+          <fieldset class="fieldset"><legend data-i18n="al2_show_as">Display style</legend>
+            <label class="check"><input type="checkbox" id="alvBanner" /> <span data-i18n="al2_banner">Banner at the top</span></label>
+            <label class="check"><input type="checkbox" id="alvLarge" /> <span data-i18n="al2_large">Large banner text</span></label>
+            <label class="check"><input type="checkbox" id="alvBorder" /> <span data-i18n="al2_border">Screen border</span></label>
+            <label class="check"><input type="checkbox" id="alvFull" /> <span data-i18n="al2_full">Full-screen alert</span></label>
+            <label class="check"><input type="checkbox" id="alvHc" /> <span data-i18n="al2_hc">High-contrast alert (black and white)</span></label>
+          </fieldset>
+        </div>
+        <div class="alp-panelset" id="alsPanelVib" data-panel="vib" hidden>
+          <label class="check"><input type="checkbox" id="albOn" /> <span data-i18n="al2_on_vib">Vibrate when an alert is shown</span></label>
+          <div class="field"><label for="albPat" data-i18n="al2_pattern">Pattern</label><select id="albPat"><option value="short" data-i18n="al2_p_short">Short</option><option value="double" data-i18n="al2_p_double">Double</option><option value="long" data-i18n="al2_p_long">Long</option><option value="custom" data-i18n="al2_p_custom">Custom</option></select></div>
+          <div class="field" id="albCustomWrap"><label for="albCustom" data-i18n="al2_custom_pat">Custom pattern in milliseconds, vibrate then pause, for example 200, 100, 200</label><input id="albCustom" type="text" inputmode="numeric" maxlength="60" autocomplete="off" /></div>
+          <p class="small" id="albNote" role="status"></p>
+          <button type="button" class="btn" id="albTest" data-i18n="al2_test_vib">Test vibration</button>
+        </div>
+        <div class="alp-panelset" id="alsPanelVoice" data-panel="voice" hidden>
+          <label class="check"><input type="checkbox" id="aloOn" /> <span data-i18n="al2_on_voice">Read alerts aloud</span></label>
+          <label class="check"><input type="checkbox" id="aloAuto" /> <span data-i18n="al2_auto">Announce automatically when an alert appears</span></label>
+          <div class="field"><label for="aloLang" data-i18n="al2_vlang">Voice language</label><select id="aloLang"><option value="en">English</option><option value="ta">தமிழ் (Tamil)</option><option value="hi">हिन्दी (Hindi)</option></select></div>
+          <div class="field"><label for="aloRate" data-i18n="al2_rate">Speaking speed</label><input id="aloRate" type="range" min="0.5" max="1.5" step="0.1" /></div>
+          <div class="field"><label for="aloVol" data-i18n="al2_vol">Volume</label><input id="aloVol" type="range" min="0.1" max="1" step="0.1" /></div>
+          <p class="small" id="aloNote" role="status"></p>
+          <button type="button" class="btn" id="aloTest" data-i18n="al2_test_voice">Test voice</button>
+        </div>
+        <div class="als-foot"><p class="small" id="alsDirtyNote" role="status" aria-live="polite"></p><button type="button" class="btn solid" id="alsDone" data-i18n="al3_done">Done</button></div>
+      </dialog>
     </div>
 
     <div class="view" id="view-captions" data-view="captions" hidden>

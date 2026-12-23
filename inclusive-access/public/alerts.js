@@ -27,7 +27,7 @@
   const msgIn = (cat, lang) => (MSG[cat] || MSG.custom)[lang] || (MSG[cat] || MSG.custom).en;
   const uiLang = () => (IA.prefs.lang === 'ta' || IA.prefs.lang === 'hi' ? IA.prefs.lang : 'en');
   const reduced = () => !!(IA.prefs.reduceMotion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
-  const ic = (n) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="#l-${n}"/></svg>`;
+  const ic = (n) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="#${/^[il]-/.test(n) ? n : 'l-' + n}"/></svg>`;
 
   /* ---------- settings and storage ---------- */
   const baseCfg = () => ({
@@ -204,7 +204,7 @@
   const speedName = (k) => t('al2_' + k).replace(/\s*\(.*\)/, '');
   function renderDash() {
     const p = active(), c = p.cfg;
-    say('alpActiveLine', t('al2_active', { name: pname(p) }));
+    say('alpActiveLine', t('al2_active', { name: pname(p) })); say('alsFor', t('al3_editing', { name: pname(p) }));
     const st = (id, on) => { const n = el(id); n.textContent = on ? t('al2_on') : t('al2_off'); n.classList.toggle('on', !!on); };
     st('alpStVisual', c.visual.on); st('alpStVib', c.vib.on); st('alpStVoice', c.voice.on);
     const how = [c.visual.banner && t('al2_banner'), c.visual.border && t('al2_border'), c.visual.full && t('al2_full'), c.visual.hc && t('al2_hc_short')].filter(Boolean).join(', ');
@@ -243,17 +243,18 @@
   }
   function setDirty() {
     dirty = JSON.stringify(norm(draft)) !== JSON.stringify(active().cfg);
-    el('alpSave').disabled = !dirty; el('alpDiscard').disabled = !dirty;
-    say('alpSaveStatus', dirty ? t('al2_unsaved') : '');
+    el('alpSave').disabled = !dirty; el('alpDiscard').disabled = !dirty; el('alpDirty').hidden = !dirty;
+    say('alpSaveStatus', dirty ? t('al2_unsaved') : ''); say('alsDirtyNote', dirty ? t('al3_dirty_hint') : '');
   }
   function onForm() {
     readForm(); el('albCustomWrap').hidden = draft.vib.pattern !== 'custom'; renderVibNote(); renderVoiceNote(); setDirty();
   }
+  const PROF_ICON = { home: 'i-home', study: 'i-book', outdoor: 'i-sun', emergency: 'l-siren', night: 'i-moon' };
   function renderProfiles() {
     const box = el('alpProfList'); box.innerHTML = '';
     S.profiles.forEach((p) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn alp-prof'; b.dataset.id = p.id; b.setAttribute('aria-pressed', String(p.id === S.active));
-      b.innerHTML = `<span>${esc(pname(p))}</span>${p.id === S.active ? `<small>${esc(t('al2_active_tag'))}</small>` : ''}`;
+      const on = p.id === S.active, b = document.createElement('button'); b.type = 'button'; b.className = 'alp-prof'; b.dataset.id = p.id; b.setAttribute('aria-pressed', String(on));
+      b.innerHTML = `<span class="alp-prof-ico">${ic(PROF_ICON[p.key] || 'i-sliders')}</span><span class="alp-prof-name">${esc(pname(p))}</span><span class="alp-prof-desc">${esc(p.key ? t('al3_pd_' + p.key) : t('al3_pd_custom'))}</span>${on ? `<span class="alp-prof-tag">${esc(t('al2_active_tag'))}</span>` : ''}`;
       box.appendChild(b);
     });
     el('alpProfDel').disabled = S.profiles.length <= 1;
@@ -263,23 +264,28 @@
     if (id === S.active) return; if (!(await discardOk())) return;
     S.active = id; save(); draft = clone(active().cfg); renderAll(); say('alpProfStatus', t('al2_prof_on', { name: pname(active()) }));
   }
+  const CAT_ICON = { call: 'phone', doorbell: 'ear', timer: 'history', emergency: 'siren', message: 'msg', device: 'access', noise: 'volume', custom: 'pencil', test: 'check' };
   function renderCats() {
     const box = el('alpCats'); box.innerHTML = '';
-    const icons = { call: 'phone', doorbell: 'ear', timer: 'history', emergency: 'siren', message: 'msg', device: 'access', noise: 'volume' };
-    CATS.forEach((c) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn alp-cat'; b.dataset.cat = c;
-      b.innerHTML = `${ic(icons[c])}<span>${esc(msgIn(c, uiLang()))}</span>`; box.appendChild(b);
+    CATS.concat('custom').forEach((c) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'alp-cat'; b.dataset.cat = c;
+      b.innerHTML = `<span class="alp-cat-ico">${ic(CAT_ICON[c])}</span><span>${esc(c === 'custom' ? t('al3_custom_card') : msgIn(c, uiLang()))}</span>`; box.appendChild(b);
     });
   }
+  let histAll = false;
   function renderHistory() {
     const ul = el('alpHist'); ul.innerHTML = '';
-    if (!S.history.length) { ul.innerHTML = `<li class="small">${esc(t('al2_hist_empty'))}</li>`; el('alpHistClear').disabled = true; return; }
+    const all = el('alpHistAll');
+    if (!S.history.length) { ul.innerHTML = `<li class="alp-hist-empty">${esc(t('al2_hist_empty'))}</li>`; el('alpHistClear').disabled = true; all.hidden = true; return; }
     el('alpHistClear').disabled = false;
+    const list = histAll ? S.history : S.history.slice(0, 5);
+    all.hidden = S.history.length <= 5; all.setAttribute('aria-expanded', String(histAll)); all.textContent = histAll ? t('al3_show_less') : t('al3_view_all', { n: S.history.length - 5 });
     const loc = IA.prefs.lang === 'ta' ? 'ta-IN' : IA.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN';
-    S.history.forEach((h) => {
+    list.forEach((h) => {
       const li = document.createElement('li');
       const label = h.category === 'test' ? t('al2_test_cat') : msgIn(h.category, uiLang());
-      li.innerHTML = `<time datetime="${esc(h.at)}">${esc(new Date(h.at).toLocaleString(loc))}</time> <strong>${esc(label)}</strong> <span class="small">${esc((h.methods || []).map((m) => t('al2_m_' + m)).join(' + '))} · ${esc(t('al2_src_' + h.source))}</span>`;
+      const chips = (h.methods || []).map((m) => `<span class="alp-chip">${esc(t('al2_m_' + m))}</span>`).join('');
+      li.innerHTML = `<span class="alp-hist-ico">${ic(CAT_ICON[h.category] || 'msg')}</span><span class="alp-hist-body"><strong>${esc(label)}</strong><time datetime="${esc(h.at)}">${esc(new Date(h.at).toLocaleString(loc))}</time></span><span class="alp-hist-meth">${chips}<span class="small">${esc(t('al2_src_' + h.source))}</span></span>`;
       ul.appendChild(li);
     });
   }
@@ -352,6 +358,7 @@
 
   el('alpCats').addEventListener('click', (e) => {
     const b = e.target.closest('.alp-cat'); if (!b) return;
+    if (b.dataset.cat === 'custom') { el('alpCustomGo').click(); return; }
     const r = fire('', { category: b.dataset.cat, source: 'manual' }); say('alpQtStatus', summary(r));
   });
   el('alpCustomGo').onclick = () => {
@@ -362,7 +369,8 @@
     if (!r.methods.length) return t('al2_none_shown');
     return t('al2_shown_with', { m: r.methods.map((m) => t('al2_m_' + m)).join(' + ') }) + (r.voice === 'novoice' ? ' ' + t('al2_no_voice', { lang: { ta: 'Tamil', hi: 'Hindi' }[active().cfg.voice.lang] }) : '');
   }
-  el('alpHistClear').onclick = () => { S.history = []; save(); renderHistory(); say('alpQtStatus', t('al2_hist_cleared')); };
+  el('alpHistClear').onclick = async () => { if (!(await IA.confirmDlg(t('al3_clear_q')))) return; S.history = []; histAll = false; save(); renderHistory(); say('alpQtStatus', t('al2_hist_cleared')); };
+  el('alpHistAll').onclick = () => { histAll = !histAll; renderHistory(); };
 
   /* ---------- loud sound watcher ---------- */
   let mic = null, starting = 0;
@@ -370,7 +378,8 @@
   function renderMicState() {
     modeBtn(!!mic);
     if (!mic) say('alSndStatus', t('al_off'));
-    permState().then((s) => say('alpPerm', t('al2_perm_' + s)));
+    el('alpMicBadge').classList.toggle('on', !!mic);
+    permState().then((s) => say('alpPerm', mic ? t('al3_mic_live') : t('al2_perm_' + s)));
   }
   async function permState() {
     try { if (navigator.permissions && navigator.permissions.query) { const r = await navigator.permissions.query({ name: 'microphone' }); return r.state === 'granted' ? 'granted' : r.state === 'denied' ? 'denied' : 'prompt'; } } catch { /* not supported */ }
@@ -383,8 +392,7 @@
     m.stream.getTracks().forEach((x) => x.stop());
     try { m.src.disconnect(); } catch { /* already gone */ }
     try { m.ctx.close(); } catch { /* already closed */ }
-    el('alLevel').style.width = '0%'; el('alpMeter').setAttribute('aria-valuenow', '0'); el('alpLevelNum').textContent = '0';
-    const cv = el('alpViz'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+    el('alLevel').style.width = '0%'; el('alpMeter').classList.remove('over'); el('alpMeter').setAttribute('aria-valuenow', '0'); el('alpLevelNum').textContent = '0';
     renderMicState(); if (why) say('alSndStatus', why);
   }
   async function startMic() {
@@ -398,23 +406,18 @@
     const Ctx = window.AudioContext || window.webkitAudioContext; const ctx = new Ctx();
     const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.6;
     const src = ctx.createMediaStreamSource(stream); src.connect(an); // not connected to the speakers, so nothing is played back
-    const time = new Uint8Array(an.fftSize), freq = new Uint8Array(an.frequencyBinCount);
-    const css = getComputedStyle(document.documentElement);
-    const col = { a: (css.getPropertyValue('--brand') || '#5b3fd1').trim(), b: (css.getPropertyValue('--accent') || '#ff7a59').trim() };
+    const time = new Uint8Array(an.fftSize);
     mic = { stream, ctx, src, raf: 0, last: 0, avg: 0, lastText: 0 };
-    modeBtn(true); say('alSndStatus', t('al_listening')); permState().then((s) => say('alpPerm', t('al2_perm_' + s)));
-    const cv = el('alpViz'), g = cv.getContext('2d');
+    modeBtn(true); say('alSndStatus', t('al_listening')); renderMicState(); say('alSndStatus', t('al_listening'));
     const tick = () => {
       if (!mic) return;
-      an.getByteTimeDomainData(time); an.getByteFrequencyData(freq);
+      an.getByteTimeDomainData(time);
       let sum = 0; for (const v of time) { const d = (v - 128) / 128; sum += d * d; }
       const lvl = Math.min(100, Math.round(Math.sqrt(sum / time.length) * 300));
       el('alLevel').style.width = lvl + '%';
       const now = Date.now();
       if (now - mic.lastText > 200) { mic.lastText = now; el('alpLevelNum').textContent = String(lvl); el('alpMeter').setAttribute('aria-valuenow', String(lvl)); }
-      // live frequency bars
-      const W = cv.width, H = cv.height, n = 32, bw = W / n; g.clearRect(0, 0, W, H);
-      for (let i = 0; i < n; i++) { const v = freq[Math.floor((i / n) * freq.length * 0.5)] / 255; g.fillStyle = lvl >= S.threshold ? col.b : col.a; const h = Math.max(3, v * H); g.fillRect(i * bw + 2, H - h, bw - 4, h); }
+      el('alpMeter').classList.toggle('over', lvl >= S.threshold);
       const jump = lvl - mic.avg; mic.avg += (lvl - mic.avg) * 0.03;
       const over = lvl >= S.threshold, sudden = S.sudden && lvl >= 20 && jump >= 25;
       if ((over || sudden) && now - mic.last > 6000) {
@@ -431,10 +434,36 @@
   el('alSudden').addEventListener('change', () => { S.sudden = el('alSudden').checked; save(); });
   window.addEventListener('pagehide', () => stopMic());
   document.addEventListener('visibilitychange', () => { if (document.hidden && mic) stopMic(t('al2_stopped_hidden')); });
-  document.addEventListener('ia:view', (e) => { if (e.detail !== 'alerts') stopMic(); else renderAll(); });
+  document.addEventListener('ia:view', (e) => { if (e.detail !== 'alerts') { stopMic(); if (drawer.open) drawer.close(); el('view-alerts').classList.remove('with-drawer'); } else renderAll(); });
   document.addEventListener('ia:lang', () => { renderAll(); });
   document.addEventListener('ia:prefs', () => { if (IA.view === 'alerts') renderDash(); });
   IA.stopSoundWatcher = stopMic; // used by tests
+
+  /* ---------- settings drawer ---------- */
+  const drawer = el('alpSettings'); let drawerOpener = null;
+  // A side drawer (page stays usable beside it) only when enough room is left. Otherwise a modal sheet, e.g. at very large text.
+  const wide = () => window.matchMedia && matchMedia('(min-width: 1100px)').matches && window.innerWidth - 27 * parseFloat(getComputedStyle(document.documentElement).fontSize) >= 600;
+  function showTab(k) {
+    $$('#alpSettings [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === k)));
+    $$('#alpSettings [data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== k; });
+  }
+  function openSettings(tab, opener) {
+    drawerOpener = opener || document.activeElement; showTab(tab || 'visual'); renderAll();
+    if (!drawer.open) { if (wide()) { drawer.show(); el('view-alerts').classList.add('with-drawer'); } else drawer.showModal(); }
+    const first = $(`#alpSettings [data-panel="${tab || 'visual'}"] input, #alpSettings [data-panel="${tab || 'visual'}"] select`); if (first) first.focus();
+  }
+  function closeSettings() {
+    if (drawer.open) drawer.close(); el('view-alerts').classList.remove('with-drawer');
+    const o = drawerOpener; drawerOpener = null;
+    if (dirty) say('alpSaveStatus', t('al3_dirty_hint'));
+    if (o && document.contains(o) && o.focus) o.focus();
+  }
+  el('alpOpenSet').onclick = (e) => openSettings('visual', e.currentTarget);
+  $$('[data-set]').forEach((b) => b.addEventListener('click', () => openSettings(b.dataset.set, b)));
+  $$('#alpSettings [data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  el('alsClose').onclick = closeSettings; el('alsDone').onclick = closeSettings;
+  drawer.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSettings(); } });
+  drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeSettings(); });
   el('alpStage').inert = true; // preview only: nothing inside it should take focus
   renderAll();
 })();

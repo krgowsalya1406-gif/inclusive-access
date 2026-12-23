@@ -818,42 +818,118 @@
     <!-- ================= ACCESSIBLE ROUTES ================= -->
     <div class="view" id="view-routes" data-view="routes" hidden>
       <header class="page-head"><h1 id="h-routes" tabindex="-1" data-i18n="nav_routes">Accessible Routes</h1>
-        <p class="lead small" data-i18n="routes_lead">Find nearby places and the access details that volunteers recorded on OpenStreetMap. Report barriers you meet.</p></header>
+        <p class="lead small" data-i18n="rt2_sub">Discover accessible places and plan safer journeys.</p></header>
       <p class="notice" data-i18n="routes_notice">We show only what is recorded. "Not recorded" means nobody has added it yet, not that the place is accessible or inaccessible. Check before you travel.</p>
+
       <section class="section" aria-labelledby="rtFindTitle">
-        <h2 id="rtFindTitle" data-i18n="routes_find">Find places</h2>
-        <form id="rtSearchForm" class="filters" role="search" novalidate>
-          <div class="field"><label for="rtQuery" data-i18n="routes_query">Search for a town or address</label><input id="rtQuery" autocomplete="off" /></div>
-          <button type="submit" class="btn ghost" data-i18n="search">Search</button>
-          <button type="button" class="btn ghost" id="rtLocate" data-i18n="routes_locate">Use my location</button>
-        </form>
-        <div class="filters">
-          <div class="field"><label for="rtRadius" data-i18n="routes_radius">Distance</label><select id="rtRadius"><option value="300">300 m</option><option value="600" selected>600 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select></div>
-          <label class="switch"><input type="checkbox" id="rtYes" /> <span data-i18n="routes_yes_only">Only places recorded as wheelchair accessible</span></label>
-          <button type="button" class="btn solid" id="rtGo" data-i18n="routes_go">Find accessible places here</button>
+        <div class="rt-card">
+          <h2 id="rtFindTitle" data-i18n="routes_find">Find places</h2>
+          <form id="rtSearchForm" class="rt-search" role="search" novalidate>
+            <div class="field grow"><label for="rtQuery" data-i18n="routes_query">Search for a town or address</label><input id="rtQuery" autocomplete="off" placeholder="" /></div>
+            <button type="submit" class="btn solid" data-i18n="search">Search</button>
+            <button type="button" class="btn ghost" id="rtLocate"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-map"/></svg> <span data-i18n="routes_locate">Use my location</span></button>
+          </form>
+          <div class="rt-filters">
+            <div class="field"><label for="rtRadius" data-i18n="routes_radius">Distance</label><select id="rtRadius"><option value="300">300 m</option><option value="600" selected>600 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select></div>
+            <label class="check rt-sw"><input type="checkbox" id="rtYes" /> <span data-i18n="routes_yes_only">Only places recorded as wheelchair accessible</span></label>
+            <div class="btn-row"><button type="button" class="btn solid" id="rtGo" data-i18n="routes_go">Find accessible places here</button>
+              <button type="button" class="btn ghost" id="rtClear" data-i18n="rt2_clear">Clear filters</button></div>
+          </div>
+          <p id="rtStatus" class="hint" role="status" aria-live="polite" data-i18n="routes_pick">Search, use your location, or click the map to choose where to look.</p>
+          <p id="rtPick" class="hint" role="status"></p>
         </div>
-        <p id="rtStatus" class="hint" role="status" aria-live="polite" data-i18n="routes_pick">Search, use your location, or click the map to choose where to look.</p>
       </section>
-      <section class="section" aria-label="Map" data-i18n-aria="routes_map">
-        <div id="rtMap" class="map" tabindex="-1"></div>
-        <p class="hint" data-i18n="routes_map_hint">The map can be used with the keyboard: arrow keys move, plus and minus zoom. The list below has the same places.</p>
-        <p class="legend" aria-hidden="false"><span class="lg y">Y</span> <span data-i18n="wc_yes">Wheelchair accessible</span> <span class="lg l">L</span> <span data-i18n="wc_limited">Limited</span> <span class="lg n">N</span> <span data-i18n="wc_no">Not accessible</span> <span class="lg u">?</span> <span data-i18n="wc_unknown">Not recorded</span> <span class="lg r">!</span> <span data-i18n="routes_report_lg">Community report (not verified)</span></p>
+
+      <section class="section" aria-labelledby="rtResTitle">
+        <div class="rt-bar">
+          <h2 id="rtResTitle" data-i18n="routes_list">Places found</h2>
+          <div class="rt-seg" role="group" aria-label="View" data-i18n-aria="rt2_view">
+            <button type="button" class="btn ghost" id="rtVBoth" aria-pressed="true" data-i18n="rt2_v_both">Map and list</button>
+            <button type="button" class="btn ghost" id="rtVMap" aria-pressed="false" data-i18n="rt2_v_map">Map</button>
+            <button type="button" class="btn ghost" id="rtVList" aria-pressed="false" data-i18n="rt2_v_list">List</button>
+          </div>
+        </div>
+        <div class="rt-grid" id="rtGrid">
+          <div class="rt-mapcol" id="rtMapCol">
+            <div id="rtMap" class="map" tabindex="-1" role="region" aria-label="Map" data-i18n-aria="routes_map"></div>
+            <p class="hint" data-i18n="routes_map_hint">The map can be used with the keyboard: arrow keys move, plus and minus zoom. The list below has the same places.</p>
+            <ul class="legend rt-legend" aria-label="Key" data-i18n-aria="rt2_key">
+              <li><span class="lg y" aria-hidden="true">Y</span> <span data-i18n="wc_yes">Wheelchair accessible</span> <span class="sr">(green)</span></li>
+              <li><span class="lg l" aria-hidden="true">L</span> <span data-i18n="wc_limited">Limited</span> <span class="sr">(yellow)</span></li>
+              <li><span class="lg n" aria-hidden="true">N</span> <span data-i18n="wc_no">Not accessible</span> <span class="sr">(red)</span></li>
+              <li><span class="lg u" aria-hidden="true">?</span> <span data-i18n="wc_unknown">Not recorded</span> <span class="sr">(grey)</span></li>
+              <li><span class="lg r" aria-hidden="true">!</span> <span data-i18n="rt2_unver">Community reported – Not verified</span> <span class="sr">(orange)</span></li>
+            </ul>
+          </div>
+          <div class="rt-listcol" id="rtListCol">
+            <div class="rt-lf">
+              <div class="field"><label for="rtName" data-i18n="rt2_f_name">Search these places</label><input id="rtName" type="search" autocomplete="off" /></div>
+              <div class="field"><label for="rtCatF" data-i18n="rt2_f_cat">Type of place</label><select id="rtCatF"></select></div>
+              <div class="field"><label for="rtStF" data-i18n="rt2_f_st">Accessibility</label><select id="rtStF"></select></div>
+              <div class="field"><label for="rtSort" data-i18n="rt2_f_sort">Sort by</label><select id="rtSort"></select></div>
+            </div>
+            <div class="rt-lh"><p id="rtCount" class="meta" role="status" aria-live="polite"></p><button type="button" class="btn ghost sm" id="rtRefresh"><span data-i18n="rt2_refresh">Refresh nearby places</span></button></div>
+            <div id="rtEmpty" class="rt-empty" hidden></div>
+            <ul id="rtList" class="place-list"></ul>
+          </div>
+        </div>
       </section>
-      <section class="section" aria-labelledby="rtListTitle">
-        <h2 id="rtListTitle" data-i18n="routes_list">Places found</h2>
-        <ul id="rtList" class="place-list"></ul>
+
+      <section class="section" aria-labelledby="rtPlanT">
+        <div class="rt-card" id="rtPlan">
+          <h2 id="rtPlanT" data-i18n="rt2_plan">Plan a route</h2>
+          <p class="hint" data-i18n="rt2_plan_hint">Choose where you start and where you are going. We show the route and any barriers that are recorded along it.</p>
+          <form id="rtPlanForm" novalidate>
+            <div class="rt-two">
+              <div class="field"><label for="rtFrom" data-i18n="rt2_from">Start</label><input id="rtFrom" autocomplete="off" />
+                <div class="btn-row"><button type="button" class="btn ghost sm" id="rtFromMe" data-i18n="rt2_use_me">My location</button><button type="button" class="btn ghost sm" id="rtFromPick" data-i18n="rt2_use_pick">Chosen spot on map</button></div></div>
+              <div class="field"><label for="rtTo" data-i18n="rt2_to">Destination</label><input id="rtTo" autocomplete="off" />
+                <div class="btn-row"><button type="button" class="btn ghost sm" id="rtToSel" data-i18n="rt2_use_sel">Selected place</button><button type="button" class="btn ghost sm" id="rtToPick" data-i18n="rt2_use_pick">Chosen spot on map</button></div></div>
+            </div>
+            <div class="rt-two">
+              <div class="field"><label for="rtMode" data-i18n="rt2_mode">Travel mode</label><select id="rtMode"><option value="foot" data-i18n="rt2_m_foot">Walking or wheeling (footpaths)</option><option value="bike" data-i18n="rt2_m_bike">Cycling</option><option value="car" data-i18n="rt2_m_car">Car or taxi</option></select></div>
+              <div class="btn-row rt-planbtn"><button type="submit" class="btn solid" id="rtPlanGo" data-i18n="rt2_plan_go">Plan route</button><button type="button" class="btn ghost" id="rtPlanClear" data-i18n="rt2_plan_clear">Clear route</button></div>
+            </div>
+          </form>
+          <p id="rtPlanStatus" class="hint" role="status" aria-live="polite"></p>
+          <div id="rtRouteOut" class="rt-route" hidden></div>
+        </div>
       </section>
-      <section class="section tinted" aria-labelledby="rtRepTitle">
+
+      <section class="section" aria-labelledby="rtSavedT">
+        <div class="rt-two rt-cols">
+          <div class="rt-card"><h2 id="rtSavedT" data-i18n="rt2_saved">Saved places</h2><ul id="rtFavList" class="rt-mini"></ul></div>
+          <div class="rt-card"><h2 id="rtRecT" data-i18n="rt2_recent">Recently viewed</h2><ul id="rtRecList" class="rt-mini"></ul>
+            <button type="button" class="btn ghost sm" id="rtRecClear" data-i18n="rt2_recent_clear">Clear recently viewed</button></div>
+        </div>
+        <p class="meta" data-i18n="rt2_device">Saved and recent places stay on this device only.</p>
+      </section>
+
+      <section class="section tinted" aria-labelledby="rtRepTitle" id="rtReport">
         <h2 id="rtRepTitle" data-i18n="routes_report">Report a barrier</h2>
         <p class="hint" data-i18n="routes_report_hint">Click the map where the barrier is, then describe it. Reports are shown to others as "not verified" and may be reviewed by an administrator. You need to be logged in.</p>
         <form id="rtRepForm" class="stack wide" novalidate>
-          <p id="rtPick" class="hint" role="status"></p>
+          <div class="rt-loc"><span class="sr" data-i18n="rt2_loc">Selected location</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-map"/></svg> <span id="rtPickShow"></span></div>
           <div class="field"><label for="rtCat" data-i18n="routes_cat">Kind of barrier</label><select id="rtCat"></select></div>
           <div class="field"><label for="rtPlace" data-i18n="routes_place">Place name (optional)</label><input id="rtPlace" maxlength="100" /></div>
           <div class="field"><label for="rtDesc" data-i18n="routes_desc">What is the barrier?</label><textarea id="rtDesc" rows="3" maxlength="500"></textarea></div>
+          <div class="field"><label for="rtPhoto" data-i18n="rt2_photo">Photo (optional)</label><input id="rtPhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="rtPhotoHint" />
+            <p id="rtPhotoHint" class="hint" data-i18n="rt2_photo_hint">JPG, PNG or WebP. Only administrators can see it. Please do not include faces or number plates.</p>
+            <figure id="rtPhotoBox" class="img-prev" hidden><img id="rtPhotoPrev" alt="" /><button type="button" class="btn ghost sm" id="rtPhotoRm" data-i18n="rt2_photo_rm">Remove photo</button></figure></div>
           <button type="submit" class="btn solid" data-i18n="routes_send">Send report</button>
           <p id="rtRepStatus" class="hint" role="status" aria-live="polite"></p>
         </form>
+      </section>
+
+      <section class="section" aria-labelledby="rtAboutT">
+        <details class="rt-card"><summary id="rtAboutT" data-i18n="rt2_about">About this data</summary>
+          <ul class="rt-how">
+            <li data-i18n="rt2_about1">Places and access details come from OpenStreetMap, which volunteers edit. We show exactly what is recorded and nothing more.</li>
+            <li data-i18n="rt2_about2">"Not recorded" means nobody has added that detail. It does not mean the place is accessible or not accessible.</li>
+            <li data-i18n="rt2_about3">Orange "Community reported" barriers come from users of this site. They are not verified. An administrator may approve or reject them.</li>
+            <li data-i18n="rt2_about4">Route lines come from the OpenStreetMap routing service. It has no wheelchair setting, so no route is promised to be wheelchair accessible. Always check before you travel.</li>
+            <li data-i18n="rt2_about5">You can improve the data: every place has a link to edit it on OpenStreetMap.</li>
+          </ul></details>
       </section>
     </div>
 
@@ -1438,6 +1514,7 @@
   <script src="i18n-modules.js"></script>
   <script src="i18n-life.js"></script>
   <script src="i18n-planner.js"></script>
+  <script src="i18n-routes.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>
@@ -1448,6 +1525,7 @@
   <script src="more-tools.js" defer></script>
   <script src="life.js"></script>
   <script src="planner.js"></script>
+  <script src="routes.js"></script>
   <script src="alerts.js"></script>
   <script src="bridge-data.js"></script>
   <script src="bridge.js"></script>

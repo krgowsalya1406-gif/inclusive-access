@@ -483,133 +483,9 @@
     } catch (err) { st.textContent = err.message; }
   });
 
-  /* ================= Accessible Routes ================= */
-  const rt = { map: null, lg: null, pick: null, pickMark: null, center: { lat: 8.1833, lng: 77.4119 }, items: [], reports: [], cats: [] };
-  const WC = { yes: 'y', designated: 'y', limited: 'l', no: 'n' };
-  const haversine = (a, b) => { const R = 6371000, r = (x) => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
-  const pinIcon = (cls, ch) => window.L.divIcon({ className: '', html: `<div class="pin ${cls}">${ch}</div>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
-  async function initMap() {
-    if (rt.map) { rt.map.invalidateSize(); return; }
-    try { await loadCss('/vendor/leaflet/leaflet.css'); await loadScript('/vendor/leaflet/leaflet.js'); }
-    catch { $('#rtStatus').textContent = t('routes_lib_fail'); return; }
-    rt.map = window.L.map('rtMap', { zoomControl: true }).setView([rt.center.lat, rt.center.lng], 14);
-    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(rt.map);
-    rt.lg = window.L.layerGroup().addTo(rt.map);
-    rt.map.on('click', (e) => setPick(e.latlng.lat, e.latlng.lng));
-    setPick(rt.center.lat, rt.center.lng, true);
-  }
-  function setPick(lat, lng, quiet) {
-    rt.center = { lat, lng }; rt.pick = { lat, lng };
-    if (rt.map) { if (rt.pickMark) rt.pickMark.setLatLng([lat, lng]); else rt.pickMark = window.L.marker([lat, lng], { title: t('routes_chosen'), keyboard: false, zIndexOffset: 1000 }).addTo(rt.map); }
-    $('#rtPick').textContent = t('routes_chosen_at', { lat: lat.toFixed(5), lng: lng.toFixed(5) });
-    if (!quiet) $('#rtStatus').textContent = t('routes_chosen_hint');
-  }
-  $('#rtSearchForm').addEventListener('submit', async (e) => {
-    e.preventDefault(); const q = $('#rtQuery').value.trim(); if (!q) { $('#rtStatus').textContent = t('routes_need_q'); $('#rtQuery').focus(); return; }
-    $('#rtStatus').innerHTML = spinner(t('routes_searching'));
-    try {
-      const res = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
-      if (!res.ok) throw new Error('geo');
-      const a = await res.json(); if (!a.length) { $('#rtStatus').textContent = t('routes_notfound'); return; }
-      await initMap(); const lat = +a[0].lat, lng = +a[0].lon; rt.map.setView([lat, lng], 16); setPick(lat, lng, true); $('#rtStatus').textContent = t('routes_found_place', { name: a[0].display_name.slice(0, 80) });
-    } catch { $('#rtStatus').textContent = t('routes_search_fail'); }
-  });
-  $('#rtLocate').onclick = async () => {
-    if (!navigator.geolocation) { $('#rtStatus').textContent = t('routes_geo_none'); return; }
-    $('#rtStatus').innerHTML = spinner(t('routes_locating'));
-    navigator.geolocation.getCurrentPosition(async (p) => { await initMap(); rt.map.setView([p.coords.latitude, p.coords.longitude], 16); setPick(p.coords.latitude, p.coords.longitude, true); $('#rtStatus').textContent = t('routes_located'); },
-      (err) => { $('#rtStatus').textContent = err.code === 1 ? t('routes_geo_denied') : t('routes_geo_fail'); }, { enableHighAccuracy: true, timeout: 15000 });
-  };
-  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  async function overpass(lat, lng, r) {
-    const a = `(around:${r},${lat},${lng})`;
-    const q = `[out:json][timeout:25];(nwr["wheelchair"]${a};nwr["toilets:wheelchair"]${a};node["highway"="elevator"]${a};nwr["ramp:wheelchair"]${a};);out center tags 150;`;
-    let last;
-    for (const url of OVERPASS) {
-      try {
-        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(30000) });
-        if (!res.ok) throw new Error('status ' + res.status);
-        return (await res.json()).elements || [];
-      } catch (e) { last = e; }
-    }
-    throw last;
-  }
-  const kindOf = (tags) => ['amenity', 'shop', 'tourism', 'leisure', 'healthcare', 'office', 'public_transport', 'railway', 'highway', 'building'].map((k) => tags[k] && `${k === 'highway' && tags[k] === 'elevator' ? 'lift' : tags[k]}`.replace(/_/g, ' ')).find(Boolean) || t('routes_place_generic');
-  function toItem(el) {
-    const tags = el.tags || {}, lat = el.lat ?? (el.center && el.center.lat), lng = el.lon ?? (el.center && el.center.lon);
-    if (lat == null || lng == null) return null;
-    const kind = kindOf(tags), wc = tags.wheelchair, lift = tags.highway === 'elevator';
-    return { id: `${el.type}/${el.id}`, lat, lng, name: tags.name || tags['name:en'] || null, kind, wc, cls: WC[wc] || 'u', tags, lift };
-  }
-  function rowsFor(it) {
-    const tg = it.tags, rows = [[t('row_wc'), it.wc ? t('wc_val_' + it.wc) || it.wc : t('wc_unknown')]];
-    if (tg['toilets:wheelchair']) rows.push([t('row_toilet'), t('wc_val_' + tg['toilets:wheelchair']) || tg['toilets:wheelchair']]);
-    if (tg.entrance) rows.push([t('row_entrance'), tg.entrance + (tg['door:width'] ? `, ${tg['door:width']} m` : '')]);
-    if (tg['ramp:wheelchair']) rows.push([t('row_ramp'), t('wc_val_' + tg['ramp:wheelchair']) || tg['ramp:wheelchair']]);
-    if (it.lift) rows.push([t('row_lift'), t('row_lift_here') + (tg.wheelchair ? '' : '')]);
-    if (tg['wheelchair:description']) rows.push([t('row_notes'), tg['wheelchair:description']]);
-    return rows;
-  }
-  const statusText = (it) => (it.cls === 'y' ? t('wc_yes') : it.cls === 'l' ? t('wc_limited') : it.cls === 'n' ? t('wc_no') : t('wc_unknown'));
+  /* Accessible Routes now lives in routes.js. */
   const catLabel = (c) => t('bar_' + c);
-  function renderPlaces() {
-    rt.lg.clearLayers();
-    const yesOnly = $('#rtYes').checked;
-    const list = rt.items.filter((i) => !yesOnly || i.cls === 'y').map((i) => ({ ...i, d: haversine(rt.center, i) })).sort((a, b) => a.d - b.d);
-    const reps = rt.reports.map((r) => ({ ...r, d: haversine(rt.center, r) })).sort((a, b) => a.d - b.d);
-    const letter = { y: 'Y', l: 'L', n: 'N', u: '?' };
-    const html = [];
-    list.forEach((it, idx) => {
-      const nm = it.name || `${it.kind[0].toUpperCase()}${it.kind.slice(1)}`;
-      const rows = rowsFor(it);
-      const mk = window.L.marker([it.lat, it.lng], { icon: pinIcon(it.cls, letter[it.cls]), title: `${nm}: ${statusText(it)}`, alt: nm, keyboard: true }).addTo(rt.lg);
-      mk.bindPopup(`<strong>${esc(nm)}</strong><br>${esc(statusText(it))}`); it.marker = mk; it.idx = idx;
-      html.push(`<li><h3>${esc(nm)} <span class="lg ${it.cls}" aria-hidden="true">${letter[it.cls]}</span></h3><p class="hint">${esc(it.kind)} - ${Math.round(it.d)} m</p>
-        <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-        ${rows.length === 1 ? `<p class="hint">${esc(t('routes_no_more'))}</p>` : ''}
-        <div class="btn-row"><button type="button" class="btn ghost" data-show="${idx}">${esc(t('routes_show_map'))}</button><a class="btn ghost" href="https://www.openstreetmap.org/${esc(it.id)}" target="_blank" rel="noopener noreferrer">${esc(t('routes_osm'))}</a></div></li>`);
-    });
-    reps.forEach((r) => {
-      window.L.marker([r.lat, r.lng], { icon: pinIcon('r', '!'), title: `${t('routes_report_lg')}: ${catLabel(r.category)}`, keyboard: true }).addTo(rt.lg).bindPopup(`<strong>${esc(catLabel(r.category))}</strong><br>${esc(t('routes_unverified'))}<br>${esc(r.description)}`);
-      html.push(`<li><h3>${esc(catLabel(r.category))} <span class="lg r" aria-hidden="true">!</span></h3><p class="hint">${esc(t('routes_unverified'))} - ${Math.round(r.d)} m - ${esc(when(r.created_at))}</p>${r.place_name ? `<p><strong>${esc(r.place_name)}</strong></p>` : ''}<p>${esc(r.description)}</p></li>`);
-    });
-    $('#rtList').innerHTML = html.join('') || `<li>${esc(t('routes_empty'))}</li>`;
-    rt.shown = list;
-  }
-  $('#rtList').addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { const it = rt.shown[+b.dataset.show]; rt.map.setView([it.lat, it.lng], 18); it.marker.openPopup(); $('#rtMap').scrollIntoView({ block: 'center' }); } });
-  $('#rtYes').onchange = () => { if (rt.map && rt.items) renderPlaces(); };
-  async function loadReports() {
-    try { const r = await api(`/barriers?lat=${rt.center.lat}&lng=${rt.center.lng}&km=${Math.max(0.5, +$('#rtRadius').value / 1000)}`); rt.reports = r.reports; rt.cats = r.categories; }
-    catch { rt.reports = []; }
-  }
-  $('#rtGo').onclick = async () => {
-    await initMap(); if (!rt.map) return;
-    const btn = $('#rtGo'); busy(btn, true); $('#rtStatus').innerHTML = spinner(t('routes_loading'));
-    const r = +$('#rtRadius').value;
-    try {
-      const [els] = await Promise.all([overpass(rt.center.lat, rt.center.lng, r), loadReports()]);
-      const seen = new Set(); rt.items = els.map(toItem).filter((x) => x && !seen.has(x.id) && seen.add(x.id));
-      renderPlaces(); rt.map.fitBounds(window.L.latLng(rt.center.lat, rt.center.lng).toBounds(r * 2), { maxZoom: 17 });
-      const shown = rt.shown.length;
-      $('#rtStatus').textContent = shown ? t('routes_count', { n: shown, r }) : t('routes_none_found');
-      logActivity('route', t('act_route'));
-    } catch (e) { console.error(e); $('#rtStatus').textContent = t('routes_data_fail'); }
-    finally { busy(btn, false); }
-  };
-  function fillCats() { const cats = rt.cats.length ? rt.cats : ['no_ramp', 'steps_only', 'lift_broken', 'narrow_entrance', 'no_accessible_toilet', 'blocked_path', 'no_dropped_kerb', 'bad_surface', 'other']; $('#rtCat').innerHTML = cats.map((c) => `<option value="${c}">${esc(catLabel(c))}</option>`).join(''); }
-  $('#rtRepForm').addEventListener('submit', async (e) => {
-    e.preventDefault(); const st = $('#rtRepStatus');
-    if (!IA.user) { st.textContent = t('routes_login'); IA.openAuth(); return; }
-    if (!rt.pick) { st.textContent = t('routes_need_pick'); return; }
-    const desc = $('#rtDesc').value.trim(); if (desc.length < 5) { st.textContent = t('routes_need_desc'); $('#rtDesc').focus(); return; }
-    try {
-      await api('/barriers', { method: 'POST', body: { lat: rt.pick.lat, lng: rt.pick.lng, category: $('#rtCat').value, place_name: $('#rtPlace').value, description: desc } });
-      $('#rtDesc').value = ''; $('#rtPlace').value = ''; st.textContent = t('routes_sent');
-      await loadReports(); if (rt.map && rt.items) renderPlaces();
-    } catch (err) { st.textContent = err.message; }
-  });
 
-  /* ================= activity + admin ================= */
   const ACT_ICON = { form: 'nav_forms', reader: 'nav_reader', checker: 'nav_checker', image: 'nav_image', simplify: 'nav_smart', steps: 'nav_smart', communicate: 'nav_bridge', route: 'nav_routes', passport: 'nav_passport' };
   async function renderActivity() {
     $('#actGuest').hidden = !!IA.user; $('#actUser').hidden = !IA.user; if (!IA.user) return;
@@ -626,10 +502,21 @@
       const lbl = { users: 'adm_users', saved: 'adm_saved', resources: 'adm_resources', feedback: 'adm_feedback', activity: 'adm_activity', reportsNew: 'adm_new', reportsAll: 'adm_all' };
       $('#admStats').innerHTML = Object.keys(lbl).map((k) => `<div><dt>${esc(t(lbl[k]))}</dt><dd>${s[k]}</dd></div>`).join('');
       const r = await api('/barriers/admin/list');
+      const cur = (v) => (v === 'reviewed' ? 'approved' : v === 'dismissed' ? 'rejected' : v);
       $('#admReports').innerHTML = r.reports.length ? r.reports.map((x) => `<li><p><strong>${esc(catLabel(x.category))}</strong>${x.place_name ? ' - ' + esc(x.place_name) : ''} <span class="meta">(${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}) ${esc(when(x.created_at))}</span></p><p>${esc(x.description)}</p>
-        <div class="field"><label for="adm${x.id}">${esc(t('adm_status'))}</label><select id="adm${x.id}" data-rid="${x.id}">${['new', 'reviewed', 'dismissed'].map((v) => `<option value="${v}" ${x.status === v ? 'selected' : ''}>${esc(t('adm_s_' + v))}</option>`).join('')}</select></div></li>`).join('') : `<li>${esc(t('adm_none'))}</li>`;
+        ${x.place_ref ? `<p class="meta"><a href="https://www.openstreetmap.org/${esc(x.place_ref)}" target="_blank" rel="noopener noreferrer">${esc(x.place_ref)}</a></p>` : ''}
+        <div class="btn-row">${x.has_photo ? `<button type="button" class="btn ghost sm" data-photo="${x.id}">${esc(t('adm_photo'))}<span class="sr"> #${x.id}</span></button>` : ''}
+        <div class="field"><label for="adm${x.id}">${esc(t('adm_status'))}</label><select id="adm${x.id}" data-rid="${x.id}">${['new', 'approved', 'rejected'].map((v) => `<option value="${v}" ${cur(x.status) === v ? 'selected' : ''}>${esc(t('adm_s_' + v))}</option>`).join('')}</select></div></div></li>`).join('') : `<li>${esc(t('adm_none'))}</li>`;
     } catch (e) { $('#admReports').innerHTML = `<li>${esc(e.message)}</li>`; }
   }
+  $('#admReports').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-photo]'); if (!b) return;
+    try {
+      const r = await api(`/barriers/admin/${b.dataset.photo}/photo`); const d = document.createElement('dialog'); d.className = 'dlg wide'; d.setAttribute('aria-label', t('adm_photo'));
+      d.innerHTML = `<img src="${r.src}" alt="${esc(t('adm_photo_alt'))}" style="max-width:100%;max-height:70vh" /><div class="btn-row"><button type="button" class="btn solid" autofocus>${esc(t('em_close'))}</button></div>`;
+      document.body.appendChild(d); d.addEventListener('click', (ev) => { if (ev.target.closest('button')) d.close(); }); d.addEventListener('close', () => { d.remove(); b.focus(); }); d.showModal();
+    } catch (err) { toast(err.message); }
+  });
   $('#admReports').addEventListener('change', async (e) => { const id = e.target.dataset.rid; if (!id) return; try { await api('/barriers/admin/' + id, { method: 'PATCH', body: { status: e.target.value } }); toast(t('adm_saved_ok')); } catch (err) { toast(err.message); } });
 
   /* ================= wiring ================= */
@@ -637,7 +524,6 @@
     if (v === 'tools') renderTools();
     if (v === 'passport') syncPassport();
     if (v === 'smart') syncPassport();
-    if (v === 'routes') { fillCats(); initMap(); }
     if (v === 'activity') renderActivity();
     if (v === 'admin') renderAdmin();
   };

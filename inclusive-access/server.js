@@ -19,12 +19,13 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
   'script-src': [...d['script-src'], "'wasm-unsafe-eval'"],
   'worker-src': ["'self'", 'blob:'],
   'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
-  'connect-src': ["'self'", 'blob:', 'data:', 'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://nominatim.openstreetmap.org']
+  'connect-src': ["'self'", 'blob:', 'data:', 'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de']
 } } }));
 // Larger bodies only where needed (HTML upload for the checker, a photo for image description)
 app.use('/api/checker', express.json({ limit: '1.2mb' }));
 app.use('/api/vision', express.json({ limit: '8mb' }));
 app.use('/api/feedback', express.json({ limit: '1.6mb' })); // optional screenshot
+app.use('/api/barriers', express.json({ limit: '1.2mb' })); // optional report photo (about 700 KB)
 app.use(['/api/learning', '/api/jobs/profile/resume'], express.json({ limit: '2.4mb' })); // a base64 file up to 1.5 MB
 app.use(express.json({ limit: '50kb' }));
 

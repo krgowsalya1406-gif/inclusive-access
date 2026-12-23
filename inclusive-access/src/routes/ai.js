@@ -36,7 +36,7 @@ const fallbackReply = (matches) =>
     : 'I could not find a match in the directory. Try different words, such as "scholarship", "job", "UDID" or "screen reader".';
 
 async function gemini(system, contents, maxOut, json = false) {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
   const r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
@@ -140,7 +140,7 @@ router.post('/chat', wrap(async (req, res) => {
   ];
 
   try {
-    const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
     const r = await fetch(`${GEMINI_BASE}/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },

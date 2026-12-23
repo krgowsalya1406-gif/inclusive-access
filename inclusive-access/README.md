@@ -78,7 +78,7 @@ public/                   index.html, styles.css, theme-init.js, app.js (core), 
 | PUT | /api/auth/preferences | save settings (values are validated; unknown keys dropped) |
 | PUT | /api/auth/profile, /api/auth/password | change name; change password (returns a fresh token) |
 | POST | /api/checker | `{url}` or `{html}` -> score + issues. 10/min |
-| POST | /api/vision | `{image(base64),mime,lang,detail}` -> description. Needs `GEMINI_API_KEY`. 8/min |
+| POST | /api/vision | `{image(base64),mime,lang,detail(full\|short),again?}` -> `{description}`; errors are `{error,code}` (`nokey`, `key`, `quota`, `model`, `blocked`, `empty`, `large`, `type`, `mismatch`...). Needs `GEMINI_API_KEY`; optional `GEMINI_MODEL` (default chain gemini-3.8-flash, 3.6-flash, 3.5-flash-lite, tried in order on 404). Images are held in memory only. 8/min (`VISION_RATE_LIMIT` to change) |
 | GET | /api/resources?category=&tag=&state=&q= | public |
 | GET | /api/resources/states | states that have local entries |
 | GET/POST/DELETE | /api/saved(/:id) | Bearer token |

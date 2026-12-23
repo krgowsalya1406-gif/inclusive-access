@@ -364,17 +364,19 @@
         <h2 id="imgTitle" class="sr" data-i18n="img_title">Describe an image</h2>
         <div class="two-col">
           <form id="imgForm" class="stack" novalidate>
-            <div class="field"><label for="imgFile" data-i18n="img_file">Choose an image (JPG, PNG, WebP or GIF)</label><input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,image/gif" /></div>
+            <div class="field"><label for="imgFile" data-i18n="img_file">Choose an image (JPG, PNG, WebP or GIF)</label><input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" aria-describedby="imgHelp" /><p id="imgHelp" class="hint" data-i18n="img_help">JPG, JPEG, PNG, WebP or GIF, up to 15 MB. Large pictures are made smaller in your browser before sending.</p></div>
             <div class="field"><label for="imgDetail" data-i18n="img_detail">What do you need?</label>
               <select id="imgDetail"><option value="full" data-i18n="img_full">Full description</option><option value="short" data-i18n="img_short">Short alt text</option></select></div>
-            <button type="submit" class="btn solid" id="imgGo" data-i18n="img_go">Describe image</button>
+            <div class="btn-row"><button type="submit" class="btn solid" id="imgGo" data-i18n="img_go">Describe image</button>
+              <button type="button" class="btn ghost" id="imgRemove" hidden data-i18n="img_remove">Remove image</button></div>
+            <div id="imgProgWrap" hidden><progress id="imgProg" max="100" value="0" aria-labelledby="imgProgLbl"></progress> <span id="imgProgLbl" class="hint" data-i18n="img_progress">Sending image</span> <span id="imgProgPct" class="hint" aria-hidden="true"></span></div>
             <p id="imgStatus" class="hint" role="status" aria-live="polite"></p>
             <p class="hint" data-i18n="img_privacy">Your image is sent through our server to Google's Gemini service to be described. It is not stored by this site. Do not upload private photos of other people.</p>
           </form>
           <div>
             <figure class="img-prev" id="imgPrevBox" hidden><img id="imgPrev" alt="Preview of the image you chose" /><figcaption data-i18n="img_prev">Your image</figcaption></figure>
-            <div class="field"><label for="imgOut" data-i18n="img_out">Description</label><textarea id="imgOut" rows="9" readonly></textarea>
-              <div class="btn-row"><button type="button" class="btn ghost" id="imgListen" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="imgCopy" data-i18n="copy">Copy</button></div></div>
+            <div class="field"><label for="imgOut" data-i18n="img_out">Description</label><textarea id="imgOut" rows="9" readonly aria-describedby="imgStatus"></textarea>
+              <div class="btn-row"><button type="button" class="btn ghost" id="imgListen" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="imgCopy" data-i18n="img_copy">Copy description</button><button type="button" class="btn ghost" id="imgAgain" hidden data-i18n="img_again">Generate another description</button></div></div>
           </div>
         </div>
       </section>
@@ -1390,6 +1392,7 @@
   <script src="app.js"></script>
   <script src="tools.js"></script>
   <script src="modules.js"></script>
+  <script src="more-tools.js" defer></script>
   <script src="life.js"></script>
   <script src="alerts.js"></script>
   <script src="bridge-data.js"></script>

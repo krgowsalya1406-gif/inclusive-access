@@ -34,7 +34,8 @@ app.use('/api/auth', limiter(15 * 60 * 1000, 40));
 app.use('/api/ai', limiter(60 * 1000, 15));
 app.use(['/api/learning', '/api/jobs', '/api/emergency'], limiter(60 * 1000, 120));
 app.use('/api/checker', limiter(60 * 1000, 10));
-app.use('/api/vision', limiter(60 * 1000, 8));
+app.use('/api/vision', rateLimit({ windowMs: 60 * 1000, max: Number(process.env.VISION_RATE_LIMIT) || 8, standardHeaders: true, legacyHeaders: false,
+  handler: (req, res) => res.status(429).json({ error: 'You are sending pictures too quickly. Please wait a minute and try again.', code: 'quota' }) }));
 app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(60 * 60 * 1000, 10));
 
 app.use('/api/auth', require('./src/routes/auth'));
@@ -50,6 +51,7 @@ app.use('/api/emergency', require('./src/routes/emergency'));
 app.use('/api/barriers', require('./src/routes/barriers'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/schemes', require('./src/routes/schemes'));
+app.use('/api/forum', require('./src/routes/forum'));
 app.use('/api/notifications', require('./src/routes/notifications'));
 app.use('/api/learning', require('./src/routes/learning'));
 app.use('/api/jobs', require('./src/routes/jobs'));

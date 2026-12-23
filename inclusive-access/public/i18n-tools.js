@@ -171,3 +171,23 @@ Object.assign(I18N.hi, {
   prof_password: 'पासवर्ड बदलें', pw_current: 'मौजूदा पासवर्ड', prof_pw_save: 'पासवर्ड बदलें', pw_short: 'नए पासवर्ड में कम से कम 8 अक्षर होने चाहिए।', pw_changed: 'पासवर्ड बदल गया। बाकी डिवाइस से लॉग आउट कर दिया गया।',
   prof_prefs: 'आपकी सहेजी सेटिंग', prof_prefs_note: 'आप जब भी बदलते हैं, सेटिंग आपके खाते में सहेजी जाती हैं और दूसरे डिवाइस पर लॉग इन करने पर लोड होती हैं।', prof_edit_settings: 'सेटिंग बदलें'
 });
+
+/* Image description: extra messages. Tamil written with AI help, needs a native speaker's review. */
+Object.assign(I18N.en, {
+  img_help: 'JPG, JPEG, PNG, WebP or GIF, up to 15 MB. Large pictures are made smaller in your browser before sending.', img_remove: 'Remove image', img_progress: 'Sending image', img_waiting: 'Image sent. Waiting for the description',
+  img_copy: 'Copy description', img_again: 'Generate another description', img_empty: 'That file is empty. Please choose another image.', img_ready: 'Image chosen: {name}. Press Describe image.',
+  img_removed: 'Image removed. Choose another image.', img_fail: 'The description could not be made. Please try again.', img_network: 'Could not reach the server. Check your internet connection and try again.', img_timeout: 'This is taking too long. Please try again.',
+  img_type: 'Please use a JPG, JPEG, PNG, WebP or GIF image.', img_big: 'That image is too large. Please choose one under 15 MB.'
+});
+Object.assign(I18N.ta, {
+  img_help: 'JPG, JPEG, PNG, WebP அல்லது GIF, 15 MB வரை. பெரிய படங்கள் அனுப்பும் முன் உங்கள் உலாவியிலேயே சிறிதாக்கப்படும்.', img_remove: 'படத்தை நீக்கு', img_progress: 'படம் அனுப்பப்படுகிறது', img_waiting: 'படம் அனுப்பப்பட்டது. விவரிப்புக்காகக் காத்திருக்கிறது',
+  img_copy: 'விவரிப்பை நகலெடு', img_again: 'மற்றொரு விவரிப்பை உருவாக்கு', img_empty: 'அந்தக் கோப்பு காலியாக உள்ளது. வேறு படத்தைத் தேர்ந்தெடுங்கள்.', img_ready: 'படம் தேர்ந்தெடுக்கப்பட்டது: {name}. "படத்தை விவரி" அழுத்துங்கள்.',
+  img_removed: 'படம் நீக்கப்பட்டது. வேறு படத்தைத் தேர்ந்தெடுங்கள்.', img_fail: 'விவரிப்பை உருவாக்க முடியவில்லை. மீண்டும் முயலுங்கள்.', img_network: 'சேவையகத்தை அடைய முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.', img_timeout: 'இது அதிக நேரம் எடுக்கிறது. மீண்டும் முயலுங்கள்.',
+  img_type: 'JPG, JPEG, PNG, WebP அல்லது GIF படத்தைப் பயன்படுத்துங்கள்.', img_big: 'அந்தப் படம் மிகப் பெரியது. 15 MB க்குள் உள்ளதைத் தேர்ந்தெடுங்கள்.'
+});
+if (I18N.hi) Object.assign(I18N.hi, {
+  img_help: 'JPG, JPEG, PNG, WebP या GIF, 15 MB तक। बड़ी तस्वीरें भेजने से पहले आपके ब्राउज़र में छोटी कर दी जाती हैं।', img_remove: 'छवि हटाएँ', img_progress: 'छवि भेजी जा रही है', img_waiting: 'छवि भेज दी गई। विवरण का इंतज़ार है',
+  img_copy: 'विवरण कॉपी करें', img_again: 'एक और विवरण बनाएँ', img_empty: 'यह फ़ाइल खाली है। दूसरी छवि चुनें।', img_ready: 'छवि चुनी गई: {name}। "छवि का वर्णन करें" दबाएँ।',
+  img_removed: 'छवि हटा दी गई। दूसरी छवि चुनें।', img_fail: 'विवरण नहीं बन सका। फिर से कोशिश करें।', img_network: 'सर्वर तक नहीं पहुँच सके। इंटरनेट जाँचें और फिर कोशिश करें।', img_timeout: 'इसमें बहुत समय लग रहा है। फिर कोशिश करें।',
+  img_type: 'कृपया JPG, JPEG, PNG, WebP या GIF छवि का उपयोग करें।', img_big: 'यह छवि बहुत बड़ी है। 15 MB से छोटी चुनें।'
+});

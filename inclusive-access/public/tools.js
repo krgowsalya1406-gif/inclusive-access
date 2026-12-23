@@ -103,14 +103,28 @@
   $('#simpCopy').onclick = () => { const v = $('#simpOut').value; v ? copyText(v) : toast(t('nothing_copy')); };
 
   /* ================= image description ================= */
-  let imgUrl = null;
+  let imgUrl = null, imgData = null, imgBusy = false;
+  const IMG_OK = /^image\/(jpeg|png|webp|gif)$/, IMG_EXT = /\.(jpe?g|png|webp|gif)$/i, IMG_MAX = 15 * 1024 * 1024;
+  function clearImage() {
+    if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = null; imgData = null;
+    $('#imgFile').value = ''; $('#imgPrev').removeAttribute('src'); $('#imgPrevBox').hidden = true; $('#imgRemove').hidden = true;
+    $('#imgOut').value = ''; $('#imgAgain').hidden = true; $('#imgProgWrap').hidden = true;
+  }
   $('#imgFile').addEventListener('change', () => {
-    const f = $('#imgFile').files[0];
-    if (imgUrl) URL.revokeObjectURL(imgUrl);
-    $('#imgOut').value = ''; $('#imgStatus').textContent = '';
-    if (!f) { $('#imgPrevBox').hidden = true; return; }
-    imgUrl = URL.createObjectURL(f); $('#imgPrev').src = imgUrl; $('#imgPrevBox').hidden = false;
+    const f = $('#imgFile').files[0], st = $('#imgStatus');
+    if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = null; imgData = null;
+    $('#imgOut').value = ''; st.textContent = ''; $('#imgAgain').hidden = true;
+    if (!f) { $('#imgPrevBox').hidden = true; $('#imgRemove').hidden = true; return; }
+    // Check the file straight away so the error appears at the file, not after waiting.
+    const okType = IMG_OK.test(f.type) || (!f.type && IMG_EXT.test(f.name));
+    if (!okType) { clearImage(); st.textContent = t('img_type'); $('#imgFile').focus(); return; }
+    if (f.size === 0) { clearImage(); st.textContent = t('img_empty'); $('#imgFile').focus(); return; }
+    if (f.size > IMG_MAX) { clearImage(); st.textContent = t('img_big'); $('#imgFile').focus(); return; }
+    imgUrl = URL.createObjectURL(f); $('#imgPrev').src = imgUrl; $('#imgPrevBox').hidden = false; $('#imgRemove').hidden = false;
+    st.textContent = t('img_ready', { name: f.name });
   });
+  $('#imgPrev').addEventListener('error', () => { if (imgUrl) { clearImage(); $('#imgStatus').textContent = t('img_decode'); } });
+  $('#imgRemove').onclick = () => { clearImage(); $('#imgStatus').textContent = t('img_removed'); $('#imgFile').focus(); };
   // The picture is shrunk in the browser first (max 1600 px, JPEG): faster to send, and it removes hidden camera data.
   function shrink(file) {
     return new Promise((resolve, reject) => {
@@ -129,20 +143,40 @@
       img.src = url;
     });
   }
-  $('#imgForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
+  // XMLHttpRequest (not fetch) because it can report how much of the upload has gone.
+  function sendVision(body, onProgress) {
+    return new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest(); x.open('POST', '/api/vision'); x.setRequestHeader('Content-Type', 'application/json'); x.timeout = 60000;
+      x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
+      x.onload = () => { let j = null; try { j = JSON.parse(x.responseText); } catch { /* not JSON */ } if (x.status >= 200 && x.status < 300 && j) resolve(j); else reject(Object.assign(new Error((j && j.error) || t('img_fail')), { code: (j && j.code) || 'service' })); };
+      x.onerror = () => reject(Object.assign(new Error(t('img_network')), { code: 'network' }));
+      x.ontimeout = () => reject(Object.assign(new Error(t('img_timeout')), { code: 'timeout' }));
+      x.send(JSON.stringify(body));
+    });
+  }
+  async function describe(again) {
+    if (imgBusy) return;
     const f = $('#imgFile').files[0], btn = $('#imgGo'), st = $('#imgStatus');
     if (!f) { st.textContent = t('img_none'); $('#imgFile').focus(); return; }
-    if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) { st.textContent = t('img_type'); return; }
-    if (f.size > 15 * 1024 * 1024) { st.textContent = t('img_big'); return; }
-    busy(btn, true); st.innerHTML = spinner(t('img_working')); $('#imgOut').value = '';
+    if (!(IMG_OK.test(f.type) || (!f.type && IMG_EXT.test(f.name)))) { st.textContent = t('img_type'); return; }
+    if (f.size > IMG_MAX) { st.textContent = t('img_big'); return; }
+    imgBusy = true; busy(btn, true); $('#imgAgain').disabled = true; $('#imgOut').value = ''; st.innerHTML = spinner(t('img_working'));
+    const wrap = $('#imgProgWrap'), prog = $('#imgProg');
     try {
-      const image = await shrink(f);
-      const r = await api('/vision', { method: 'POST', body: { image, mime: 'image/jpeg', lang: IA.prefs.lang, detail: $('#imgDetail').value } });
-      $('#imgOut').value = r.description; st.textContent = t('img_done');
-    } catch (err) { st.textContent = err.message === 'decode' ? t('img_decode') : err.message; }
-    finally { busy(btn, false); }
-  });
+      if (!imgData || !again) imgData = await shrink(f);
+      wrap.hidden = false; prog.value = 0; $('#imgProgPct').textContent = '0%'; $('#imgProgLbl').textContent = t('img_progress');
+      const r = await sendVision({ image: imgData, mime: 'image/jpeg', lang: IA.prefs.lang, detail: $('#imgDetail').value, again: !!again }, (p) => {
+        prog.value = p; $('#imgProgPct').textContent = p + '%'; if (p >= 100) $('#imgProgLbl').textContent = t('img_waiting');
+      });
+      $('#imgOut').value = r.description; st.textContent = t('img_done'); $('#imgAgain').hidden = false;
+      $('#imgOut').focus(); // moves a screen reader straight onto the new description
+    } catch (err) {
+      imgData = err.message === 'decode' ? null : imgData;
+      st.textContent = err.message === 'decode' ? t('img_decode') : (err.message === 'read' || err.message === 'blob') ? t('img_decode') : err.message;
+    } finally { wrap.hidden = true; busy(btn, false); $('#imgAgain').disabled = false; imgBusy = false; }
+  }
+  $('#imgForm').addEventListener('submit', (e) => { e.preventDefault(); describe(false); });
+  $('#imgAgain').onclick = () => describe(true);
   $('#imgListen').onclick = () => { const v = $('#imgOut').value.trim(); v ? IA.speak(v, t('img_out')) : toast(t('nothing_copy')); };
   $('#imgCopy').onclick = () => { const v = $('#imgOut').value; v ? copyText(v) : toast(t('nothing_copy')); };
 

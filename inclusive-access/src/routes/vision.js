@@ -3,6 +3,11 @@
 const express = require('express');
 const GEMINI_BASE = process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com'; // override only for tests
 const router = express.Router();
+// Current stable Gemini models with image input. gemini-2.0-flash (the old default) was shut down by Google on 1 June 2026,
+// which is why descriptions stopped working. GEMINI_MODEL (if set) is tried first, then these.
+const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const models = () => [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
+const fail = (res, status, code, error) => res.status(status).json({ error, code });
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 const TYPES = { 'image/jpeg': 'ffd8ff', 'image/png': '89504e47', 'image/webp': null, 'image/gif': '47494638' };
@@ -17,42 +22,60 @@ function looksLike(type, buf) {
 // POST /api/vision { image: "<base64>", mime: "image/png", lang: "en"|"ta"|"hi", detail: "short"|"full" }
 router.post('/', wrap(async (req, res) => {
   const { image, mime, lang = 'en', detail = 'full' } = req.body || {};
-  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Image description is not switched on for this site yet (no GEMINI_API_KEY is set on the server).' });
-  if (typeof image !== 'string' || !image) return res.status(400).json({ error: 'Please choose an image.' });
-  if (!(mime in TYPES)) return res.status(400).json({ error: 'Please use a JPG, PNG, WebP or GIF image.' });
-  if (!/^[A-Za-z0-9+/=\s]+$/.test(image)) return res.status(400).json({ error: 'The image data is not valid.' });
+  if (!process.env.GEMINI_API_KEY) return fail(res, 503, 'nokey', 'Image description is not switched on for this site yet (no GEMINI_API_KEY is set on the server).');
+  if (typeof image !== 'string' || !image) return fail(res, 400, 'noimage', 'Please choose an image.');
+  if (!(mime in TYPES)) return fail(res, 400, 'type', 'Please use a JPG, PNG, WebP or GIF image.');
+  if (!/^[A-Za-z0-9+/=\s]+$/.test(image)) return fail(res, 400, 'invalid', 'The image data is not valid.');
   const buf = Buffer.from(image, 'base64');
-  if (!buf.length) return res.status(400).json({ error: 'The image is empty.' });
-  if (buf.length > MAX_BYTES) return res.status(413).json({ error: 'That image is too large. Please use one under 5 MB.' });
-  if (!looksLike(mime, buf)) return res.status(400).json({ error: 'The file does not match its image type.' });
+  if (!buf.length) return fail(res, 400, 'empty', 'The image is empty.');
+  if (buf.length > MAX_BYTES) return fail(res, 413, 'large', 'That image is too large. Please use one under 5 MB.');
+  if (!looksLike(mime, buf)) return fail(res, 400, 'mismatch', 'The file does not match its image type.');
   const language = LANGS[lang] || 'English';
+  const again = req.body.again === true;
   const prompt = (detail === 'short'
-    ? 'Write one short alt-text sentence (under 125 characters) for this image.'
-    : 'Describe this image for a blind or low-vision person. Start with one sentence summary. Then give the important details: people, objects, setting, colours, and any visible text (quote it exactly). Say what the image seems to be for if it is clear. Do not guess names of people. Say plainly if something is unclear.')
-    + ` Use simple, plain words. Write the answer in ${language}.`;
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
-  let r;
-  try {
-    r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: buf.toString('base64') } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 700 } }),
-      signal: AbortSignal.timeout(25000)
-    });
-  } catch (e) {
-    return res.status(504).json({ error: 'The image service took too long or could not be reached. Please try again.' });
+    ? 'Write alt text for this image for a screen reader: one short, meaningful sentence under 125 characters. Say what matters most. Do not start with "image of" or "picture of". No extra detail.'
+    : 'Describe this image for a blind or low-vision person, in simple, plain words. Start with one sentence that sums up the whole image. Then describe what is visible: the people (how many, what they are doing, clothes, expressions), the objects, the surroundings, the activities, colours and anything else that matters to understand it. Quote any visible text exactly. Say what the image seems to be for if that is clear. Do not guess the names of real people. Say plainly if something is unclear.')
+    + (again ? ' Use different wording from a typical first answer.' : '')
+    + ` Write the answer in ${language}.`;
+  const body = JSON.stringify({
+    contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: buf.toString('base64') } }] }],
+    // Newer Gemini models spend part of this budget on internal "thinking", so it is generous. Short alt text needs little.
+    generationConfig: { temperature: again ? 0.7 : 0.2, maxOutputTokens: detail === 'short' ? 1024 : 3072 }
+  });
+  let r = null, lastStatus = 0, apiMsg = '';
+  for (const model of models()) {
+    try {
+      r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, body, signal: AbortSignal.timeout(40000)
+      });
+    } catch (e) {
+      return fail(res, 504, 'timeout', 'The image service took too long or could not be reached. Check your connection and try again.');
+    }
+    if (r.ok) break;
+    lastStatus = r.status;
+    try { apiMsg = String(((await r.json()).error || {}).message || ''); } catch { apiMsg = ''; }
+    // Only the status code and Google's reason text are logged, never the image or the prompt.
+    console.error('Vision API error', r.status, model, apiMsg.slice(0, 160));
+    if (r.status !== 404) break; // 404 means this model name is retired or unknown: try the next one
+    r = null;
   }
-  if (!r.ok) {
-    console.error('Vision API error', r.status);
-    const msg = r.status === 429 ? 'The image service is busy right now. Please try again in a minute.'
-      : (r.status === 400 || r.status === 403) ? 'The image service refused the request. Check that the server key is valid.'
-      : 'The image service had a problem. Please try again.';
-    return res.status(502).json({ error: msg });
+  if (!r || !r.ok) {
+    if (lastStatus === 404) return fail(res, 502, 'model', 'The image service model is no longer available. The site owner needs to update the GEMINI_MODEL setting.');
+    if (lastStatus === 429) return fail(res, 429, 'quota', 'The image service is busy or its free limit is used up for now. Please try again in a minute or later.');
+    if (lastStatus === 400 && /api key/i.test(apiMsg)) return fail(res, 502, 'key', 'The Gemini API key on the server is not valid. The site owner needs to check GEMINI_API_KEY.');
+    if (lastStatus === 401 || lastStatus === 403) return fail(res, 502, 'key', 'The Gemini API key on the server was refused or is not allowed to use this service. The site owner needs to check GEMINI_API_KEY.');
+    if (lastStatus === 400) return fail(res, 502, 'rejected', 'The image service could not accept this image. Try a different image.');
+    return fail(res, 502, 'service', 'The image service had a problem. Please try again.');
   }
-  const data = await r.json();
+  let data;
+  try { data = await r.json(); } catch { return fail(res, 502, 'empty', 'The image service sent a reply that could not be read. Please try again.'); }
   const cand = data.candidates && data.candidates[0];
-  const out = cand && cand.content && cand.content.parts && cand.content.parts.map((p) => p.text || '').join('').trim();
-  if (!out) return res.status(502).json({ error: cand && cand.finishReason === 'SAFETY' ? 'The service could not describe this image.' : 'No description came back. Please try another image.' });
+  // "thought" parts are the model's private reasoning, not the answer.
+  const out = cand && cand.content && cand.content.parts && cand.content.parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+  if (!out) {
+    const why = (cand && cand.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason) || '';
+    return fail(res, 502, /SAFETY|BLOCK|PROHIB|IMAGE_SAFETY/i.test(why) ? 'blocked' : 'empty', /SAFETY|BLOCK|PROHIB|IMAGE_SAFETY/i.test(why) ? 'The service could not describe this image.' : 'No description came back. Please try again or use another image.');
+  }
   res.json({ description: out, lang: LANGS[lang] ? lang : 'en' });
 }));
 

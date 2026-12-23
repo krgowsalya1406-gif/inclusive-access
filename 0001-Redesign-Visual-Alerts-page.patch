@@ -1,0 +1,57 @@
+From f86207ce18b4bd19112e8f03a2ca04c822656a96 Mon Sep 17 00:00:00 2001
+From: "Gowsalya K.R" <krgowsalya1406-gif@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 08:44:31 +0000
+Subject: [PATCH] Redesign Visual Alerts page
+
+---
+ inclusive-access/public/styles.css | 23 +++++++++++++++++++++++
+ inclusive-access/public/sw.js      |  2 +-
+ 2 files changed, 24 insertions(+), 1 deletion(-)
+
+diff --git a/inclusive-access/public/styles.css b/inclusive-access/public/styles.css
+index 40ba500..7dbd183 100644
+--- a/inclusive-access/public/styles.css
++++ b/inclusive-access/public/styles.css
+@@ -828,3 +828,26 @@ html[data-theme="dark"] .alert-bar.hc, html[data-theme="dark"] .alert-full.hc .a
+ .alp-stage .alert-bar.in { align-items: flex-start; }
+ .alp-stage .alert-full.in { align-items: end; padding-bottom: .75rem; }
+ #emMap { height: 16rem; border-radius: 12px; border: 1px solid var(--line); margin-top: .75rem; position: relative; z-index: 0; }
++
++/* ---------- Visual Alerts redesign ---------- */
++#view-alerts .page-head { background: linear-gradient(120deg, var(--brand), color-mix(in srgb, var(--brand) 65%, #000)); color: var(--brand-ink); border-radius: 20px; padding: 1.5rem; }
++#view-alerts .page-head :is(h1, p) { color: inherit; margin: 0; }
++#view-alerts .section { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 1.25rem; margin: 1rem 0; box-shadow: 0 6px 20px rgb(30 15 90 / .07); }
++#view-alerts .section > h2 { margin-top: 0; font-size: 1.25rem; }
++#view-alerts .alp-card { background: var(--tint); border: 0; border-radius: 16px; padding: 1.1rem; }
++#view-alerts .alp-card h3 .ic { box-sizing: content-box; padding: .5rem; border-radius: 12px; background: var(--brand); color: var(--brand-ink); }
++#view-alerts .alp-state { font-size: 1.6rem; }
++#view-alerts .alp-card .btn { width: 100%; justify-content: center; }
++#view-alerts .alp-prof { border-radius: 999px; padding: .5rem 1.1rem; }
++#view-alerts .alp-set { border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
++#view-alerts .alp-set .fieldset { border: 0; padding: 0; }
++#view-alerts input[type="checkbox"] { appearance: none; flex: none; width: 2.6rem; height: 1.5rem; margin: 0; border: 2px solid var(--muted); border-radius: 99px; cursor: pointer;
++  background: radial-gradient(circle at .65rem 50%, var(--muted) .45rem, transparent .5rem); }
++#view-alerts input[type="checkbox"]:checked { border-color: var(--brand); background: radial-gradient(circle at 1.75rem 50%, var(--brand-ink) .45rem, transparent .5rem) var(--brand); }
++#view-alerts label.check { display: flex; align-items: center; gap: .7rem; min-height: 2.5rem; }
++#view-alerts :is(select, input[type="text"]) { width: 100%; border-radius: 12px; }
++#view-alerts input[type="range"] { width: 100%; accent-color: var(--brand); }
++#view-alerts .alp-stage { border-style: dashed; border-radius: 16px; background: var(--tint); }
++#view-alerts .alp-cat { border: 1px solid var(--line); border-radius: 14px; padding: .9rem; background: var(--tint); }
++#view-alerts .alp-cat:hover { border-color: var(--brand); }
++@media (max-width: 600px) { #view-alerts .section, #view-alerts .page-head { padding: 1rem; border-radius: 14px; } }
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index 3f0a580..4364e72 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,7 +2,7 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v22b';
++const VERSION = 'ia-v23';
+ const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/alerts.js', '/i18n-alerts.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 
+-- 
+2.43.0
+

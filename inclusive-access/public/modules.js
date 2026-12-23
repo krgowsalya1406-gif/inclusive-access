@@ -394,91 +394,8 @@
   $('#smSimple').onchange = (e) => setPref('simpleMode', e.target.checked);
   $('#smFocusPref').onchange = (e) => setPref('readingMode', e.target.checked ? 'focus' : 'normal');
 
-  /* ================= Communication Bridge ================= */
-  // Tamil wording was written by an AI and needs native-speaker review before launch.
-  const BUILT = {
-    needs: [['💧', 'Water', 'தண்ணீர்', 'I need water.', 'எனக்குத் தண்ணீர் வேண்டும்.'], ['🍚', 'Food', 'உணவு', 'I am hungry.', 'எனக்குப் பசிக்கிறது.'], ['🚻', 'Toilet', 'கழிவறை', 'I need to use the toilet.', 'நான் கழிவறைக்குச் செல்ல வேண்டும்.'], ['🆘', 'Help', 'உதவி', 'Please help me.', 'தயவுசெய்து எனக்கு உதவுங்கள்.'], ['💊', 'Medicine', 'மருந்து', 'I need my medicine.', 'எனக்கு என் மருந்து வேண்டும்.'], ['😣', 'Pain', 'வலி', 'I am in pain.', 'எனக்கு வலிக்கிறது.'], ['🛏️', 'Rest', 'ஓய்வு', 'I want to rest.', 'நான் ஓய்வெடுக்க வேண்டும்.']],
-    feelings: [['😊', 'Happy', 'மகிழ்ச்சி', 'I am happy.', 'நான் மகிழ்ச்சியாக இருக்கிறேன்.'], ['😢', 'Sad', 'வருத்தம்', 'I feel sad.', 'எனக்கு வருத்தமாக இருக்கிறது.'], ['😨', 'Scared', 'பயம்', 'I am scared.', 'எனக்குப் பயமாக இருக்கிறது.'], ['🥶', 'Cold', 'குளிர்', 'I am cold.', 'எனக்குக் குளிர்கிறது.'], ['🥵', 'Hot', 'வெப்பம்', 'I am hot.', 'எனக்கு வெப்பமாக இருக்கிறது.'], ['🤒', 'Unwell', 'உடல்நலமில்லை', 'I do not feel well.', 'எனக்கு உடல்நிலை சரியில்லை.']],
-    questions: [['🚻', 'Where toilet?', 'கழிவறை எங்கே?', 'Where is the toilet?', 'கழிவறை எங்கே இருக்கிறது?'], ['💰', 'How much?', 'விலை?', 'How much does this cost?', 'இதன் விலை என்ன?'], ['🔁', 'Say again', 'மீண்டும்', 'Can you say that again?', 'மீண்டும் சொல்ல முடியுமா?'], ['🐢', 'Slowly', 'மெதுவாக', 'Please speak slowly.', 'தயவுசெய்து மெதுவாகப் பேசுங்கள்.'], ['❓', 'Do not understand', 'புரியவில்லை', 'I do not understand.', 'எனக்குப் புரியவில்லை.'], ['🕒', 'Time?', 'நேரம்?', 'What time is it?', 'இப்போது மணி என்ன?']],
-    polite: [['👋', 'Hello', 'வணக்கம்', 'Hello.', 'வணக்கம்.'], ['🙏', 'Thank you', 'நன்றி', 'Thank you.', 'நன்றி.'], ['🤝', 'Please', 'தயவுசெய்து', 'Please.', 'தயவுசெய்து.'], ['😔', 'Sorry', 'மன்னிக்கவும்', 'Sorry.', 'மன்னிக்கவும்.'], ['✅', 'Yes', 'ஆம்', 'Yes.', 'ஆம்.'], ['❌', 'No', 'இல்லை', 'No.', 'இல்லை.'], ['✋', 'Wait', 'காத்திருங்கள்', 'Please wait.', 'தயவுசெய்து காத்திருங்கள்.'], ['💬', 'I use this to speak', 'இது என் குரல்', 'I use this device to speak.', 'நான் பேசுவதற்கு இந்தச் சாதனத்தைப் பயன்படுத்துகிறேன்.']]
-  };
-  const br = { group: 'needs', mine: [], local: store.get('ia_cards', []) };
-  const brLang = () => (document.querySelector('input[name=brLang]:checked') || {}).value || 'en';
-  const brAppend = (text) => { const el = $('#brText'); el.value = (el.value.trim() + ' ' + text).trim(); el.focus(); if ($('#brAuto').checked) brSpeak(); };
-  function brSpeak() {
-    const v = $('#brText').value.trim(); if (!v) { $('#brStatus').textContent = t('bridge_empty'); $('#brText').focus(); return; }
-    $('#brStatus').textContent = ''; IA.speak(v, t('nav_bridge'), scriptLang(v, brLang()));
-    if (!br.logged) { br.logged = true; logActivity('communicate', t('act_bridge')); }
-  }
-  function renderBuiltIn() {
-    $('#brTabs').innerHTML = Object.keys(BUILT).map((g) => `<button type="button" data-g="${g}" aria-pressed="${g === br.group}">${esc(t('bg_' + g))}</button>`).join('');
-    const lang = brLang();
-    $('#brGrid').innerHTML = BUILT[br.group].map((c, i) => `<li><button type="button" class="aac-card" data-b="${i}" lang="${lang}"><span class="em" aria-hidden="true">${c[0]}</span><span>${esc(lang === 'ta' ? c[2] : c[1])}</span></button></li>`).join('');
-  }
-  $('#brTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b) { br.group = b.dataset.g; renderBuiltIn(); } });
-  $('#brGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (b) { const c = BUILT[br.group][+b.dataset.b]; brAppend(brLang() === 'ta' ? c[4] : c[3]); } });
-  $$('input[name=brLang]').forEach((r) => r.addEventListener('change', () => { renderBuiltIn(); renderMine(); }));
-  async function loadMine() {
-    if (IA.user) { try { br.mine = (await api('/cards')).cards; } catch { br.mine = []; } } else br.mine = br.local;
-    renderMine();
-  }
-  function renderMine() {
-    const lang = brLang();
-    $('#brMine').innerHTML = br.mine.length ? br.mine.map((c, i) => `<li><button type="button" class="aac-card" data-m="${i}" lang="${lang}"><span class="em" aria-hidden="true">${esc(c.icon || '💬')}</span><span>${esc(c.label)}</span></button><button type="button" class="btn ghost" data-del="${i}" aria-label="${esc(t('bridge_delete', { name: c.label }))}">${esc(t('delete'))}</button></li>`).join('') : `<li class="hint">${esc(t('bridge_none'))}</li>`;
-    $('#brMineNote').textContent = t(IA.user ? 'bridge_note_acct' : 'bridge_note_dev');
-    $('#brMove').hidden = !(IA.user && br.local.length);
-  }
-  $('#brMine').addEventListener('click', async (e) => {
-    const m = e.target.closest('[data-m]'), d = e.target.closest('[data-del]');
-    if (m) { const c = br.mine[+m.dataset.m]; brAppend(brLang() === 'ta' ? (c.text_ta || c.text_en) : (c.text_en || c.text_ta)); }
-    if (d) {
-      const c = br.mine[+d.dataset.del];
-      if (IA.user) { try { await api('/cards/' + c.id, { method: 'DELETE' }); } catch (err) { return toast(err.message); } } else { br.local.splice(+d.dataset.del, 1); store.set('ia_cards', br.local); }
-      await loadMine(); $('#brfLabel').focus(); toast(t('bridge_deleted'));
-    }
-  });
-  $('#brForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const c = { label: $('#brfLabel').value.trim(), icon: $('#brfIcon').value.trim(), text_en: $('#brfEn').value.trim(), text_ta: $('#brfTa').value.trim() };
-    if (!c.label || (!c.text_en && !c.text_ta)) { $('#brfStatus').textContent = t('bridge_f_need'); $('#brfLabel').focus(); return; }
-    try {
-      if (IA.user) await api('/cards', { method: 'POST', body: c });
-      else { if (br.local.length >= 60) throw new Error(t('bridge_f_max')); br.local.push(c); store.set('ia_cards', br.local); }
-      ['brfLabel', 'brfIcon', 'brfEn', 'brfTa'].forEach((id) => { $('#' + id).value = ''; });
-      $('#brfStatus').textContent = t('bridge_added'); await loadMine();
-    } catch (err) { $('#brfStatus').textContent = err.message; }
-  });
-  $('#brMove').onclick = async () => {
-    try { for (const c of br.local) await api('/cards', { method: 'POST', body: c }); br.local = []; store.set('ia_cards', []); await loadMine(); toast(t('bridge_moved')); }
-    catch (err) { $('#brfStatus').textContent = err.message; }
-  };
-  $('#brSpeak').onclick = brSpeak; $('#brStop').onclick = IA.stopSpeaking;
-  $('#brClear').onclick = () => { $('#brText').value = ''; $('#brText').focus(); };
-  $('#brBack').onclick = () => { $('#brText').value = $('#brText').value.trim().split(/\s+/).slice(0, -1).join(' '); $('#brText').focus(); };
-  $('#brSave').onclick = () => {
-    const v = $('#brText').value.trim(); if (!v) { $('#brStatus').textContent = t('bridge_empty'); return; }
-    $(scriptLang(v, brLang()) === 'ta' ? '#brfTa' : '#brfEn').value = v; $('#brfLabel').value = v.split(/\s+/).slice(0, 3).join(' ').slice(0, 40); $('#brfLabel').focus(); $('#brfLabel').select();
-    $('#brfStatus').textContent = t('bridge_save_hint');
-  };
-  $('#brAuto').checked = store.get('ia_bauto', false); $('#brAuto').onchange = (e) => store.set('ia_bauto', e.target.checked);
-  // speech to text for the other person
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let hear = null;
-  function stopHearing() { if (hear) { const h = hear; hear = null; h.onend = null; try { h.stop(); } catch { /* already stopped */ } } $('#brHear').setAttribute('aria-pressed', 'false'); $('#brHearTxt').textContent = t('bridge_hear'); }
-  $('#brHear').onclick = () => {
-    if (!SR) { $('#brHearStatus').textContent = t('stt_unsupported'); return; }
-    if (hear) { stopHearing(); $('#brHearStatus').textContent = ''; return; }
-    IA.stopCommands();
-    const r = new SR(); r.lang = I18N.speech[brLang()]; r.continuous = true; r.interimResults = true;
-    let finalText = $('#brHeard').value ? $('#brHeard').value + ' ' : '';
-    r.onresult = (ev) => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const tr = ev.results[i][0].transcript; if (ev.results[i].isFinal) finalText += tr + ' '; else interim += tr; } $('#brHeard').value = (finalText + interim).trim(); };
-    r.onerror = (ev) => { $('#brHearStatus').textContent = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? t('stt_denied') : ev.error === 'no-speech' ? t('stt_nospeech') : t('stt_stopped'); if (ev.error !== 'no-speech') stopHearing(); };
-    r.onend = () => { if (hear === r) { try { r.start(); } catch { stopHearing(); } } };
-    try { r.start(); hear = r; $('#brHear').setAttribute('aria-pressed', 'true'); $('#brHearTxt').textContent = t('bridge_hear_stop'); $('#brHearStatus').textContent = t('stt_listening'); }
-    catch { $('#brHearStatus').textContent = t('stt_stopped'); }
-  };
-  $('#brHearClear').onclick = () => { $('#brHeard').value = ''; };
-  document.addEventListener('ia:view', (e) => { if (e.detail !== 'bridge') stopHearing(); });
+  /* The Communication Bridge now lives in bridge.js (cards in bridge-data.js). */
+  IA.logActivity = logActivity;
 
   /* ================= Accessibility Passport ================= */
   const NEED_PLAN = {
@@ -561,7 +478,7 @@
     if (!pw) { st.textContent = t('pp_delete_need'); $('#ppDelPass').focus(); return; }
     try {
       await api('/auth/me', { method: 'DELETE', body: { password: pw } });
-      IA.setToken(null); IA.user = null; ['ia_cards', 'ia_checks'].forEach((k) => store.set(k, null)); $('#ppDelPass').value = '';
+      IA.setToken(null); IA.user = null; ['ia_cards', 'ia_bridge', 'ia_checks'].forEach((k) => store.set(k, null)); $('#ppDelPass').value = '';
       toast(t('pp_deleted')); IA.navigate('home');
     } catch (err) { st.textContent = err.message; }
   });
@@ -720,7 +637,6 @@
     if (v === 'tools') renderTools();
     if (v === 'passport') syncPassport();
     if (v === 'smart') syncPassport();
-    if (v === 'bridge') { renderBuiltIn(); loadMine(); }
     if (v === 'routes') { fillCats(); initMap(); }
     if (v === 'activity') renderActivity();
     if (v === 'admin') renderAdmin();
@@ -730,7 +646,6 @@
     $('#navAdmin').hidden = !(IA.user && IA.user.isAdmin);
     if (IA.view === 'admin') renderAdmin();
     if (IA.view === 'activity') renderActivity();
-    if (IA.view === 'bridge') loadMine();
     if (IA.view === 'passport' || IA.view === 'smart') syncPassport();
     if (IA.view === 'tools') renderTools();
   });

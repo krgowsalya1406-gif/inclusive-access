@@ -22,7 +22,7 @@
 - **World Reader** (`#/reader`): photo, upload or live camera -> OCR -> listen (Tamil/English) -> translate Tamil <-> English (AI) -> "describe the surroundings" (Gemini vision).
 - **Barrier Radar** (`#/checker`): the original source checker plus the **axe-core** engine run in the browser on a cleaned, sandboxed copy of the page. Score, fixes, downloadable report.
 - **Smart Mode** (`#/smart`): simple interface switch, simple sentences, small tick-off steps with progress, one-piece-at-a-time reader.
-- **Communication Bridge** (`#/bridge`): picture cards in English and Tamil, your own cards (account or device), text-to-speech, speech-to-text "listen" for the other person.
+- **Communication Bridge** (`#/bridge`): an AAC page: sentence builder, picture cards in English, Tamil and Hindi, your own cards, favourite sentences, full-screen mode, quick profiles and "listen" for the other person (see "Communication Bridge" below).
 - **Accessibility Passport** (`#/passport`): needs -> suggested settings (applied only when you press Apply), quick controls, download / load a passport file, download all data, delete account.
 - **Accessible Routes** (`#/routes`): Leaflet map + OpenStreetMap data (wheelchair, ramps, entrances, lifts, toilets) shown exactly as recorded ("Not recorded" otherwise), community barrier reports (shown as unverified), admin review.
 - **Emergency Support Centre** (`#/emergency`): not an emergency service (stated on the page). Verified India helpline numbers with sources and check date, ready messages in English/Tamil (speak, full screen, flash and vibrate), your own messages, trusted contacts and sending by SMS/WhatsApp **only after you confirm**; location is added only if you tick it. Contacts and messages stay on the device.
@@ -85,7 +85,7 @@ public/                   index.html, styles.css, theme-init.js, app.js (core), 
 | POST | /api/ai/chat | `{message,history,lang}` or `{mode:'simplify',message,lang}` |
 | POST | /api/feedback | optional auth |
 | POST | /api/ai/chat | also `{mode:'form'}` (explain a form), `{mode:'steps'}`, `{mode:'translate',to:'ta'|'en'}` |
-| GET/POST/DELETE | /api/cards(/:id) | communication cards, Bearer token |
+| GET/POST/PUT/DELETE | /api/cards(/:id), PUT /api/cards/order | communication cards (name, English/Tamil/Hindi sentence, category, favourite, small picture), Bearer token |
 | GET/POST/DELETE | /api/activity | private history (titles only), Bearer token |
 | GET | /api/barriers?lat=&lng=&km= | public community reports near a point (no reporter details) |
 | POST/DELETE | /api/barriers(/:id) | report / delete own report, Bearer token, 10 a day |
@@ -152,3 +152,15 @@ The Visual Alerts page (`#/alerts`, `public/alerts.js`) is also the alert engine
 - **History:** the last 50 alerts (type, time, method, source), local only and clearable. Custom alert text is not stored.
 
 Not testable in the build environment: real phone vibration hardware, real Tamil and Hindi system voices, and a real microphone (the tests use a controllable audio source standing in for the microphone).
+
+## Communication Bridge
+One module at `#/bridge` (code: `public/bridge.js`, card data: `public/bridge-data.js`, texts: `public/i18n-bridge.js`; cards API: `src/routes/cards.js`).
+- **Sentence builder:** tap cards or word cards, or type. Delete last word, Clear, Speak, Stop (stops speech at once), "Speak as soon as I tap a card", save a sentence as a card or as a favourite sentence.
+- **Suggestions:** fixed rules over the chosen cards (for example I + want + water gives "I want water."). Each can be accepted, edited or rejected. These are simple rules, not AI.
+- **Picture cards:** Basic Needs, Feelings, Questions, Polite Words, Medical, Social, School / College and Travel, each with an icon, a label and a sentence in English, Tamil and Hindi. Search works across all languages. Star a card to keep it in Favourites.
+- **My cards:** name, emoji or an uploaded picture (shrunk to 160 px in the browser), a sentence in each language, category, favourite, edit, delete, reorder. Kept on this device (`ia_cards`) unless you are logged in, then in your account (`comm_cards`); "move device cards to my account" is offered once.
+- **My favourite sentences:** kept on this device only (`ia_bridge`), with categories, speak, edit, delete, show full screen.
+- **Quick profiles:** Home, Hospital, School / College, Travel, Emergency put the relevant cards first.
+- **Full-screen mode:** black and white, very large text, previous / next (also arrow keys), Exit (also Escape), optional automatic speech.
+- **Listen:** browser speech recognition in English, Tamil or Hindi, shown as large text, with Copy, Read aloud and Clear. This site never records or stores audio, but Chrome and Edge may send it to their own speech service. Which languages work depends on the browser.
+- **Limits:** speaking Tamil or Hindi needs a voice for that language on the device. If there is none the page says so and does not read it with a wrong voice; use full screen to show the message. The Tamil and Hindi wording was written with AI help and needs a native speaker's review.

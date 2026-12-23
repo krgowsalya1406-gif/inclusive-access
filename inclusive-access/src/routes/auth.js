@@ -141,7 +141,7 @@ router.get('/export', requireAuth, wrap(async (req, res) => {
   res.json({
     exportedAt: new Date().toISOString(), profile: { name: user.name, email: user.email, role: user.role, createdAt: user.created_at }, preferences: JSON.parse(user.preferences || '{}'),
     saved: await db.query('SELECT r.title, s.saved_at FROM saved_resources s JOIN resources r ON r.id = s.resource_id WHERE s.user_id = $1', [req.userId]),
-    communicationCards: await db.query('SELECT label, text_en, text_ta, icon FROM comm_cards WHERE user_id = $1', [req.userId]),
+    communicationCards: await db.query('SELECT label, text_en, text_ta, text_hi, icon, category, favourite FROM comm_cards WHERE user_id = $1 ORDER BY sort_order, id', [req.userId]),
     activity: await db.query('SELECT kind, title, created_at FROM activity WHERE user_id = $1 ORDER BY id DESC', [req.userId]),
     barrierReports: await db.query('SELECT category, place_name, description, status, created_at FROM barrier_reports WHERE user_id = $1', [req.userId]),
     emergencyContacts: await db.query('SELECT name, phone, relationship, is_primary FROM em_contacts WHERE user_id = $1', [req.userId]),

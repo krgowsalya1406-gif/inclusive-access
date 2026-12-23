@@ -95,6 +95,17 @@ const call = async (path, { method = 'GET', body, token } = {}) => {
   r = await call('/api/cards', { token: a.token }); assert.strictEqual(r.data.cards.length, 1);
   r = await call('/api/cards', { token: boss.token }); assert.strictEqual(r.data.cards.length, 0, 'cards are private');
   r = await call('/api/cards/' + cardId, { method: 'DELETE', token: boss.token }); r = await call('/api/cards', { token: a.token }); assert.strictEqual(r.data.cards.length, 1, 'cannot delete another user\'s card');
+  // edit, favourite, Hindi sentence, category, picture and order
+  r = await call('/api/cards/' + cardId, { method: 'PUT', token: boss.token, body: { label: 'X', text_en: 'x' } }); assert.strictEqual(r.status, 404, 'cannot edit another user\'s card');
+  r = await call('/api/cards/' + cardId, { method: 'PUT', token: a.token, body: { label: '' } }); assert.strictEqual(r.status, 400);
+  r = await call('/api/cards/' + cardId, { method: 'PUT', token: a.token, body: { label: 'Drink', text_en: 'I need a drink.', text_hi: 'मुझे पानी चाहिए।', icon: '🥤', category: 'bogus', favourite: true, picture: 'javascript:alert(1)' } });
+  assert.strictEqual(r.status, 200); assert.strictEqual(r.data.card.text_hi, 'मुझे पानी चाहिए।'); assert.strictEqual(r.data.card.category, 'needs', 'unknown category falls back'); assert.strictEqual(r.data.card.favourite, true); assert.strictEqual(r.data.card.picture, '', 'only image data URLs are kept');
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  r = await call('/api/cards', { method: 'POST', token: a.token, body: { label: 'Bus', text_hi: 'बस कहाँ है?', category: 'travel', picture: png } }); assert.strictEqual(r.status, 201); assert.strictEqual(r.data.card.picture, png); assert.strictEqual(r.data.card.category, 'travel');
+  const card2 = r.data.card.id;
+  r = await call('/api/cards/order', { method: 'PUT', token: a.token, body: { ids: [card2, cardId] } }); assert.deepStrictEqual(r.data.cards.map((c) => c.id), [card2, cardId], 'reorder');
+  r = await call('/api/cards/order', { method: 'PUT', token: boss.token, body: { ids: [cardId, card2] } }); r = await call('/api/cards', { token: a.token }); assert.deepStrictEqual(r.data.cards.map((c) => c.id), [card2, cardId], 'cannot reorder another user\'s cards');
+  r = await call('/api/cards/' + card2, { method: 'DELETE', token: a.token });
   r = await call('/api/cards/' + cardId, { method: 'DELETE', token: a.token }); r = await call('/api/cards', { token: a.token }); assert.strictEqual(r.data.cards.length, 0);
 
   // activity

@@ -5,7 +5,7 @@ const GEMINI_BASE = process.env.GEMINI_BASE_URL || 'https://generativelanguage.g
 const router = express.Router();
 // Current stable Gemini models with image input. gemini-2.0-flash (the old default) was shut down by Google on 1 June 2026,
 // which is why descriptions stopped working. GEMINI_MODEL (if set) is tried first, then these.
-const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'];
 const models = () => [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
 const fail = (res, status, code, error) => res.status(status).json({ error, code });
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -43,13 +43,19 @@ router.post('/', wrap(async (req, res) => {
     generationConfig: { temperature: again ? 0.7 : 0.2, maxOutputTokens: detail === 'short' ? 1024 : 3072 }
   });
   let r = null, lastStatus = 0, apiMsg = '';
+  // The browser gives up after 60 seconds, so all attempts together stay under that.
+  const deadline = Date.now() + 55000;
   for (const model of models()) {
+    const left = deadline - Date.now();
+    if (left < 3000) break;
     try {
       r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, body, signal: AbortSignal.timeout(40000)
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, body, signal: AbortSignal.timeout(Math.min(25000, left))
       });
     } catch (e) {
-      return fail(res, 504, 'timeout', 'The image service took too long or could not be reached. Check your connection and try again.');
+      console.error('Vision API no reply', model, e.name);
+      r = null; lastStatus = 0; // slow or unreachable: try the next one
+      continue;
     }
     if (r.ok) break;
     lastStatus = r.status;
@@ -60,6 +66,7 @@ router.post('/', wrap(async (req, res) => {
     r = null;
   }
   if (!r || !r.ok) {
+    if (!lastStatus) return fail(res, 504, 'timeout', 'The image service took too long or could not be reached. Check your connection and try again.');
     if (lastStatus === 404) return fail(res, 502, 'model', 'The image service model is no longer available. The site owner needs to update the GEMINI_MODEL setting.');
     if (lastStatus === 429) return fail(res, 429, 'quota', 'The image service is busy or its free limit is used up for now. Please try again in a minute or later.');
     if (lastStatus === 400 && /api key/i.test(apiMsg)) return fail(res, 502, 'key', 'The Gemini API key on the server is not valid. The site owner needs to check GEMINI_API_KEY.');

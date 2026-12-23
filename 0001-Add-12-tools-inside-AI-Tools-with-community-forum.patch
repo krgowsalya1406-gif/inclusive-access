@@ -1,0 +1,218 @@
+From e3da1fe3f3e59b7dddb55a20390d5e47d3313a12 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 13:54:01 +0000
+Subject: [PATCH] Add 12 tools inside AI Tools with community forum
+
+---
+ inclusive-access/public/index.html    |   1 +
+ inclusive-access/public/more-tools.js | 125 ++++++++++++++++++++++++++
+ inclusive-access/public/sw.js         |   4 +-
+ inclusive-access/server.js            |   1 +
+ inclusive-access/src/routes/forum.js  |  24 +++++
+ 5 files changed, 153 insertions(+), 2 deletions(-)
+ create mode 100644 inclusive-access/public/more-tools.js
+ create mode 100644 inclusive-access/src/routes/forum.js
+
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index ca573b8..68a94ce 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -1390,6 +1390,7 @@
+   <script src="app.js"></script>
+   <script src="tools.js"></script>
+   <script src="modules.js"></script>
++  <script src="more-tools.js" defer></script>
+   <script src="life.js"></script>
+   <script src="alerts.js"></script>
+   <script src="bridge-data.js"></script>
+diff --git a/inclusive-access/public/more-tools.js b/inclusive-access/public/more-tools.js
+new file mode 100644
+index 0000000..f7c5793
+--- /dev/null
++++ b/inclusive-access/public/more-tools.js
+@@ -0,0 +1,125 @@
++/* Twelve extra tools, reachable only from AI Tools (#/more/<id>) */
++(() => {
++  const $ = (s) => document.querySelector(s);
++  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
++  const link = (text, href) => el('a', { textContent: text, href, target: '_blank', rel: 'noopener', className: 'btn soft' });
++  const map = (q) => 'https://www.google.com/maps/search/' + encodeURIComponent(q);
++  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
++  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off */ } };
++  const say = (s) => window.speechSynthesis && speechSynthesis.speak(new SpeechSynthesisUtterance(s));
++  const field = (label, input) => { input.id = 'mt-' + label.replace(/\W/g, ''); return el('div', { className: 'field' }, el('label', { htmlFor: input.id, textContent: label }), input); };
++  const button = (textContent, onclick) => el('button', { type: 'button', className: 'btn', textContent, onclick });
++  const checklist = (box, key, items) => { const done = load(key, []); items.forEach((i) => {
++    const c = el('input', { type: 'checkbox', checked: done.includes(i), onchange: () => { const s = new Set(load(key, [])); c.checked ? s.add(i) : s.delete(i); save(key, [...s]); } });
++    box.append(el('p', {}, el('label', {}, c, ' ' + i))); }); };
++  const directory = (box, rows) => {
++    const q = el('input', { type: 'search' }), list = el('ul');
++    const draw = () => { list.replaceChildren(...rows.filter((r) => r.slice(0, 2).join(' ').toLowerCase().includes(q.value.toLowerCase()))
++      .map(([name, info, url]) => el('li', { className: 'panel' }, el('h3', { textContent: name }), el('p', { textContent: info }), link('Open ' + name, url)))); };
++    q.oninput = draw; box.append(field('Search this list', q), list); draw();
++  };
++  const finder = (box, what) => {
++    const place = el('input', { placeholder: 'City or district' });
++    box.append(field('Where?', place), button('Search on map', () => window.open(map(what + ' in ' + (place.value || 'India')), '_blank', 'noopener')),
++      el('p', { textContent: 'Map results are not verified for accessibility. Phone first and ask about ramps, lifts, toilets and sign language support.' }));
++  };
++
++  const T = [
++    ['schemes', 'Government Schemes & Benefits', 'Find official schemes and check eligibility.', 'rights', (b) => directory(b, [
++      ['myScheme', 'Government scheme finder with eligibility filters.', 'https://www.myscheme.gov.in/'],
++      ['DEPwD', 'Department of Empowerment of Persons with Disabilities.', 'https://depwd.gov.in/en/'],
++      ['ADIP', 'Assistance to buy or fit aids and appliances.', 'https://adip.depwd.gov.in/'],
++      ['National Trust', 'Support for autism, cerebral palsy, intellectual and multiple disabilities.', 'https://thenationaltrust.gov.in/']])],
++    ['udid', 'UDID Assistance Centre', 'Prepare, apply for and track your UDID card.', 'rights', (b) => {
++      b.append(el('p', { textContent: 'Applying is free. Keep these ready (the portal shows the exact requirements):' }));
++      checklist(b, 'ia_udid', ['Recent photograph', 'Signature or thumb impression', 'Aadhaar or other identity proof', 'Address proof', 'Existing disability certificate, if any']);
++      b.append(link('Apply or track on the UDID portal', 'https://www.swavlambancard.gov.in/'), link('Official UDID guide', 'https://depwd.gov.in/en/udid-scheme/')); }],
++    ['scholarships', 'Scholarship Finder', 'Official scholarships by study level.', 'learnwork', (b) => directory(b, [
++      ['National Scholarship Portal', 'School (pre-matric, post-matric) and college scholarships, including for students with disabilities.', 'https://scholarships.gov.in/'],
++      ['DEPwD schemes', 'Top class education, overseas scholarship and fellowship notices for postgraduate and research study.', 'https://depwd.gov.in/en/'],
++      ['AICTE', 'Scholarships for technical education, diploma and degree.', 'https://www.aicte-india.org/']])],
++    ['ngo', 'NGO & Rehabilitation Directory', 'Check NGOs and find rehabilitation centres.', 'support', (b) => { directory(b, [
++      ['NGO Darpan', 'Government register of NGOs.', 'https://ngodarpan.gov.in/'],
++      ['Rehabilitation Council of India', 'Check recognised professionals and institutes.', 'https://rehabcouncil.nic.in/'],
++      ['National Trust', 'Registered organisations and schemes.', 'https://thenationaltrust.gov.in/']]); finder(b, 'disability rehabilitation centre'); }],
++    ['hospitals', 'Accessible Hospital Finder', 'Search hospitals near a place.', 'support', (b) => { finder(b, 'wheelchair accessible hospital');
++      b.append(el('p', { textContent: 'Emergency: call 112, or 108 for an ambulance where available.' }), link('Official health facility registry', 'https://facility.abdm.gov.in/')); }],
++    ['sign', 'Sign Language Learning Centre', 'Practise everyday words with official ISL resources.', 'learnwork', (b) => {
++      b.append(link('ISLRTC: official Indian Sign Language dictionary and lessons', 'https://islrtc.nic.in/'), el('p', { textContent: 'Look up each word there, practise it, then tick it off. Saved on this device.' }));
++      checklist(b, 'ia_isl', ['Hello', 'Thank you', 'Please', 'Sorry', 'Yes', 'No', 'Help', 'Water', 'Food', 'Toilet', 'Doctor', 'Family']); }],
++    ['currency', 'Currency Recognition', 'Read the value on a rupee note from a photo.', 'vision', (b) => {
++      const out = el('p', { role: 'status' }), file = el('input', { type: 'file', accept: 'image/*', capture: 'environment' });
++      file.onchange = async () => { if (!file.files[0]) return; out.textContent = 'Reading the note…';
++        try {
++          if (!window.Tesseract) await new Promise((ok, no) => document.head.append(el('script', { src: '/vendor/tesseract/tesseract.min.js', onload: ok, onerror: no })));
++          const w = await Tesseract.createWorker('eng', 1, { workerPath: '/vendor/tesseract/worker.min.js', corePath: '/vendor/tesseract-core', langPath: '/vendor/tessdata', workerBlobURL: false });
++          const { data } = await w.recognize(file.files[0]); await w.terminate();
++          const found = [...new Set(data.text.match(/\b(500|200|100|50|20|10)\b/g) || [])];
++          out.textContent = found.length === 1 ? `This looks like ${found[0]} rupees. Please confirm before paying. This does not detect fake notes.` : 'Not sure. Flatten the note, use good light and try again.';
++        } catch { out.textContent = 'Could not read the photo. Please try again.'; }
++        say(out.textContent); };
++      b.append(field('Photograph one note', file), out, link('RBI: how to identify notes', 'https://www.rbi.org.in/')); }],
++    ['forum', 'Community Support Forum', 'Share questions and encouragement.', 'support', forum],
++    ['rights', 'Disability Rights & Legal Help', 'Know your rights and draft a complaint.', 'rights', (b) => {
++      b.append(el('p', { textContent: 'The Rights of Persons with Disabilities Act, 2016 covers equality, non-discrimination, education, employment and accessibility. Free legal aid: NALSA helpline 15100.' }),
++        link('NALSA', 'https://nalsa.gov.in/'), link('Chief Commissioner for Persons with Disabilities', 'https://ccdisabilities.nic.in/'), link('RPwD Act on India Code', 'https://www.indiacode.nic.in/'));
++      const who = el('input'), what = el('textarea', { rows: 4 }), out = el('textarea', { rows: 10, readOnly: true });
++      b.append(field('Office or organisation', who), field('What happened, with dates', what), button('Draft complaint', () => {
++        out.value = `To: ${who.value}\nSubject: Complaint under the Rights of Persons with Disabilities Act, 2016\n\n${what.value}\n\nI request that this be looked into and a written reply given.\n\nName:\nUDID number (if any):\nContact:\nDate:`; }), field('Your draft (check it before sending)', out)); }],
++    ['caregiver', 'Caregiver Support Centre', 'Daily care checklist and helplines.', 'support', (b) => {
++      b.append(el('p', { textContent: 'Stress support, free and 24 hours: Tele-MANAS 14416.' }), link('Tele-MANAS', 'https://telemanas.mohfw.gov.in/'), el('h3', { textContent: 'Care checklist' }));
++      checklist(b, 'ia_care', ['Medicines given as prescribed', 'Meals and water', 'Exercise or therapy', 'Emergency numbers kept handy', 'A break for the caregiver']);
++      const n = el('textarea', { rows: 5, value: load('ia_care_note', '') }); n.oninput = () => save('ia_care_note', n.value); b.append(field('Care notes (saved on this device)', n)); }],
++    ['assistive', 'Assistive Technology Directory', 'Devices and software by need.', 'vision', (b) => directory(b, [
++      ['NVDA', 'Vision: free screen reader for Windows.', 'https://www.nvaccess.org/'],
++      ['ALIMCO', 'Mobility, hearing and vision: government manufacturer of aids.', 'https://www.alimco.in/'],
++      ['ADIP', 'All disabilities: help with the cost of aids.', 'https://adip.depwd.gov.in/'],
++      ['Sugamya Pustakalaya', 'Vision and print disability: accessible online library.', 'https://library.daisyindia.org/'],
++      ['Live Transcribe', 'Hearing: live captions on Android.', 'https://www.android.com/accessibility/live-transcribe/']])],
++    ['colleges', 'Accessible School & College Finder', 'Search and ask the right questions.', 'learnwork', (b) => { finder(b, 'inclusive school or college');
++      b.append(el('h3', { textContent: 'Ask before admission' }));
++      checklist(b, 'ia_college', ['Ramps and lifts to all classrooms', 'Accessible toilets', 'Scribe and extra exam time', 'Sign language or captions', 'Accessible study material']);
++      b.append(link('UDISE+ schools', 'https://udiseplus.gov.in/'), link('NIRF college rankings', 'https://www.nirfindia.org/')); }]
++  ];
++
++  async function forum(box) {
++    let token = load('ia_token', null); try { token = token || localStorage.getItem('ia_token'); } catch { /* storage off */ }
++    const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) };
++    const status = el('p', { role: 'status' }), list = el('ul'), text = el('textarea', { rows: 3, maxLength: 1000 });
++    const call = async (path, opts) => { const r = await fetch('/api/forum' + path, { headers, ...opts }); const d = await r.json(); if (!r.ok) throw new Error(d.error); return d; };
++    const run = async (fn) => { try { if (fn) await fn(); const { posts } = await call('');
++      list.replaceChildren(...posts.map((p) => el('li', { className: 'panel' }, el('strong', { textContent: p.name }), el('p', { textContent: p.body }),
++        ...(token ? [button('Delete my post', () => run(() => call('/' + p.id, { method: 'DELETE' })))] : [])))); status.textContent = posts.length ? '' : 'No posts yet. Start the conversation.';
++    } catch (e) { status.textContent = e.message; } };
++    box.append(el('p', { textContent: 'Posts are public. Do not share phone numbers, ID numbers or medical details. Log in to post.' }), field('Your message', text),
++      button('Post message', () => run(async () => { await call('', { method: 'POST', body: JSON.stringify({ body: text.value }) }); text.value = ''; })), status, list);
++    run();
++  }
++
++  const names = { rights: 'Rights & benefits', learnwork: 'Learning', support: 'Care & community', vision: 'Assistive tools' };
++  Object.entries(names).forEach(([g, label]) => {
++    $('#toolCats').append(el('button', { type: 'button', textContent: label }));
++    const b = $('#toolCats').lastChild; b.dataset.tcat = 'mt-' + g; b.setAttribute('aria-pressed', 'false');
++    const ul = el('ul', { className: 'tool-grid' });
++    T.filter((t) => t[3] === g).forEach(([id, title, desc]) => {
++      const icon = el('span', { className: 'tool-ic' }); icon.setAttribute('aria-hidden', 'true');
++      icon.textContent = { schemes: '🏛️', udid: '🪪', scholarships: '🎓', ngo: '🤝', hospitals: '🏥', sign: '🤟', currency: '💵', forum: '💬', rights: '⚖️', caregiver: '❤️', assistive: '🦽', colleges: '🏫' }[id];
++      ul.append(el('li', { className: 'tool-card' }, icon, el('h3', { textContent: title }), el('p', { textContent: desc }), el('a', { className: 'btn soft', href: '#/more/' + id, textContent: 'Open', ariaLabel: 'Open ' + title })));
++    });
++    const s = el('section', { className: 'tool-group' }, el('h2', { textContent: label }), ul); s.dataset.group = 'mt-' + g;
++    $('#view-tools .tool-group').parentNode.append(s);
++  });
++
++  const view = el('div', { className: 'view', id: 'view-more', hidden: true }); view.dataset.view = 'more';
++  $('#view-tools').after(view);
++  function route() {
++    const tool = T.find((t) => location.hash === '#/more/' + t[0]);
++    if (!tool) { view.hidden = true; return; }
++    document.querySelectorAll('.view').forEach((v) => { v.hidden = v !== view; });
++    document.querySelectorAll('#siteNav a[data-route]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.route === 'tools'));
++    const h = el('h1', { textContent: tool[1], tabIndex: -1 }), body = el('section', { className: 'section' });
++    view.replaceChildren(el('a', { href: '#/tools', className: 'btn soft', textContent: 'Back to AI Tools' }), el('header', { className: 'page-head' }, h), body);
++    tool[4](body); document.title = tool[1] + ' - Inclusive Access'; window.scrollTo(0, 0); h.focus();
++  }
++  window.addEventListener('hashchange', route); window.addEventListener('load', route);
++})();
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index 278ae65..53acaf8 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,8 +2,8 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v24';
+-const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/alerts.js', '/i18n-alerts.js', '/bridge-data.js', '/bridge.js', '/i18n-bridge.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
++const VERSION = 'ia-v25';
++const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js','/more-tools.js', '/life.js', '/alerts.js', '/i18n-alerts.js', '/bridge-data.js', '/bridge.js', '/i18n-bridge.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 
+ self.addEventListener('install', (e) => {
+diff --git a/inclusive-access/server.js b/inclusive-access/server.js
+index 00bb4e3..c8c48f3 100644
+--- a/inclusive-access/server.js
++++ b/inclusive-access/server.js
+@@ -50,6 +50,7 @@ app.use('/api/emergency', require('./src/routes/emergency'));
+ app.use('/api/barriers', require('./src/routes/barriers'));
+ app.use('/api/admin', require('./src/routes/admin'));
+ app.use('/api/schemes', require('./src/routes/schemes'));
++app.use('/api/forum', require('./src/routes/forum'));
+ app.use('/api/notifications', require('./src/routes/notifications'));
+ app.use('/api/learning', require('./src/routes/learning'));
+ app.use('/api/jobs', require('./src/routes/jobs'));
+diff --git a/inclusive-access/src/routes/forum.js b/inclusive-access/src/routes/forum.js
+new file mode 100644
+index 0000000..698d130
+--- /dev/null
++++ b/inclusive-access/src/routes/forum.js
+@@ -0,0 +1,24 @@
++const router = require('express').Router();
++const db = require('../db');
++const wrap = require('../middleware/wrap');
++const { requireAuth } = require('../middleware/auth');
++const ready = db.ready.then(() => db.query(`CREATE TABLE IF NOT EXISTS forum_posts (
++  id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
++  body TEXT NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT now())`));
++router.use(wrap(async (req, res, next) => { await ready; next(); }));
++router.get('/', wrap(async (req, res) => res.json({ posts: await db.query(
++  'SELECT p.id, p.body, p.created_at, u.name FROM forum_posts p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 100') })));
++router.post('/', requireAuth, wrap(async (req, res) => {
++  const body = String(req.body.body || '').trim();
++  if (!body || body.length > 1000) return res.status(400).json({ error: 'Write 1 to 1000 characters.' });
++  await db.query('INSERT INTO forum_posts (user_id, body) VALUES ($1,$2)', [req.userId, body]);
++  res.status(201).json({ ok: true });
++}));
++router.delete('/:id', requireAuth, wrap(async (req, res) => {
++  const u = await db.one('SELECT email FROM users WHERE id = $1', [req.userId]);
++  const id = Number.parseInt(req.params.id, 10) || 0;
++  if (db.isAdminEmail(u.email)) await db.query('DELETE FROM forum_posts WHERE id = $1', [id]);
++  else await db.query('DELETE FROM forum_posts WHERE id = $1 AND user_id = $2', [id, req.userId]);
++  res.json({ ok: true });
++}));
++module.exports = router;
+-- 
+2.43.0
+

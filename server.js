@@ -1,0 +1,86 @@
+require('dotenv').config();
+const path = require('path');
+const express = require('express');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+
+const db = require('./src/db'); // schema + seed data
+
+const app = express();
+app.set('trust proxy', 1); // behind Render's proxy: use the real client IP for rate limiting
+app.disable('x-powered-by');
+// Same defaults as helmet, plus what the tools need:
+//  - blob: images (preview of a chosen picture), OpenStreetMap map tiles
+//  - worker-src + wasm-unsafe-eval: the in-browser OCR engine (Tesseract.js, served from this site)
+//  - connect-src: OpenStreetMap's Overpass and Nominatim services for the Route Intelligence map
+const d = helmet.contentSecurityPolicy.getDefaultDirectives();
+app.use(helmet({ contentSecurityPolicy: { directives: {
+  ...d,
+  'script-src': [...d['script-src'], "'wasm-unsafe-eval'"],
+  'worker-src': ["'self'", 'blob:'],
+  'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
+  'connect-src': ["'self'", 'blob:', 'data:', 'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://nominatim.openstreetmap.org']
+} } }));
+// Larger bodies only where needed (HTML upload for the checker, a photo for image description)
+app.use('/api/checker', express.json({ limit: '1.2mb' }));
+app.use('/api/vision', express.json({ limit: '8mb' }));
+app.use('/api/feedback', express.json({ limit: '1.6mb' })); // optional screenshot
+app.use(['/api/learning', '/api/jobs/profile/resume'], express.json({ limit: '2.4mb' })); // a base64 file up to 1.5 MB
+app.use(express.json({ limit: '50kb' }));
+
+const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false });
+app.use('/api', limiter(15 * 60 * 1000, 300));
+app.use('/api/auth', limiter(15 * 60 * 1000, 40));
+app.use('/api/ai', limiter(60 * 1000, 15));
+app.use(['/api/learning', '/api/jobs', '/api/emergency'], limiter(60 * 1000, 120));
+app.use('/api/checker', limiter(60 * 1000, 10));
+app.use('/api/vision', limiter(60 * 1000, 8));
+app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(60 * 60 * 1000, 10));
+
+app.use('/api/auth', require('./src/routes/auth'));
+app.use('/api/resources', require('./src/routes/resources'));
+app.use('/api/saved', require('./src/routes/saved'));
+app.use('/api/ai', require('./src/routes/ai'));
+app.use('/api/checker', require('./src/routes/checker'));
+app.use('/api/vision', require('./src/routes/vision'));
+app.use('/api/feedback', require('./src/routes/feedback'));
+app.use('/api/activity', require('./src/routes/activity'));
+app.use('/api/cards', require('./src/routes/cards'));
+app.use('/api/emergency', require('./src/routes/emergency'));
+app.use('/api/barriers', require('./src/routes/barriers'));
+app.use('/api/admin', require('./src/routes/admin'));
+app.use('/api/schemes', require('./src/routes/schemes'));
+app.use('/api/forum', require('./src/routes/forum'));
+app.use('/api/notifications', require('./src/routes/notifications'));
+app.use('/api/learning', require('./src/routes/learning'));
+app.use('/api/jobs', require('./src/routes/jobs'));
+
+// Health check for Render and uptime monitors: no secrets, no user data
+app.get('/api/health', async (req, res) => {
+  const out = { status: 'ok', uptimeSeconds: Math.round(process.uptime()), database: 'ok', ai: process.env.GEMINI_API_KEY ? 'configured' : 'not configured' };
+  try { await db.one('SELECT 1 AS ok'); } catch (e) { out.status = 'degraded'; out.database = 'unreachable'; }
+  res.status(out.status === 'ok' ? 200 : 503).json(out);
+});
+
+// Third-party browser libraries are served from this site (installed with npm), never from a CDN
+const nm = (p) => path.join(__dirname, 'node_modules', p);
+const vendor = { maxAge: '7d' };
+app.use('/vendor/tesseract', express.static(nm('tesseract.js/dist'), vendor));
+app.use('/vendor/tesseract-core', express.static(nm('tesseract.js-core'), vendor));
+app.use('/vendor/tessdata', express.static(nm('@tesseract.js-data/eng/4.0.0_best_int'), vendor));
+app.use('/vendor/tessdata', express.static(nm('@tesseract.js-data/tam/4.0.0_best_int'), vendor));
+app.use('/vendor/leaflet', express.static(nm('leaflet/dist'), vendor));
+app.use('/vendor/axe', express.static(nm('axe-core'), vendor));
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
+});
+
+const PORT = process.env.PORT || 3000;
+db.ready
+  .then(() => app.listen(PORT, () => console.log(`Inclusive Access running on port ${PORT}`)))
+  .catch((e) => { console.error('Database setup failed:', e); process.exit(1); });

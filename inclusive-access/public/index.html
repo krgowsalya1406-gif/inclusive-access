@@ -42,6 +42,9 @@
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-tools" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 13v7M13 16.5h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z M13 7l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6 4.5 9 4.5 12 6.5c3-2 6-2 8-1v13c-2-1-5-1-8 1-3-2-6-2-8-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="l-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></g></symbol>
 <symbol id="l-siren" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1M2 12h1M12 2v1M4.93 4.93l.7.7M19.07 4.93l-.7.7"/></g></symbol>
@@ -1085,26 +1088,75 @@
     <div class="view" id="view-planner" data-view="planner" hidden>
       <header class="page-head"><h1 id="h-planner" tabindex="-1" data-i18n="nav_planner">Daily Planner</h1>
         <p class="lead small" data-i18n="pl_lead">Your day as simple picture cards. Tick each one when it is done.</p></header>
-      <section class="section" aria-labelledby="plTodayT">
-        <h2 id="plTodayT" data-i18n="pl_today">Today</h2>
-        <p id="plDate" class="meta"></p>
-        <div class="progress" aria-hidden="true"><div class="bar" id="plBar"></div></div>
-        <p id="plProg" role="status" aria-live="polite"></p>
-        <ul id="plList" class="task-grid"></ul>
-      </section>
-      <section class="section" aria-labelledby="plAddT">
-        <h2 id="plAddT" data-i18n="pl_add">Add a task</h2>
-        <form id="plForm" class="inline-form">
-          <div class="field"><label for="plTitle" data-i18n="pl_title">What to do</label><input id="plTitle" maxlength="80" required /></div>
-          <div class="field"><label for="plIcon" data-i18n="pl_icon">Picture</label><select id="plIcon"></select></div>
-          <div class="field"><label for="plTime" data-i18n="pl_time">Time (optional)</label><input id="plTime" type="time" /></div>
-          <div class="field"><label for="plRepeat" data-i18n="pl_repeat">How often</label><select id="plRepeat"><option value="daily" data-i18n="pl_daily">Every day</option><option value="once" data-i18n="pl_once">Today only</option></select></div>
-          <button class="btn solid" type="submit" data-i18n="add">Add</button>
-        </form>
-        <div class="btn-row"><button type="button" class="btn ghost" id="plTemplate" data-i18n="pl_template">Add a simple morning routine</button>
-          <button type="button" class="btn ghost" id="plNotify" data-i18n="pl_notify">Turn on reminders</button></div>
-        <p class="meta" id="plNote" data-i18n="pl_note">Reminders show a visual alert (and vibrate if you choose) while this page is open. They cannot ring when the page is closed.</p>
-      </section>
+      <div class="pl-wrap">
+        <div class="pl-main">
+          <section class="pl-hero" aria-labelledby="plGreet">
+            <div class="pl-hero-top">
+              <div><p class="pl-date" id="plDate"></p><h2 id="plGreet" class="pl-greet"></h2></div>
+              <button type="button" class="btn solid" id="plAddBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> <span data-i18n="pl_add_btn">Add task</span></button>
+            </div>
+            <div class="pl-prog">
+              <p class="pl-count" id="plCount"></p>
+              <progress id="plBarP" max="100" value="0" aria-labelledby="plProg"></progress>
+              <p id="plProg" class="pl-prog-t" role="status" aria-live="polite"></p>
+            </div>
+            <p class="pl-motive" id="plMotive"></p>
+          </section>
+
+          <section aria-labelledby="plTodayT">
+            <h2 id="plTodayT" class="pl-h" data-i18n="pl_today">Today</h2>
+            <div id="plList" class="pl-sections"></div>
+          </section>
+
+          <section class="pl-card" aria-labelledby="plTplT">
+            <h2 id="plTplT" class="pl-h" data-i18n="pl_tpl_h">Ready-made routines</h2>
+            <p class="meta" data-i18n="pl_tpl_lead">Pick a routine to see its tasks first. Nothing is added until you press the button.</p>
+            <div id="plTplGrid" class="pl-tpl-grid" role="group" aria-labelledby="plTplT"></div>
+            <div id="plTplPrev" class="pl-prev" hidden>
+              <h3 id="plTplName" tabindex="-1"></h3>
+              <ul id="plTplList" class="pl-prev-list"></ul>
+              <div class="btn-row"><button type="button" class="btn solid" id="plTplAdd"></button><button type="button" class="btn ghost" id="plTplCancel" data-i18n="cancel">Cancel</button></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="pl-side">
+          <section class="pl-card" id="plFormCard" aria-labelledby="plFormT">
+            <h2 id="plFormT" class="pl-h" data-i18n="pl_add">Add a task</h2>
+            <form id="plForm" novalidate>
+              <div class="field"><label for="plTitle" data-i18n="pl_title">What to do</label><input id="plTitle" maxlength="80" autocomplete="off" aria-describedby="plTitleErr" /><p class="pl-err" id="plTitleErr" role="alert"></p></div>
+              <fieldset class="pl-fs"><legend data-i18n="pl_cat">Type of task</legend><div id="plCats" class="pl-cats"></div></fieldset>
+              <div class="pl-two">
+                <div class="field"><label for="plTime" data-i18n="pl_time">Time (optional)</label><input id="plTime" type="time" /></div>
+                <div class="field"><label for="plRepeat" data-i18n="pl_repeat">How often</label><select id="plRepeat">
+                  <option value="once" data-i18n="pl_once">Today only</option><option value="daily" data-i18n="pl_daily">Every day</option>
+                  <option value="weekdays" data-i18n="pl_weekdays">Weekdays (Mon to Fri)</option><option value="weekends" data-i18n="pl_weekends">Weekends (Sat and Sun)</option>
+                  <option value="custom" data-i18n="pl_custom">Choose days</option></select></div>
+              </div>
+              <fieldset class="pl-fs" id="plDaysFs" hidden><legend data-i18n="pl_days">Which days?</legend><div id="plDays" class="pl-days"></div><p class="pl-err" id="plDaysErr" role="alert"></p></fieldset>
+              <fieldset class="pl-fs"><legend data-i18n="pl_prio">Priority</legend><div id="plPrio" class="pl-prio"></div></fieldset>
+              <div class="field"><label for="plNotes" data-i18n="pl_notes">Notes (optional)</label><textarea id="plNotes" rows="2" maxlength="200"></textarea></div>
+              <div class="btn-row"><button class="btn solid" type="submit" id="plSave" data-i18n="pl_save">Save task</button><button type="button" class="btn ghost" id="plCancelEdit" hidden data-i18n="cancel">Cancel</button></div>
+            </form>
+          </section>
+
+          <section class="pl-card" aria-labelledby="plRemT">
+            <h2 id="plRemT" class="pl-h" data-i18n="pl_rem_h">Reminders</h2>
+            <p class="pl-warn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg> <span data-i18n="pl_open_note">Reminders work only while this page is open in your browser.</span></p>
+            <label class="check pl-sw"><input type="checkbox" id="plRemOn" /> <span data-i18n="pl_rem_on">Remind me about tasks that have a time</span></label>
+            <div class="field"><label for="plRemLead" data-i18n="pl_lead_l">When to remind me</label><select id="plRemLead">
+              <option value="0" data-i18n="pl_lead0">At the task time</option><option value="5" data-i18n="pl_lead5">5 minutes before</option><option value="10" data-i18n="pl_lead10">10 minutes before</option><option value="30" data-i18n="pl_lead30">30 minutes before</option></select></div>
+            <p class="meta" data-i18n="pl_vis_note">A visual alert always appears on screen. Your colours and style come from the Visual Alerts page.</p>
+            <label class="check pl-sw"><input type="checkbox" id="plRemVib" /> <span data-i18n="pl_vib">Also vibrate (phones that support it)</span></label>
+            <label class="check pl-sw"><input type="checkbox" id="plRemNote" /> <span data-i18n="pl_notif_l">Also show a browser notification</span></label>
+            <p class="meta" id="plPerm" role="status" aria-live="polite"></p>
+            <div class="btn-row"><button type="button" class="btn ghost" id="plNotify" data-i18n="pl_notify">Turn on reminders</button><button type="button" class="btn ghost" id="plRemTest" data-i18n="pl_test">Test a reminder</button></div>
+            <details class="mt"><summary data-i18n="pl_how">How reminders work</summary>
+              <ul class="pl-how"><li data-i18n="pl_how1">Reminders only work while this page is open in your browser.</li><li data-i18n="pl_how2">They do not ring when the page or browser is closed. Please do not rely on them for medicine or other important tasks.</li><li data-i18n="pl_how3">For browser notifications, press Turn on reminders and choose Allow when your browser asks. If you chose Block before, open the site settings next to the address bar and change Notifications to Allow.</li><li data-i18n="pl_how4">Vibration only works on some phones and browsers.</li></ul></details>
+          </section>
+        </div>
+      </div>
+      <p id="plLive" class="sr" role="status" aria-live="polite"></p>
     </div>
 
     <div class="view" id="view-living" data-view="living" hidden>
@@ -1385,6 +1437,7 @@
   <script src="i18n-tools.js"></script>
   <script src="i18n-modules.js"></script>
   <script src="i18n-life.js"></script>
+  <script src="i18n-planner.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>
@@ -1394,6 +1447,7 @@
   <script src="modules.js"></script>
   <script src="more-tools.js" defer></script>
   <script src="life.js"></script>
+  <script src="planner.js"></script>
   <script src="alerts.js"></script>
   <script src="bridge-data.js"></script>
   <script src="bridge.js"></script>

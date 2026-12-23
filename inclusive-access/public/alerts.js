@@ -180,7 +180,7 @@
     const text = msg || msgIn(cat, uiLang());
     const out = { methods: [], vibrate: null, voice: null };
     const doVisual = only ? only === 'visual' : (cfg.visual.on || opts.force);
-    const doVib = only ? only === 'vibration' : cfg.vib.on;
+    const doVib = only ? only === 'vibration' : (opts.vib !== undefined ? !!opts.vib : cfg.vib.on);
     const doVoice = only ? only === 'voice' : (cfg.voice.on && cfg.voice.auto);
     if (doVisual) {
       const L = liveLayers(); if (!L.prevFocus) L.prevFocus = document.activeElement;
@@ -195,7 +195,7 @@
     return out;
   }
   // Used by the daily planner reminders and the Emergency Centre "Flash screen" button.
-  IA.alertUser = (msg, o = {}) => fire(msg, { category: o.category || (o.force ? 'emergency' : 'custom'), source: o.source || (o.force ? 'emergency' : 'planner'), force: !!o.force });
+  IA.alertUser = (msg, o = {}) => fire(msg, { category: o.category || (o.force ? 'emergency' : 'custom'), source: o.source || (o.force ? 'emergency' : 'planner'), force: !!o.force, vib: o.vib });
 
   /* ---------- the page ---------- */
   let draft = clone(active().cfg), dirty = false, stage = null;

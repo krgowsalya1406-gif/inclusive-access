@@ -40,48 +40,7 @@
 
   /* The visual alert system and the Visual Alerts page now live in alerts.js (IA.alertUser is defined there). */
 
-  /* ================= daily planner ================= */
-  const ICONS = [['🌅', 'Wake up'], ['🪥', 'Brush teeth'], ['🚿', 'Wash'], ['👕', 'Get dressed'], ['🍚', 'Eat'], ['💊', 'Take medicine'], ['🚌', 'Travel'], ['📚', 'Study'], ['🧹', 'Clean'], ['🛒', 'Shop'], ['📞', 'Call someone'], ['😴', 'Sleep'], ['⭐', 'Other']];
-  const visible = (s) => s.tasks.filter((k) => k.repeat === 'daily' || k.date === day());
-  function renderPlanner() {
-    const s = ld(), today = day(); const list = visible(s).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
-    $('#plDate').textContent = new Date().toLocaleDateString(IA.prefs.lang === 'ta' ? 'ta-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-    if (!$('#plIcon').options.length) $('#plIcon').innerHTML = ICONS.map(([i, l]) => `<option value="${i}">${i} ${l}</option>`).join('');
-    const done = list.filter((k) => (k.done || {})[today]).length;
-    $('#plBar').style.width = list.length ? Math.round(done / list.length * 100) + '%' : '0%';
-    $('#plProg').textContent = !list.length ? '' : done === list.length ? t('pl_all_done') : t('pl_done_n', { d: done, n: list.length });
-    $('#plList').innerHTML = list.length ? list.map((k) => { const d = (k.done || {})[today];
-      return `<li class="task ${d ? 'is-done' : ''}"><button type="button" class="task-tick" data-tick="${esc(k.id)}" aria-pressed="${!!d}"><span class="ic-big" aria-hidden="true">${esc(k.icon)}</span><span class="task-t">${esc(k.title)}${k.time ? ` <span class="meta">${esc(k.time)}</span>` : ''}</span><span class="task-s">${d ? '✔ ' + esc(t('pl_tick')) : ''}</span></button><button type="button" class="btn ghost" data-deltask="${esc(k.id)}">${esc(t('pl_del'))}<span class="sr"> ${esc(k.title)}</span></button></li>`; }).join('') : `<li class="empty">${esc(t('pl_none'))}</li>`;
-  }
-  $('#plList').onclick = (e) => {
-    const tk = e.target.closest('[data-tick]'), dl = e.target.closest('[data-deltask]');
-    if (tk) { update((s) => { const k = s.tasks.find((x) => x.id === tk.dataset.tick); if (k) { k.done = k.done || {}; k.done[day()] = !k.done[day()]; } }); renderPlanner(); const n = $(`[data-tick="${tk.dataset.tick}"]`); if (n) n.focus(); }
-    if (dl) { update((s) => { s.tasks = s.tasks.filter((x) => x.id !== dl.dataset.deltask); }); renderPlanner(); toast(t('pl_deleted')); }
-  };
-  const addTask = (s, k) => { if (!s.tasks.some((x) => x.title === k.title && x.repeat === k.repeat)) s.tasks.push({ id: uid(), done: {}, date: day(), ...k }); };
-  $('#plForm').onsubmit = (e) => {
-    e.preventDefault(); const title = $('#plTitle').value.trim(); if (!title) return;
-    if (ld().tasks.length >= 80) { toast(t('em_max')); return; }
-    update((s) => addTask(s, { title: title.slice(0, 80), icon: $('#plIcon').value, time: $('#plTime').value, repeat: $('#plRepeat').value }));
-    $('#plForm').reset(); renderPlanner(); toast(t('pl_added')); $('#plTitle').focus();
-  };
-  $('#plTemplate').onclick = () => { update((s) => [['🌅', 'Wake up', '07:00'], ['🪥', 'Brush teeth', ''], ['🚿', 'Wash face', ''], ['👕', 'Get dressed', ''], ['🍚', 'Eat breakfast', '']].forEach(([icon, title, time]) => addTask(s, { icon, title, time, repeat: 'daily' }))); renderPlanner(); toast(t('pl_tpl_added')); };
-  $('#plNotify').onclick = async () => {
-    if (!('Notification' in window)) { $('#plNote').textContent = t('pl_notif_na'); return; }
-    const r = await Notification.requestPermission(); $('#plNote').textContent = r === 'granted' ? t('pl_notif_on') : t('pl_notif_off');
-  };
-  // Reminders only run while the page is open
-  const fired = new Set();
-  function checkReminders() {
-    const now = new Date(), hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, today = day();
-    visible(ld()).forEach((k) => {
-      if (!k.time || k.time !== hm || (k.done || {})[today] || fired.has(today + k.id)) return;
-      fired.add(today + k.id); const msg = t('pl_reminder', { t: k.title });
-      IA.alertUser(msg);
-      if ('Notification' in window && Notification.permission === 'granted') { try { new Notification(msg); } catch { /* ignore */ } }
-    });
-  }
-  setInterval(checkReminders, 15000); IA.checkReminders = checkReminders;
+  /* The Daily Planner now lives in planner.js. */
 
   /* ================= independent living ================= */
   const GUIDES = {
@@ -238,7 +197,6 @@
   const leave = (v) => { if (v !== 'captions' && wantOn) stopCaptions(); };
   const onView = (v) => {
     leave(v);
-    if (v === 'planner') renderPlanner();
     if (v === 'living') renderLiving();
     if (v === 'captions') renderCaptions();
     if (v === 'admin') renderAdminExtra();

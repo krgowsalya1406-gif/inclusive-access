@@ -1,0 +1,1506 @@
+From cf59ea41db7d66686120697d4f46f2f7063f8759 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 21:44:47 +0530
+Subject: [PATCH 1/2] Upgrade Accessible Routes: dashboard, filters, place
+ cards, route planning with barrier warnings, barrier reports with photos and
+ admin review
+
+---
+ inclusive-access/README.md              |   7 +
+ inclusive-access/public/i18n-routes.js  | 475 ++++++++++++++++++++++++
+ inclusive-access/public/index.html      | 120 ++++--
+ inclusive-access/public/modules.js      | 140 +------
+ inclusive-access/public/routes.js       | 448 ++++++++++++++++++++++
+ inclusive-access/public/styles.css      |  64 ++++
+ inclusive-access/public/sw.js           |   4 +-
+ inclusive-access/server.js              |   3 +-
+ inclusive-access/src/db.js              |   3 +
+ inclusive-access/src/routes/barriers.js |  42 ++-
+ 10 files changed, 1147 insertions(+), 159 deletions(-)
+ create mode 100644 inclusive-access/public/i18n-routes.js
+ create mode 100644 inclusive-access/public/routes.js
+
+diff --git a/inclusive-access/README.md b/inclusive-access/README.md
+index d31d016..a7896f7 100644
+--- a/inclusive-access/README.md
++++ b/inclusive-access/README.md
+@@ -167,3 +167,10 @@ One module at `#/bridge` (code: `public/bridge.js`, card data: `public/bridge-da
+ 
+ ### Visual Alerts dashboard layout
+ The page (`#/alerts`, `public/alerts.js`) is a dashboard: a header with the active profile and an Alert settings button; three overview cards (visual, vibration, voice) with On/Off, a one-line summary, Test and Settings; a horizontal profile selector (Home, Study, Outdoor, Emergency, Night, plus your own) with a collapsed "Manage profiles" section; a Live alert preview card (Preview, Save changes, Discard changes); the Loud sound watcher card (microphone status, level and percentage, threshold, sudden-jump toggle, privacy note); a grid of alert types to try with a separate Custom Alert input; and a history timeline (latest 5, View all, Clear with confirmation). Detailed settings open in a drawer (a modal sheet on small screens or at very large text) with Visual, Vibration and Voice tabs. Behaviour, storage (`ia_alerts`) and the flashing safety limits are unchanged.
++
++## Accessible Routes (module)
++
++- Page `#/routes`: search a town/address, use your location, filter by distance, wheelchair access, category (hospitals, colleges, schools, restaurants, public buildings, transport, shopping, public toilets) and status; map/list switching; place cards with the nine recorded access details; favourites and recently viewed (stored only on the device); share; route planning.
++- Data comes only from OpenStreetMap through Overpass. "Not recorded" is never shown as accessible.
++- **External services (no API key, nothing to configure on Render):** OSM tiles, Overpass (`overpass-api.de`, `overpass.kumi.systems`), Nominatim, and the FOSSGIS OSRM server `routing.openstreetmap.de` for route lines. OSRM has no wheelchair profile, so the page never claims a route is wheelchair accessible; it only lists recorded steps, `wheelchair=no` ways, raised kerbs and community reports along the route.
++- Barrier reports (`POST /api/barriers`, signed-in users only): categories incl. `missing_tactile`, `wrong_info`; optional photo (JPEG/PNG/WebP, magic-byte checked, max 700 KB, visible to admins only through `GET /api/barriers/admin/:id/photo`); `place_ref` (OSM id); 20-second throttle, 10 per day, duplicate check (same category within about 30 m in 7 days). Statuses: new, approved, rejected. Public `GET /api/barriers` returns only non-rejected reports and never user ids or photos.
+diff --git a/inclusive-access/public/i18n-routes.js b/inclusive-access/public/i18n-routes.js
+new file mode 100644
+index 0000000..656b016
+--- /dev/null
++++ b/inclusive-access/public/i18n-routes.js
+@@ -0,0 +1,475 @@
++/* Accessible Routes strings. Tamil and Hindi were written with AI help and need a native speaker's review. */
++Object.assign(I18N.en, {
++ "rt2_sub": "Discover accessible places and plan safer journeys.",
++ "rt2_clear": "Clear filters",
++ "rt2_view": "View",
++ "rt2_v_both": "Map and list",
++ "rt2_v_map": "Map",
++ "rt2_v_list": "List",
++ "rt2_key": "Map key",
++ "rt2_unver": "Community reported – Not verified",
++ "rt2_f_name": "Search these places",
++ "rt2_f_cat": "Type of place",
++ "rt2_f_st": "Accessibility",
++ "rt2_f_sort": "Sort by",
++ "rt2_refresh": "Refresh nearby places",
++ "rt2_plan": "Plan a route",
++ "rt2_plan_hint": "Choose where you start and where you are going. We show the route and any barriers that are recorded along it.",
++ "rt2_from": "Start",
++ "rt2_to": "Destination",
++ "rt2_use_me": "My location",
++ "rt2_use_pick": "Chosen spot on map",
++ "rt2_use_sel": "Selected place",
++ "rt2_mode": "Travel mode",
++ "rt2_m_foot": "Walking or wheeling (footpaths)",
++ "rt2_m_bike": "Cycling",
++ "rt2_m_car": "Car or taxi",
++ "rt2_plan_go": "Plan route",
++ "rt2_plan_clear": "Clear route",
++ "rt2_saved": "Saved places",
++ "rt2_recent": "Recently viewed",
++ "rt2_recent_clear": "Clear recently viewed",
++ "rt2_device": "Saved and recent places stay on this device only.",
++ "rt2_loc": "Selected location",
++ "rt2_photo": "Photo (optional)",
++ "rt2_photo_hint": "JPG, PNG or WebP. Only administrators can see it. Please do not include faces or number plates.",
++ "rt2_photo_rm": "Remove photo",
++ "rt2_about": "About this data",
++ "rt2_about1": "Places and access details come from OpenStreetMap, which volunteers edit. We show exactly what is recorded and nothing more.",
++ "rt2_about2": "\"Not recorded\" means nobody has added that detail. It does not mean the place is accessible or not accessible.",
++ "rt2_about3": "Orange \"Community reported\" barriers come from users of this site. They are not verified. An administrator may approve or reject them.",
++ "rt2_about4": "Route lines come from the OpenStreetMap routing service. It has no wheelchair setting, so no route is promised to be wheelchair accessible. Always check before you travel.",
++ "rt2_about5": "You can improve the data: every place has a link to edit it on OpenStreetMap.",
++ "rt2_c_all": "All types",
++ "rt2_c_health": "Hospitals and clinics",
++ "rt2_c_college": "Colleges and universities",
++ "rt2_c_school": "Schools",
++ "rt2_c_food": "Restaurants and cafes",
++ "rt2_c_public": "Public buildings",
++ "rt2_c_transport": "Transport stations",
++ "rt2_c_shopping": "Shopping centres and shops",
++ "rt2_c_toilets": "Public toilets",
++ "rt2_c_other": "Other",
++ "rt2_st_y": "Accessible",
++ "rt2_st_l": "Limited",
++ "rt2_st_n": "Not accessible",
++ "rt2_st_u": "Not recorded",
++ "rt2_s_all": "Any status",
++ "rt2_o_dist": "Nearest first",
++ "rt2_o_name": "Name A to Z",
++ "rt2_o_acc": "Most accessible first",
++ "rt2_ft_entrance": "Wheelchair-accessible entrance",
++ "rt2_ft_ramp": "Ramp",
++ "rt2_ft_stepfree": "Step-free access",
++ "rt2_ft_toilet": "Accessible toilet",
++ "rt2_ft_lift": "Lift",
++ "rt2_ft_parking": "Accessible parking",
++ "rt2_ft_wide": "Wide entrance",
++ "rt2_ft_tactile": "Tactile paving",
++ "rt2_ft_audio": "Audio assistance",
++ "rt2_steps_n": "{n} steps",
++ "rt2_spaces_n": "{n} spaces",
++ "rt2_width_rec": "recorded width {w} m",
++ "rt2_addr_none": "Address not recorded",
++ "rt2_updated": "Last edited on OpenStreetMap: {d}",
++ "rt2_updated_none": "Last update date not available",
++ "rt2_dir": "Directions",
++ "rt2_route_here": "Route here",
++ "rt2_save": "Save",
++ "rt2_saved_b": "Saved",
++ "rt2_share": "Share",
++ "rt2_report_b": "Report a barrier",
++ "rt2_wrong": "Report incorrect information",
++ "rt2_more": "More options",
++ "rt2_details": "Details",
++ "rt2_count": "{n} places and {m} community reports shown",
++ "rt2_empty_h": "No places match your filters",
++ "rt2_empty_p": "Places exist here, but none match the current filters.",
++ "rt2_empty_none": "No places found here",
++ "rt2_empty_none_p": "OpenStreetMap has no matching places in this area yet. That does not mean the area is inaccessible.",
++ "rt2_tip_dist": "Try a bigger distance.",
++ "rt2_tip_filters": "Clear the filters.",
++ "rt2_tip_move": "Search another area, or click a different spot on the map.",
++ "rt2_e_big": "Search a wider area",
++ "rt2_max_dist": "This is already the widest distance.",
++ "rt2_remove": "Remove",
++ "rt2_none_saved": "No saved places yet. Use Save on a place.",
++ "rt2_none_recent": "No recently viewed places.",
++ "rt2_fav_added": "Place saved on this device.",
++ "rt2_fav_removed": "Place removed from saved places.",
++ "rt2_recent_cleared": "Recently viewed cleared.",
++ "rt2_dest_set": "Destination set to {n}.",
++ "rt2_prefill": "Location set to {n}. Describe the barrier below.",
++ "rt2_loc_none": "No location chosen yet. Click the map.",
++ "rt2_copied": "Place details copied.",
++ "rt2_cleared": "Filters cleared.",
++ "rt2_my_loc": "My location",
++ "rt2_pick_lbl": "Chosen spot",
++ "rt2_no_sel": "Open a place on the map or list first, then press Selected place.",
++ "rt2_need_from": "Please enter or choose a start.",
++ "rt2_need_to": "Please enter or choose a destination.",
++ "rt2_nf": "Could not find \"{q}\". Try a nearby town or landmark.",
++ "rt2_planning": "Planning your route",
++ "rt2_route_none": "No route was found between these places for this travel mode.",
++ "rt2_route_fail": "The routing service could not be reached. Please try again in a moment.",
++ "rt2_checking": "Checking recorded barriers along the route",
++ "rt2_route_ready": "Route ready. Route {n} is shown on the map.",
++ "rt2_cleared_route": "Route cleared.",
++ "rt2_route_n": "Route {n}",
++ "rt2_recommended": "Fewest recorded barriers",
++ "rt2_dist_time": "{d}, about {m} min",
++ "rt2_time_note": "The time is an estimate at walking pace. It may differ for wheelchair users.",
++ "rt2_alts": "Choose a route",
++ "rt2_recorded": "recorded",
++ "rt2_dirs": "Step-by-step directions",
++ "rt2_warn_head": "Warnings",
++ "rt2_warn_steps": "{n} flight(s) of steps are recorded on this route.",
++ "rt2_warn_no": "{n} path(s) are recorded as not wheelchair accessible.",
++ "rt2_warn_kerb": "{n} raised kerb(s) are recorded.",
++ "rt2_warn_rep": "{n} community-reported barrier(s) near this route (not verified).",
++ "rt2_warn_none": "No barriers are recorded along this route. That does not mean there are none, because most paths have no accessibility data.",
++ "rt2_chk_fail": "Barriers along this route could not be checked right now.",
++ "rt2_never": "This route is not confirmed as wheelchair accessible. The routing service has no wheelchair setting and the map data is incomplete. Check before you travel.",
++ "rt2_pin_steps": "Steps recorded",
++ "rt2_pin_nowc": "Recorded as not wheelchair accessible",
++ "rt2_pin_kerb": "Raised kerb recorded",
++ "rt2_d_depart": "Start on {n}",
++ "rt2_d_arrive": "Arrive at your destination",
++ "rt2_d_turn": "Turn {m} onto {n}",
++ "rt2_d_cont": "Continue on {n}",
++ "rt2_noname": "the path",
++ "rt2_m_left": "left",
++ "rt2_m_right": "right",
++ "rt2_m_slight_left": "slightly left",
++ "rt2_m_slight_right": "slightly right",
++ "rt2_m_sharp_left": "sharp left",
++ "rt2_m_sharp_right": "sharp right",
++ "rt2_m_straight": "straight on",
++ "rt2_m_uturn": "around (U-turn)",
++ "rt2_photo_big": "That photo is too large. Please choose a smaller picture.",
++ "rt2_photo_bad": "Please choose a JPG, PNG or WebP picture.",
++ "rt2_sent": "Thank you. Your report was sent. It is shown as \"Community reported – Not verified\" until an administrator reviews it.",
++ "rt2_sent_short": "Report sent. Thank you.",
++ "adm_s_approved": "Approved",
++ "adm_s_rejected": "Rejected",
++ "adm_photo": "View photo",
++ "adm_photo_alt": "Photo sent with the report",
++ "bar_missing_tactile": "Missing tactile paving",
++ "bar_wrong_info": "Incorrect accessibility information"
++});
++Object.assign(I18N.ta, {
++ "rt2_sub": "அணுகக்கூடிய இடங்களைக் கண்டறிந்து பாதுகாப்பான பயணத்தைத் திட்டமிடுங்கள்.",
++ "rt2_clear": "வடிகட்டிகளை அழி",
++ "rt2_view": "காட்சி",
++ "rt2_v_both": "வரைபடமும் பட்டியலும்",
++ "rt2_v_map": "வரைபடம்",
++ "rt2_v_list": "பட்டியல்",
++ "rt2_key": "வரைபட விளக்கம்",
++ "rt2_unver": "சமூகப் புகார் – சரிபார்க்கப்படவில்லை",
++ "rt2_f_name": "இந்த இடங்களில் தேடு",
++ "rt2_f_cat": "இடத்தின் வகை",
++ "rt2_f_st": "அணுகல் நிலை",
++ "rt2_f_sort": "வரிசைப்படுத்து",
++ "rt2_refresh": "அருகிலுள்ள இடங்களைப் புதுப்பி",
++ "rt2_plan": "பாதையைத் திட்டமிடு",
++ "rt2_plan_hint": "எங்கிருந்து தொடங்குகிறீர்கள், எங்கே செல்கிறீர்கள் என்பதைத் தேர்ந்தெடுங்கள். பாதையையும் அதில் பதிவான தடைகளையும் காட்டுவோம்.",
++ "rt2_from": "தொடக்கம்",
++ "rt2_to": "சேருமிடம்",
++ "rt2_use_me": "என் இருப்பிடம்",
++ "rt2_use_pick": "வரைபடத்தில் தேர்ந்த இடம்",
++ "rt2_use_sel": "தேர்ந்த இடம்",
++ "rt2_mode": "பயண முறை",
++ "rt2_m_foot": "நடை அல்லது சக்கர நாற்காலி (நடைபாதைகள்)",
++ "rt2_m_bike": "மிதிவண்டி",
++ "rt2_m_car": "கார் அல்லது டாக்ஸி",
++ "rt2_plan_go": "பாதையைத் திட்டமிடு",
++ "rt2_plan_clear": "பாதையை அழி",
++ "rt2_saved": "சேமித்த இடங்கள்",
++ "rt2_recent": "சமீபத்தில் பார்த்தவை",
++ "rt2_recent_clear": "சமீபத்தில் பார்த்தவற்றை அழி",
++ "rt2_device": "சேமித்த மற்றும் சமீபத்திய இடங்கள் இந்தச் சாதனத்தில் மட்டுமே இருக்கும்.",
++ "rt2_loc": "தேர்ந்த இடம்",
++ "rt2_photo": "புகைப்படம் (விருப்பம்)",
++ "rt2_photo_hint": "JPG, PNG அல்லது WebP. நிர்வாகிகள் மட்டுமே பார்க்க முடியும். முகங்கள் அல்லது வாகன எண்கள் வேண்டாம்.",
++ "rt2_photo_rm": "புகைப்படத்தை நீக்கு",
++ "rt2_about": "இந்தத் தரவு பற்றி",
++ "rt2_about1": "இடங்களும் அணுகல் விவரங்களும் தன்னார்வலர்கள் திருத்தும் OpenStreetMap-இலிருந்து வருகின்றன. பதிவானதை மட்டுமே காட்டுகிறோம்.",
++ "rt2_about2": "\"பதிவில்லை\" என்றால் யாரும் அந்த விவரத்தைச் சேர்க்கவில்லை என்று பொருள். அந்த இடம் அணுகக்கூடியது அல்லது அணுக முடியாதது என்று அர்த்தம் அல்ல.",
++ "rt2_about3": "ஆரஞ்சு \"சமூகப் புகார்\" தடைகள் இந்தத் தளப் பயனர்களிடமிருந்து வருகின்றன. அவை சரிபார்க்கப்படவில்லை. நிர்வாகி ஏற்கலாம் அல்லது நிராகரிக்கலாம்.",
++ "rt2_about4": "பாதைக் கோடுகள் OpenStreetMap வழிகாட்டும் சேவையிலிருந்து வருகின்றன. அதில் சக்கர நாற்காலி அமைப்பு இல்லை, எனவே எந்தப் பாதையும் சக்கர நாற்காலிக்கு ஏற்றது என்று உறுதி அளிக்கப்படவில்லை. பயணிக்கும் முன் எப்போதும் சரிபாருங்கள்.",
++ "rt2_about5": "நீங்கள் தரவை மேம்படுத்தலாம்: ஒவ்வொரு இடத்திலும் OpenStreetMap-இல் திருத்தும் இணைப்பு உள்ளது.",
++ "rt2_c_all": "அனைத்து வகைகள்",
++ "rt2_c_health": "மருத்துவமனைகள் மற்றும் கிளினிக்குகள்",
++ "rt2_c_college": "கல்லூரிகள் மற்றும் பல்கலைக்கழகங்கள்",
++ "rt2_c_school": "பள்ளிகள்",
++ "rt2_c_food": "உணவகங்கள் மற்றும் காபி கடைகள்",
++ "rt2_c_public": "பொதுக் கட்டிடங்கள்",
++ "rt2_c_transport": "போக்குவரத்து நிலையங்கள்",
++ "rt2_c_shopping": "வணிக வளாகங்கள் மற்றும் கடைகள்",
++ "rt2_c_toilets": "பொதுக் கழிப்பறைகள்",
++ "rt2_c_other": "மற்றவை",
++ "rt2_st_y": "அணுகக்கூடியது",
++ "rt2_st_l": "வரையறுக்கப்பட்டது",
++ "rt2_st_n": "அணுக முடியாதது",
++ "rt2_st_u": "பதிவில்லை",
++ "rt2_s_all": "எந்த நிலையும்",
++ "rt2_o_dist": "அருகில் உள்ளவை முதலில்",
++ "rt2_o_name": "பெயர் அ முதல் ஃ வரை",
++ "rt2_o_acc": "அதிக அணுகல் உள்ளவை முதலில்",
++ "rt2_ft_entrance": "சக்கர நாற்காலி நுழைவாயில்",
++ "rt2_ft_ramp": "சாய்தளம்",
++ "rt2_ft_stepfree": "படிகள் இல்லாத அணுகல்",
++ "rt2_ft_toilet": "அணுகக்கூடிய கழிப்பறை",
++ "rt2_ft_lift": "மின்தூக்கி",
++ "rt2_ft_parking": "அணுகக்கூடிய வாகன நிறுத்தம்",
++ "rt2_ft_wide": "அகலமான நுழைவாயில்",
++ "rt2_ft_tactile": "தொடு உணர்வு தரை",
++ "rt2_ft_audio": "ஒலி உதவி",
++ "rt2_steps_n": "{n} படிகள்",
++ "rt2_spaces_n": "{n} இடங்கள்",
++ "rt2_width_rec": "பதிவான அகலம் {w} மீ",
++ "rt2_addr_none": "முகவரி பதிவில்லை",
++ "rt2_updated": "OpenStreetMap-இல் கடைசியாகத் திருத்தியது: {d}",
++ "rt2_updated_none": "கடைசிப் புதுப்பிப்புத் தேதி இல்லை",
++ "rt2_dir": "வழிகள்",
++ "rt2_route_here": "இங்கே செல்லும் பாதை",
++ "rt2_save": "சேமி",
++ "rt2_saved_b": "சேமிக்கப்பட்டது",
++ "rt2_share": "பகிர்",
++ "rt2_report_b": "தடையைப் புகாரளி",
++ "rt2_wrong": "தவறான தகவலைப் புகாரளி",
++ "rt2_more": "மேலும் விருப்பங்கள்",
++ "rt2_details": "விவரங்கள்",
++ "rt2_count": "{n} இடங்களும் {m} சமூகப் புகார்களும் காட்டப்படுகின்றன",
++ "rt2_empty_h": "வடிகட்டிகளுக்குப் பொருந்தும் இடங்கள் இல்லை",
++ "rt2_empty_p": "இங்கே இடங்கள் உள்ளன, ஆனால் தற்போதைய வடிகட்டிகளுக்குப் பொருந்தவில்லை.",
++ "rt2_empty_none": "இங்கே இடங்கள் எதுவும் கிடைக்கவில்லை",
++ "rt2_empty_none_p": "இந்தப் பகுதியில் OpenStreetMap-இல் பொருந்தும் இடங்கள் இன்னும் இல்லை. இந்தப் பகுதி அணுக முடியாதது என்று அர்த்தம் அல்ல.",
++ "rt2_tip_dist": "அதிகத் தூரத்தை முயலுங்கள்.",
++ "rt2_tip_filters": "வடிகட்டிகளை அழியுங்கள்.",
++ "rt2_tip_move": "வேறு பகுதியைத் தேடுங்கள், அல்லது வரைபடத்தில் வேறு இடத்தைத் தட்டுங்கள்.",
++ "rt2_e_big": "அகலமான பகுதியில் தேடு",
++ "rt2_max_dist": "இதுவே அதிகபட்சத் தூரம்.",
++ "rt2_remove": "நீக்கு",
++ "rt2_none_saved": "சேமித்த இடங்கள் இல்லை. ஒரு இடத்தில் \"சேமி\" அழுத்துங்கள்.",
++ "rt2_none_recent": "சமீபத்தில் பார்த்த இடங்கள் இல்லை.",
++ "rt2_fav_added": "இடம் இந்தச் சாதனத்தில் சேமிக்கப்பட்டது.",
++ "rt2_fav_removed": "இடம் சேமிப்பிலிருந்து நீக்கப்பட்டது.",
++ "rt2_recent_cleared": "சமீபத்தில் பார்த்தவை அழிக்கப்பட்டன.",
++ "rt2_dest_set": "சேருமிடம் {n} என அமைக்கப்பட்டது.",
++ "rt2_prefill": "இடம் {n} என அமைக்கப்பட்டது. கீழே தடையை விவரியுங்கள்.",
++ "rt2_loc_none": "இன்னும் இடம் தேர்ந்தெடுக்கப்படவில்லை. வரைபடத்தைத் தட்டுங்கள்.",
++ "rt2_copied": "இடத்தின் விவரங்கள் நகலெடுக்கப்பட்டன.",
++ "rt2_cleared": "வடிகட்டிகள் அழிக்கப்பட்டன.",
++ "rt2_my_loc": "என் இருப்பிடம்",
++ "rt2_pick_lbl": "தேர்ந்த இடம்",
++ "rt2_no_sel": "முதலில் வரைபடத்தில் அல்லது பட்டியலில் ஒரு இடத்தைத் திறந்து, பிறகு \"தேர்ந்த இடம்\" அழுத்துங்கள்.",
++ "rt2_need_from": "தொடக்கத்தை உள்ளிடுங்கள் அல்லது தேர்ந்தெடுங்கள்.",
++ "rt2_need_to": "சேருமிடத்தை உள்ளிடுங்கள் அல்லது தேர்ந்தெடுங்கள்.",
++ "rt2_nf": "\"{q}\" கிடைக்கவில்லை. அருகிலுள்ள நகரம் அல்லது அடையாளத்தை முயலுங்கள்.",
++ "rt2_planning": "பாதை திட்டமிடப்படுகிறது",
++ "rt2_route_none": "இந்தப் பயண முறைக்கு இந்த இடங்களுக்கு இடையே பாதை கிடைக்கவில்லை.",
++ "rt2_route_fail": "வழிகாட்டும் சேவையை அடைய முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள்.",
++ "rt2_checking": "பாதையில் பதிவான தடைகள் சரிபார்க்கப்படுகின்றன",
++ "rt2_route_ready": "பாதை தயார். பாதை {n} வரைபடத்தில் காட்டப்படுகிறது.",
++ "rt2_cleared_route": "பாதை அழிக்கப்பட்டது.",
++ "rt2_route_n": "பாதை {n}",
++ "rt2_recommended": "குறைந்த பதிவான தடைகள்",
++ "rt2_dist_time": "{d}, சுமார் {m} நிமிடம்",
++ "rt2_time_note": "இந்த நேரம் நடை வேகத்தில் மதிப்பீடு. சக்கர நாற்காலிப் பயனர்களுக்கு மாறுபடலாம்.",
++ "rt2_alts": "பாதையைத் தேர்ந்தெடுங்கள்",
++ "rt2_recorded": "பதிவு",
++ "rt2_dirs": "படிப்படியான வழிகள்",
++ "rt2_warn_head": "எச்சரிக்கைகள்",
++ "rt2_warn_steps": "இந்தப் பாதையில் {n} படிக்கட்டுகள் பதிவாகியுள்ளன.",
++ "rt2_warn_no": "{n} பாதைகள் சக்கர நாற்காலிக்கு ஏற்றவை அல்ல என்று பதிவாகியுள்ளன.",
++ "rt2_warn_kerb": "{n} உயர்ந்த விளிம்புகள் பதிவாகியுள்ளன.",
++ "rt2_warn_rep": "இந்தப் பாதைக்கு அருகில் {n} சமூகப் புகார் தடைகள் (சரிபார்க்கப்படவில்லை).",
++ "rt2_warn_none": "இந்தப் பாதையில் தடைகள் எதுவும் பதிவாகவில்லை. தடைகளே இல்லை என்று அர்த்தம் அல்ல, ஏனெனில் பெரும்பாலான பாதைகளுக்கு அணுகல் தரவு இல்லை.",
++ "rt2_chk_fail": "இப்போது இந்தப் பாதையில் உள்ள தடைகளைச் சரிபார்க்க முடியவில்லை.",
++ "rt2_never": "இந்தப் பாதை சக்கர நாற்காலிக்கு ஏற்றது என்று உறுதி செய்யப்படவில்லை. வழிகாட்டும் சேவையில் சக்கர நாற்காலி அமைப்பு இல்லை, வரைபடத் தரவும் முழுமையற்றது. பயணிக்கும் முன் சரிபாருங்கள்.",
++ "rt2_pin_steps": "படிகள் பதிவு",
++ "rt2_pin_nowc": "சக்கர நாற்காலிக்கு ஏற்றதல்ல என்று பதிவு",
++ "rt2_pin_kerb": "உயர்ந்த விளிம்பு பதிவு",
++ "rt2_d_depart": "{n} இல் தொடங்குங்கள்",
++ "rt2_d_arrive": "சேருமிடத்தை அடைந்தீர்கள்",
++ "rt2_d_turn": "{n} இல் {m} திரும்புங்கள்",
++ "rt2_d_cont": "{n} இல் தொடருங்கள்",
++ "rt2_noname": "பாதை",
++ "rt2_m_left": "இடப்புறம்",
++ "rt2_m_right": "வலப்புறம்",
++ "rt2_m_slight_left": "சற்று இடப்புறம்",
++ "rt2_m_slight_right": "சற்று வலப்புறம்",
++ "rt2_m_sharp_left": "கூர்மையாக இடப்புறம்",
++ "rt2_m_sharp_right": "கூர்மையாக வலப்புறம்",
++ "rt2_m_straight": "நேராக",
++ "rt2_m_uturn": "திரும்பிச் செல்ல (யூ-டர்ன்)",
++ "rt2_photo_big": "அந்தப் புகைப்படம் மிகப் பெரியது. சிறிய படத்தைத் தேர்ந்தெடுங்கள்.",
++ "rt2_photo_bad": "JPG, PNG அல்லது WebP படத்தைத் தேர்ந்தெடுங்கள்.",
++ "rt2_sent": "நன்றி. உங்கள் புகார் அனுப்பப்பட்டது. நிர்வாகி பார்க்கும் வரை அது \"சமூகப் புகார் – சரிபார்க்கப்படவில்லை\" என்று காட்டப்படும்.",
++ "rt2_sent_short": "புகார் அனுப்பப்பட்டது. நன்றி.",
++ "adm_s_approved": "ஏற்கப்பட்டது",
++ "adm_s_rejected": "நிராகரிக்கப்பட்டது",
++ "adm_photo": "புகைப்படத்தைப் பார்",
++ "adm_photo_alt": "புகாருடன் அனுப்பிய புகைப்படம்",
++ "bar_missing_tactile": "தொடு உணர்வு தரை இல்லை",
++ "bar_wrong_info": "தவறான அணுகல் தகவல்"
++});
++if (I18N.hi) Object.assign(I18N.hi, {
++ "rt2_sub": "सुलभ जगहें खोजें और सुरक्षित यात्रा की योजना बनाएँ।",
++ "rt2_clear": "फ़िल्टर हटाएँ",
++ "rt2_view": "दृश्य",
++ "rt2_v_both": "नक्शा और सूची",
++ "rt2_v_map": "नक्शा",
++ "rt2_v_list": "सूची",
++ "rt2_key": "नक्शे की कुंजी",
++ "rt2_unver": "समुदाय द्वारा रिपोर्ट – सत्यापित नहीं",
++ "rt2_f_name": "इन जगहों में खोजें",
++ "rt2_f_cat": "जगह का प्रकार",
++ "rt2_f_st": "सुलभता",
++ "rt2_f_sort": "क्रम",
++ "rt2_refresh": "आस-पास की जगहें ताज़ा करें",
++ "rt2_plan": "मार्ग की योजना बनाएँ",
++ "rt2_plan_hint": "चुनें कि कहाँ से शुरू करना है और कहाँ जाना है। हम मार्ग और उस पर दर्ज बाधाएँ दिखाएँगे।",
++ "rt2_from": "शुरुआत",
++ "rt2_to": "गंतव्य",
++ "rt2_use_me": "मेरा स्थान",
++ "rt2_use_pick": "नक्शे पर चुनी जगह",
++ "rt2_use_sel": "चुनी हुई जगह",
++ "rt2_mode": "यात्रा का तरीका",
++ "rt2_m_foot": "पैदल या व्हीलचेयर (फुटपाथ)",
++ "rt2_m_bike": "साइकिल",
++ "rt2_m_car": "कार या टैक्सी",
++ "rt2_plan_go": "मार्ग बनाएँ",
++ "rt2_plan_clear": "मार्ग हटाएँ",
++ "rt2_saved": "सहेजी गई जगहें",
++ "rt2_recent": "हाल में देखी गई",
++ "rt2_recent_clear": "हाल में देखी गई हटाएँ",
++ "rt2_device": "सहेजी और हाल की जगहें सिर्फ़ इसी डिवाइस पर रहती हैं।",
++ "rt2_loc": "चुना हुआ स्थान",
++ "rt2_photo": "फ़ोटो (वैकल्पिक)",
++ "rt2_photo_hint": "JPG, PNG या WebP। इसे सिर्फ़ प्रशासक देख सकते हैं। कृपया चेहरे या नंबर प्लेट शामिल न करें।",
++ "rt2_photo_rm": "फ़ोटो हटाएँ",
++ "rt2_about": "इस डेटा के बारे में",
++ "rt2_about1": "जगहें और सुलभता की जानकारी OpenStreetMap से आती है, जिसे स्वयंसेवक संपादित करते हैं। हम ठीक वही दिखाते हैं जो दर्ज है, उससे ज़्यादा कुछ नहीं।",
++ "rt2_about2": "\"दर्ज नहीं\" का मतलब है कि किसी ने वह जानकारी नहीं जोड़ी। इसका मतलब यह नहीं कि जगह सुलभ है या नहीं।",
++ "rt2_about3": "नारंगी \"समुदाय द्वारा रिपोर्ट\" बाधाएँ इस साइट के उपयोगकर्ताओं से आती हैं। वे सत्यापित नहीं हैं। प्रशासक उन्हें मंज़ूर या अस्वीकार कर सकता है।",
++ "rt2_about4": "मार्ग की रेखाएँ OpenStreetMap की रूटिंग सेवा से आती हैं। उसमें व्हीलचेयर की सेटिंग नहीं है, इसलिए किसी मार्ग के व्हीलचेयर-सुलभ होने का वादा नहीं है। यात्रा से पहले हमेशा जाँच लें।",
++ "rt2_about5": "आप डेटा सुधार सकते हैं: हर जगह के साथ OpenStreetMap पर संपादित करने का लिंक है।",
++ "rt2_c_all": "सभी प्रकार",
++ "rt2_c_health": "अस्पताल और क्लिनिक",
++ "rt2_c_college": "कॉलेज और विश्वविद्यालय",
++ "rt2_c_school": "स्कूल",
++ "rt2_c_food": "रेस्तरां और कैफ़े",
++ "rt2_c_public": "सार्वजनिक इमारतें",
++ "rt2_c_transport": "परिवहन स्टेशन",
++ "rt2_c_shopping": "शॉपिंग सेंटर और दुकानें",
++ "rt2_c_toilets": "सार्वजनिक शौचालय",
++ "rt2_c_other": "अन्य",
++ "rt2_st_y": "सुलभ",
++ "rt2_st_l": "सीमित",
++ "rt2_st_n": "सुलभ नहीं",
++ "rt2_st_u": "दर्ज नहीं",
++ "rt2_s_all": "कोई भी स्थिति",
++ "rt2_o_dist": "सबसे नज़दीक पहले",
++ "rt2_o_name": "नाम अ से ह",
++ "rt2_o_acc": "सबसे सुलभ पहले",
++ "rt2_ft_entrance": "व्हीलचेयर-सुलभ प्रवेश",
++ "rt2_ft_ramp": "रैंप",
++ "rt2_ft_stepfree": "सीढ़ी-रहित पहुँच",
++ "rt2_ft_toilet": "सुलभ शौचालय",
++ "rt2_ft_lift": "लिफ़्ट",
++ "rt2_ft_parking": "सुलभ पार्किंग",
++ "rt2_ft_wide": "चौड़ा प्रवेश",
++ "rt2_ft_tactile": "स्पर्श-पथ (टैक्टाइल पेविंग)",
++ "rt2_ft_audio": "ऑडियो सहायता",
++ "rt2_steps_n": "{n} सीढ़ियाँ",
++ "rt2_spaces_n": "{n} स्थान",
++ "rt2_width_rec": "दर्ज चौड़ाई {w} मी",
++ "rt2_addr_none": "पता दर्ज नहीं",
++ "rt2_updated": "OpenStreetMap पर आख़िरी संपादन: {d}",
++ "rt2_updated_none": "आख़िरी अपडेट की तारीख़ उपलब्ध नहीं",
++ "rt2_dir": "रास्ता",
++ "rt2_route_here": "यहाँ का मार्ग",
++ "rt2_save": "सहेजें",
++ "rt2_saved_b": "सहेजा गया",
++ "rt2_share": "साझा करें",
++ "rt2_report_b": "बाधा की रिपोर्ट करें",
++ "rt2_wrong": "ग़लत जानकारी की रिपोर्ट करें",
++ "rt2_more": "और विकल्प",
++ "rt2_details": "विवरण",
++ "rt2_count": "{n} जगहें और {m} समुदाय रिपोर्ट दिखाई गईं",
++ "rt2_empty_h": "आपके फ़िल्टर से कोई जगह नहीं मिलती",
++ "rt2_empty_p": "यहाँ जगहें हैं, पर मौजूदा फ़िल्टर से कोई मेल नहीं खाती।",
++ "rt2_empty_none": "यहाँ कोई जगह नहीं मिली",
++ "rt2_empty_none_p": "इस इलाके में OpenStreetMap पर अभी कोई मेल खाती जगह नहीं है। इसका मतलब यह नहीं कि इलाका सुलभ नहीं है।",
++ "rt2_tip_dist": "दूरी बढ़ाकर देखें।",
++ "rt2_tip_filters": "फ़िल्टर हटा दें।",
++ "rt2_tip_move": "दूसरा इलाका खोजें, या नक्शे पर कोई और जगह चुनें।",
++ "rt2_e_big": "बड़े इलाके में खोजें",
++ "rt2_max_dist": "यह सबसे ज़्यादा दूरी है।",
++ "rt2_remove": "हटाएँ",
++ "rt2_none_saved": "अभी कोई सहेजी जगह नहीं। किसी जगह पर \"सहेजें\" दबाएँ।",
++ "rt2_none_recent": "हाल में देखी कोई जगह नहीं।",
++ "rt2_fav_added": "जगह इस डिवाइस पर सहेजी गई।",
++ "rt2_fav_removed": "जगह सहेजी सूची से हटाई गई।",
++ "rt2_recent_cleared": "हाल में देखी गई सूची हटाई गई।",
++ "rt2_dest_set": "गंतव्य {n} पर सेट हुआ।",
++ "rt2_prefill": "स्थान {n} पर सेट हुआ। नीचे बाधा का वर्णन करें।",
++ "rt2_loc_none": "अभी कोई स्थान नहीं चुना। नक्शे पर क्लिक करें।",
++ "rt2_copied": "जगह का विवरण कॉपी हुआ।",
++ "rt2_cleared": "फ़िल्टर हटाए गए।",
++ "rt2_my_loc": "मेरा स्थान",
++ "rt2_pick_lbl": "चुनी हुई जगह",
++ "rt2_no_sel": "पहले नक्शे या सूची में कोई जगह खोलें, फिर \"चुनी हुई जगह\" दबाएँ।",
++ "rt2_need_from": "कृपया शुरुआत लिखें या चुनें।",
++ "rt2_need_to": "कृपया गंतव्य लिखें या चुनें।",
++ "rt2_nf": "\"{q}\" नहीं मिला। पास का कोई शहर या पहचान की जगह आज़माएँ।",
++ "rt2_planning": "आपका मार्ग बन रहा है",
++ "rt2_route_none": "इस यात्रा तरीके के लिए इन जगहों के बीच कोई मार्ग नहीं मिला।",
++ "rt2_route_fail": "रूटिंग सेवा तक नहीं पहुँच सके। थोड़ी देर बाद फिर कोशिश करें।",
++ "rt2_checking": "मार्ग पर दर्ज बाधाएँ जाँची जा रही हैं",
++ "rt2_route_ready": "मार्ग तैयार है। मार्ग {n} नक्शे पर दिखाया गया है।",
++ "rt2_cleared_route": "मार्ग हटाया गया।",
++ "rt2_route_n": "मार्ग {n}",
++ "rt2_recommended": "सबसे कम दर्ज बाधाएँ",
++ "rt2_dist_time": "{d}, लगभग {m} मिनट",
++ "rt2_time_note": "यह समय पैदल चलने की गति का अनुमान है। व्हीलचेयर उपयोगकर्ताओं के लिए अलग हो सकता है।",
++ "rt2_alts": "मार्ग चुनें",
++ "rt2_recorded": "दर्ज",
++ "rt2_dirs": "चरण-दर-चरण रास्ता",
++ "rt2_warn_head": "चेतावनियाँ",
++ "rt2_warn_steps": "इस मार्ग पर {n} सीढ़ियाँ दर्ज हैं।",
++ "rt2_warn_no": "{n} रास्ते व्हीलचेयर-सुलभ नहीं के रूप में दर्ज हैं।",
++ "rt2_warn_kerb": "{n} ऊँचे किनारे (कर्ब) दर्ज हैं।",
++ "rt2_warn_rep": "इस मार्ग के पास {n} समुदाय-रिपोर्ट की गई बाधाएँ (सत्यापित नहीं)।",
++ "rt2_warn_none": "इस मार्ग पर कोई बाधा दर्ज नहीं है। इसका मतलब यह नहीं कि कोई नहीं है, क्योंकि ज़्यादातर रास्तों का सुलभता डेटा नहीं है।",
++ "rt2_chk_fail": "अभी इस मार्ग की बाधाएँ जाँची नहीं जा सकीं।",
++ "rt2_never": "इस मार्ग के व्हीलचेयर-सुलभ होने की पुष्टि नहीं है। रूटिंग सेवा में व्हीलचेयर सेटिंग नहीं है और नक्शे का डेटा अधूरा है। यात्रा से पहले जाँच लें।",
++ "rt2_pin_steps": "सीढ़ियाँ दर्ज",
++ "rt2_pin_nowc": "व्हीलचेयर-सुलभ नहीं के रूप में दर्ज",
++ "rt2_pin_kerb": "ऊँचा किनारा दर्ज",
++ "rt2_d_depart": "{n} पर शुरू करें",
++ "rt2_d_arrive": "आप गंतव्य पर पहुँच गए",
++ "rt2_d_turn": "{n} पर {m} मुड़ें",
++ "rt2_d_cont": "{n} पर चलते रहें",
++ "rt2_noname": "रास्ता",
++ "rt2_m_left": "बाएँ",
++ "rt2_m_right": "दाएँ",
++ "rt2_m_slight_left": "थोड़ा बाएँ",
++ "rt2_m_slight_right": "थोड़ा दाएँ",
++ "rt2_m_sharp_left": "तेज़ बाएँ",
++ "rt2_m_sharp_right": "तेज़ दाएँ",
++ "rt2_m_straight": "सीधे",
++ "rt2_m_uturn": "वापस (यू-टर्न)",
++ "rt2_photo_big": "यह फ़ोटो बहुत बड़ा है। कृपया छोटी तस्वीर चुनें।",
++ "rt2_photo_bad": "कृपया JPG, PNG या WebP तस्वीर चुनें।",
++ "rt2_sent": "धन्यवाद। आपकी रिपोर्ट भेज दी गई। प्रशासक के देखने तक यह \"समुदाय द्वारा रिपोर्ट – सत्यापित नहीं\" के रूप में दिखेगी।",
++ "rt2_sent_short": "रिपोर्ट भेजी गई। धन्यवाद।",
++ "adm_s_approved": "मंज़ूर",
++ "adm_s_rejected": "अस्वीकृत",
++ "adm_photo": "फ़ोटो देखें",
++ "adm_photo_alt": "रिपोर्ट के साथ भेजी गई फ़ोटो",
++ "bar_missing_tactile": "स्पर्श-पथ नहीं है",
++ "bar_wrong_info": "ग़लत सुलभता जानकारी"
++});
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index ebb0be1..6b3f341 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -818,43 +818,119 @@
+     <!-- ================= ACCESSIBLE ROUTES ================= -->
+     <div class="view" id="view-routes" data-view="routes" hidden>
+       <header class="page-head"><h1 id="h-routes" tabindex="-1" data-i18n="nav_routes">Accessible Routes</h1>
+-        <p class="lead small" data-i18n="routes_lead">Find nearby places and the access details that volunteers recorded on OpenStreetMap. Report barriers you meet.</p></header>
++        <p class="lead small" data-i18n="rt2_sub">Discover accessible places and plan safer journeys.</p></header>
+       <p class="notice" data-i18n="routes_notice">We show only what is recorded. "Not recorded" means nobody has added it yet, not that the place is accessible or inaccessible. Check before you travel.</p>
++
+       <section class="section" aria-labelledby="rtFindTitle">
+-        <h2 id="rtFindTitle" data-i18n="routes_find">Find places</h2>
+-        <form id="rtSearchForm" class="filters" role="search" novalidate>
+-          <div class="field"><label for="rtQuery" data-i18n="routes_query">Search for a town or address</label><input id="rtQuery" autocomplete="off" /></div>
+-          <button type="submit" class="btn ghost" data-i18n="search">Search</button>
+-          <button type="button" class="btn ghost" id="rtLocate" data-i18n="routes_locate">Use my location</button>
+-        </form>
+-        <div class="filters">
+-          <div class="field"><label for="rtRadius" data-i18n="routes_radius">Distance</label><select id="rtRadius"><option value="300">300 m</option><option value="600" selected>600 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select></div>
+-          <label class="switch"><input type="checkbox" id="rtYes" /> <span data-i18n="routes_yes_only">Only places recorded as wheelchair accessible</span></label>
+-          <button type="button" class="btn solid" id="rtGo" data-i18n="routes_go">Find accessible places here</button>
++        <div class="rt-card">
++          <h2 id="rtFindTitle" data-i18n="routes_find">Find places</h2>
++          <form id="rtSearchForm" class="rt-search" role="search" novalidate>
++            <div class="field grow"><label for="rtQuery" data-i18n="routes_query">Search for a town or address</label><input id="rtQuery" autocomplete="off" placeholder="" /></div>
++            <button type="submit" class="btn solid" data-i18n="search">Search</button>
++            <button type="button" class="btn ghost" id="rtLocate"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-map"/></svg> <span data-i18n="routes_locate">Use my location</span></button>
++          </form>
++          <div class="rt-filters">
++            <div class="field"><label for="rtRadius" data-i18n="routes_radius">Distance</label><select id="rtRadius"><option value="300">300 m</option><option value="600" selected>600 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select></div>
++            <label class="check rt-sw"><input type="checkbox" id="rtYes" /> <span data-i18n="routes_yes_only">Only places recorded as wheelchair accessible</span></label>
++            <div class="btn-row"><button type="button" class="btn solid" id="rtGo" data-i18n="routes_go">Find accessible places here</button>
++              <button type="button" class="btn ghost" id="rtClear" data-i18n="rt2_clear">Clear filters</button></div>
++          </div>
++          <p id="rtStatus" class="hint" role="status" aria-live="polite" data-i18n="routes_pick">Search, use your location, or click the map to choose where to look.</p>
++          <p id="rtPick" class="hint" role="status"></p>
++        </div>
++      </section>
++
++      <section class="section" aria-labelledby="rtResTitle">
++        <div class="rt-bar">
++          <h2 id="rtResTitle" data-i18n="routes_list">Places found</h2>
++          <div class="rt-seg" role="group" aria-label="View" data-i18n-aria="rt2_view">
++            <button type="button" class="btn ghost" id="rtVBoth" aria-pressed="true" data-i18n="rt2_v_both">Map and list</button>
++            <button type="button" class="btn ghost" id="rtVMap" aria-pressed="false" data-i18n="rt2_v_map">Map</button>
++            <button type="button" class="btn ghost" id="rtVList" aria-pressed="false" data-i18n="rt2_v_list">List</button>
++          </div>
++        </div>
++        <div class="rt-grid" id="rtGrid">
++          <div class="rt-mapcol" id="rtMapCol">
++            <div id="rtMap" class="map" tabindex="-1" role="region" aria-label="Map" data-i18n-aria="routes_map"></div>
++            <p class="hint" data-i18n="routes_map_hint">The map can be used with the keyboard: arrow keys move, plus and minus zoom. The list below has the same places.</p>
++            <ul class="legend rt-legend" aria-label="Key" data-i18n-aria="rt2_key">
++              <li><span class="lg y" aria-hidden="true">Y</span> <span data-i18n="wc_yes">Wheelchair accessible</span> <span class="sr">(green)</span></li>
++              <li><span class="lg l" aria-hidden="true">L</span> <span data-i18n="wc_limited">Limited</span> <span class="sr">(yellow)</span></li>
++              <li><span class="lg n" aria-hidden="true">N</span> <span data-i18n="wc_no">Not accessible</span> <span class="sr">(red)</span></li>
++              <li><span class="lg u" aria-hidden="true">?</span> <span data-i18n="wc_unknown">Not recorded</span> <span class="sr">(grey)</span></li>
++              <li><span class="lg r" aria-hidden="true">!</span> <span data-i18n="rt2_unver">Community reported – Not verified</span> <span class="sr">(orange)</span></li>
++            </ul>
++          </div>
++          <div class="rt-listcol" id="rtListCol">
++            <div class="rt-lf">
++              <div class="field"><label for="rtName" data-i18n="rt2_f_name">Search these places</label><input id="rtName" type="search" autocomplete="off" /></div>
++              <div class="field"><label for="rtCatF" data-i18n="rt2_f_cat">Type of place</label><select id="rtCatF"></select></div>
++              <div class="field"><label for="rtStF" data-i18n="rt2_f_st">Accessibility</label><select id="rtStF"></select></div>
++              <div class="field"><label for="rtSort" data-i18n="rt2_f_sort">Sort by</label><select id="rtSort"></select></div>
++            </div>
++            <div class="rt-lh"><p id="rtCount" class="meta" role="status" aria-live="polite"></p><button type="button" class="btn ghost sm" id="rtRefresh"><span data-i18n="rt2_refresh">Refresh nearby places</span></button></div>
++            <div id="rtEmpty" class="rt-empty" hidden></div>
++            <ul id="rtList" class="place-list"></ul>
++          </div>
+         </div>
+-        <p id="rtStatus" class="hint" role="status" aria-live="polite" data-i18n="routes_pick">Search, use your location, or click the map to choose where to look.</p>
+       </section>
+-      <section class="section" aria-label="Map" data-i18n-aria="routes_map">
+-        <div id="rtMap" class="map" tabindex="-1"></div>
+-        <p class="hint" data-i18n="routes_map_hint">The map can be used with the keyboard: arrow keys move, plus and minus zoom. The list below has the same places.</p>
+-        <p class="legend" aria-hidden="false"><span class="lg y">Y</span> <span data-i18n="wc_yes">Wheelchair accessible</span> <span class="lg l">L</span> <span data-i18n="wc_limited">Limited</span> <span class="lg n">N</span> <span data-i18n="wc_no">Not accessible</span> <span class="lg u">?</span> <span data-i18n="wc_unknown">Not recorded</span> <span class="lg r">!</span> <span data-i18n="routes_report_lg">Community report (not verified)</span></p>
++
++      <section class="section" aria-labelledby="rtPlanT">
++        <div class="rt-card" id="rtPlan">
++          <h2 id="rtPlanT" data-i18n="rt2_plan">Plan a route</h2>
++          <p class="hint" data-i18n="rt2_plan_hint">Choose where you start and where you are going. We show the route and any barriers that are recorded along it.</p>
++          <form id="rtPlanForm" novalidate>
++            <div class="rt-two">
++              <div class="field"><label for="rtFrom" data-i18n="rt2_from">Start</label><input id="rtFrom" autocomplete="off" />
++                <div class="btn-row"><button type="button" class="btn ghost sm" id="rtFromMe" data-i18n="rt2_use_me">My location</button><button type="button" class="btn ghost sm" id="rtFromPick" data-i18n="rt2_use_pick">Chosen spot on map</button></div></div>
++              <div class="field"><label for="rtTo" data-i18n="rt2_to">Destination</label><input id="rtTo" autocomplete="off" />
++                <div class="btn-row"><button type="button" class="btn ghost sm" id="rtToSel" data-i18n="rt2_use_sel">Selected place</button><button type="button" class="btn ghost sm" id="rtToPick" data-i18n="rt2_use_pick">Chosen spot on map</button></div></div>
++            </div>
++            <div class="rt-two">
++              <div class="field"><label for="rtMode" data-i18n="rt2_mode">Travel mode</label><select id="rtMode"><option value="foot" data-i18n="rt2_m_foot">Walking or wheeling (footpaths)</option><option value="bike" data-i18n="rt2_m_bike">Cycling</option><option value="car" data-i18n="rt2_m_car">Car or taxi</option></select></div>
++              <div class="btn-row rt-planbtn"><button type="submit" class="btn solid" id="rtPlanGo" data-i18n="rt2_plan_go">Plan route</button><button type="button" class="btn ghost" id="rtPlanClear" data-i18n="rt2_plan_clear">Clear route</button></div>
++            </div>
++          </form>
++          <p id="rtPlanStatus" class="hint" role="status" aria-live="polite"></p>
++          <div id="rtRouteOut" class="rt-route" hidden></div>
++        </div>
+       </section>
+-      <section class="section" aria-labelledby="rtListTitle">
+-        <h2 id="rtListTitle" data-i18n="routes_list">Places found</h2>
+-        <ul id="rtList" class="place-list"></ul>
++
++      <section class="section" aria-labelledby="rtSavedT">
++        <div class="rt-two rt-cols">
++          <div class="rt-card"><h2 id="rtSavedT" data-i18n="rt2_saved">Saved places</h2><ul id="rtFavList" class="rt-mini"></ul></div>
++          <div class="rt-card"><h2 id="rtRecT" data-i18n="rt2_recent">Recently viewed</h2><ul id="rtRecList" class="rt-mini"></ul>
++            <button type="button" class="btn ghost sm" id="rtRecClear" data-i18n="rt2_recent_clear">Clear recently viewed</button></div>
++        </div>
++        <p class="meta" data-i18n="rt2_device">Saved and recent places stay on this device only.</p>
+       </section>
+-      <section class="section tinted" aria-labelledby="rtRepTitle">
++
++      <section class="section tinted" aria-labelledby="rtRepTitle" id="rtReport">
+         <h2 id="rtRepTitle" data-i18n="routes_report">Report a barrier</h2>
+         <p class="hint" data-i18n="routes_report_hint">Click the map where the barrier is, then describe it. Reports are shown to others as "not verified" and may be reviewed by an administrator. You need to be logged in.</p>
+         <form id="rtRepForm" class="stack wide" novalidate>
+-          <p id="rtPick" class="hint" role="status"></p>
++          <div class="rt-loc"><span class="sr" data-i18n="rt2_loc">Selected location</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-map"/></svg> <span id="rtPickShow"></span></div>
+           <div class="field"><label for="rtCat" data-i18n="routes_cat">Kind of barrier</label><select id="rtCat"></select></div>
+           <div class="field"><label for="rtPlace" data-i18n="routes_place">Place name (optional)</label><input id="rtPlace" maxlength="100" /></div>
+           <div class="field"><label for="rtDesc" data-i18n="routes_desc">What is the barrier?</label><textarea id="rtDesc" rows="3" maxlength="500"></textarea></div>
++          <div class="field"><label for="rtPhoto" data-i18n="rt2_photo">Photo (optional)</label><input id="rtPhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="rtPhotoHint" />
++            <p id="rtPhotoHint" class="hint" data-i18n="rt2_photo_hint">JPG, PNG or WebP. Only administrators can see it. Please do not include faces or number plates.</p>
++            <figure id="rtPhotoBox" class="img-prev" hidden><img id="rtPhotoPrev" alt="" /><button type="button" class="btn ghost sm" id="rtPhotoRm" data-i18n="rt2_photo_rm">Remove photo</button></figure></div>
+           <button type="submit" class="btn solid" data-i18n="routes_send">Send report</button>
+           <p id="rtRepStatus" class="hint" role="status" aria-live="polite"></p>
+         </form>
+       </section>
++
++      <section class="section" aria-labelledby="rtAboutT">
++        <details class="rt-card"><summary id="rtAboutT" data-i18n="rt2_about">About this data</summary>
++          <ul class="rt-how">
++            <li data-i18n="rt2_about1">Places and access details come from OpenStreetMap, which volunteers edit. We show exactly what is recorded and nothing more.</li>
++            <li data-i18n="rt2_about2">"Not recorded" means nobody has added that detail. It does not mean the place is accessible or not accessible.</li>
++            <li data-i18n="rt2_about3">Orange "Community reported" barriers come from users of this site. They are not verified. An administrator may approve or reject them.</li>
++            <li data-i18n="rt2_about4">Route lines come from the OpenStreetMap routing service. It has no wheelchair setting, so no route is promised to be wheelchair accessible. Always check before you travel.</li>
++            <li data-i18n="rt2_about5">You can improve the data: every place has a link to edit it on OpenStreetMap.</li>
++          </ul></details>
++      </section>
+     </div>
+ 
+     <!-- ================= ACTIVITY ================= -->
+@@ -1438,6 +1514,7 @@
+   <script src="i18n-modules.js"></script>
+   <script src="i18n-life.js"></script>
+   <script src="i18n-planner.js"></script>
++  <script src="i18n-routes.js"></script>
+   <script src="i18n-emergency.js"></script>
+   <script src="i18n-alerts.js"></script>
+   <script src="i18n-bridge.js"></script>
+@@ -1448,6 +1525,7 @@
+   <script src="more-tools.js" defer></script>
+   <script src="life.js"></script>
+   <script src="planner.js"></script>
++  <script src="routes.js"></script>
+   <script src="alerts.js"></script>
+   <script src="bridge-data.js"></script>
+   <script src="bridge.js"></script>
+diff --git a/inclusive-access/public/modules.js b/inclusive-access/public/modules.js
+index e479c06..a40db76 100644
+--- a/inclusive-access/public/modules.js
++++ b/inclusive-access/public/modules.js
+@@ -483,133 +483,9 @@
+     } catch (err) { st.textContent = err.message; }
+   });
+ 
+-  /* ================= Accessible Routes ================= */
+-  const rt = { map: null, lg: null, pick: null, pickMark: null, center: { lat: 8.1833, lng: 77.4119 }, items: [], reports: [], cats: [] };
+-  const WC = { yes: 'y', designated: 'y', limited: 'l', no: 'n' };
+-  const haversine = (a, b) => { const R = 6371000, r = (x) => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+-  const pinIcon = (cls, ch) => window.L.divIcon({ className: '', html: `<div class="pin ${cls}">${ch}</div>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
+-  async function initMap() {
+-    if (rt.map) { rt.map.invalidateSize(); return; }
+-    try { await loadCss('/vendor/leaflet/leaflet.css'); await loadScript('/vendor/leaflet/leaflet.js'); }
+-    catch { $('#rtStatus').textContent = t('routes_lib_fail'); return; }
+-    rt.map = window.L.map('rtMap', { zoomControl: true }).setView([rt.center.lat, rt.center.lng], 14);
+-    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(rt.map);
+-    rt.lg = window.L.layerGroup().addTo(rt.map);
+-    rt.map.on('click', (e) => setPick(e.latlng.lat, e.latlng.lng));
+-    setPick(rt.center.lat, rt.center.lng, true);
+-  }
+-  function setPick(lat, lng, quiet) {
+-    rt.center = { lat, lng }; rt.pick = { lat, lng };
+-    if (rt.map) { if (rt.pickMark) rt.pickMark.setLatLng([lat, lng]); else rt.pickMark = window.L.marker([lat, lng], { title: t('routes_chosen'), keyboard: false, zIndexOffset: 1000 }).addTo(rt.map); }
+-    $('#rtPick').textContent = t('routes_chosen_at', { lat: lat.toFixed(5), lng: lng.toFixed(5) });
+-    if (!quiet) $('#rtStatus').textContent = t('routes_chosen_hint');
+-  }
+-  $('#rtSearchForm').addEventListener('submit', async (e) => {
+-    e.preventDefault(); const q = $('#rtQuery').value.trim(); if (!q) { $('#rtStatus').textContent = t('routes_need_q'); $('#rtQuery').focus(); return; }
+-    $('#rtStatus').innerHTML = spinner(t('routes_searching'));
+-    try {
+-      const res = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+-      if (!res.ok) throw new Error('geo');
+-      const a = await res.json(); if (!a.length) { $('#rtStatus').textContent = t('routes_notfound'); return; }
+-      await initMap(); const lat = +a[0].lat, lng = +a[0].lon; rt.map.setView([lat, lng], 16); setPick(lat, lng, true); $('#rtStatus').textContent = t('routes_found_place', { name: a[0].display_name.slice(0, 80) });
+-    } catch { $('#rtStatus').textContent = t('routes_search_fail'); }
+-  });
+-  $('#rtLocate').onclick = async () => {
+-    if (!navigator.geolocation) { $('#rtStatus').textContent = t('routes_geo_none'); return; }
+-    $('#rtStatus').innerHTML = spinner(t('routes_locating'));
+-    navigator.geolocation.getCurrentPosition(async (p) => { await initMap(); rt.map.setView([p.coords.latitude, p.coords.longitude], 16); setPick(p.coords.latitude, p.coords.longitude, true); $('#rtStatus').textContent = t('routes_located'); },
+-      (err) => { $('#rtStatus').textContent = err.code === 1 ? t('routes_geo_denied') : t('routes_geo_fail'); }, { enableHighAccuracy: true, timeout: 15000 });
+-  };
+-  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+-  async function overpass(lat, lng, r) {
+-    const a = `(around:${r},${lat},${lng})`;
+-    const q = `[out:json][timeout:25];(nwr["wheelchair"]${a};nwr["toilets:wheelchair"]${a};node["highway"="elevator"]${a};nwr["ramp:wheelchair"]${a};);out center tags 150;`;
+-    let last;
+-    for (const url of OVERPASS) {
+-      try {
+-        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(30000) });
+-        if (!res.ok) throw new Error('status ' + res.status);
+-        return (await res.json()).elements || [];
+-      } catch (e) { last = e; }
+-    }
+-    throw last;
+-  }
+-  const kindOf = (tags) => ['amenity', 'shop', 'tourism', 'leisure', 'healthcare', 'office', 'public_transport', 'railway', 'highway', 'building'].map((k) => tags[k] && `${k === 'highway' && tags[k] === 'elevator' ? 'lift' : tags[k]}`.replace(/_/g, ' ')).find(Boolean) || t('routes_place_generic');
+-  function toItem(el) {
+-    const tags = el.tags || {}, lat = el.lat ?? (el.center && el.center.lat), lng = el.lon ?? (el.center && el.center.lon);
+-    if (lat == null || lng == null) return null;
+-    const kind = kindOf(tags), wc = tags.wheelchair, lift = tags.highway === 'elevator';
+-    return { id: `${el.type}/${el.id}`, lat, lng, name: tags.name || tags['name:en'] || null, kind, wc, cls: WC[wc] || 'u', tags, lift };
+-  }
+-  function rowsFor(it) {
+-    const tg = it.tags, rows = [[t('row_wc'), it.wc ? t('wc_val_' + it.wc) || it.wc : t('wc_unknown')]];
+-    if (tg['toilets:wheelchair']) rows.push([t('row_toilet'), t('wc_val_' + tg['toilets:wheelchair']) || tg['toilets:wheelchair']]);
+-    if (tg.entrance) rows.push([t('row_entrance'), tg.entrance + (tg['door:width'] ? `, ${tg['door:width']} m` : '')]);
+-    if (tg['ramp:wheelchair']) rows.push([t('row_ramp'), t('wc_val_' + tg['ramp:wheelchair']) || tg['ramp:wheelchair']]);
+-    if (it.lift) rows.push([t('row_lift'), t('row_lift_here') + (tg.wheelchair ? '' : '')]);
+-    if (tg['wheelchair:description']) rows.push([t('row_notes'), tg['wheelchair:description']]);
+-    return rows;
+-  }
+-  const statusText = (it) => (it.cls === 'y' ? t('wc_yes') : it.cls === 'l' ? t('wc_limited') : it.cls === 'n' ? t('wc_no') : t('wc_unknown'));
++  /* Accessible Routes now lives in routes.js. */
+   const catLabel = (c) => t('bar_' + c);
+-  function renderPlaces() {
+-    rt.lg.clearLayers();
+-    const yesOnly = $('#rtYes').checked;
+-    const list = rt.items.filter((i) => !yesOnly || i.cls === 'y').map((i) => ({ ...i, d: haversine(rt.center, i) })).sort((a, b) => a.d - b.d);
+-    const reps = rt.reports.map((r) => ({ ...r, d: haversine(rt.center, r) })).sort((a, b) => a.d - b.d);
+-    const letter = { y: 'Y', l: 'L', n: 'N', u: '?' };
+-    const html = [];
+-    list.forEach((it, idx) => {
+-      const nm = it.name || `${it.kind[0].toUpperCase()}${it.kind.slice(1)}`;
+-      const rows = rowsFor(it);
+-      const mk = window.L.marker([it.lat, it.lng], { icon: pinIcon(it.cls, letter[it.cls]), title: `${nm}: ${statusText(it)}`, alt: nm, keyboard: true }).addTo(rt.lg);
+-      mk.bindPopup(`<strong>${esc(nm)}</strong><br>${esc(statusText(it))}`); it.marker = mk; it.idx = idx;
+-      html.push(`<li><h3>${esc(nm)} <span class="lg ${it.cls}" aria-hidden="true">${letter[it.cls]}</span></h3><p class="hint">${esc(it.kind)} - ${Math.round(it.d)} m</p>
+-        <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+-        ${rows.length === 1 ? `<p class="hint">${esc(t('routes_no_more'))}</p>` : ''}
+-        <div class="btn-row"><button type="button" class="btn ghost" data-show="${idx}">${esc(t('routes_show_map'))}</button><a class="btn ghost" href="https://www.openstreetmap.org/${esc(it.id)}" target="_blank" rel="noopener noreferrer">${esc(t('routes_osm'))}</a></div></li>`);
+-    });
+-    reps.forEach((r) => {
+-      window.L.marker([r.lat, r.lng], { icon: pinIcon('r', '!'), title: `${t('routes_report_lg')}: ${catLabel(r.category)}`, keyboard: true }).addTo(rt.lg).bindPopup(`<strong>${esc(catLabel(r.category))}</strong><br>${esc(t('routes_unverified'))}<br>${esc(r.description)}`);
+-      html.push(`<li><h3>${esc(catLabel(r.category))} <span class="lg r" aria-hidden="true">!</span></h3><p class="hint">${esc(t('routes_unverified'))} - ${Math.round(r.d)} m - ${esc(when(r.created_at))}</p>${r.place_name ? `<p><strong>${esc(r.place_name)}</strong></p>` : ''}<p>${esc(r.description)}</p></li>`);
+-    });
+-    $('#rtList').innerHTML = html.join('') || `<li>${esc(t('routes_empty'))}</li>`;
+-    rt.shown = list;
+-  }
+-  $('#rtList').addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { const it = rt.shown[+b.dataset.show]; rt.map.setView([it.lat, it.lng], 18); it.marker.openPopup(); $('#rtMap').scrollIntoView({ block: 'center' }); } });
+-  $('#rtYes').onchange = () => { if (rt.map && rt.items) renderPlaces(); };
+-  async function loadReports() {
+-    try { const r = await api(`/barriers?lat=${rt.center.lat}&lng=${rt.center.lng}&km=${Math.max(0.5, +$('#rtRadius').value / 1000)}`); rt.reports = r.reports; rt.cats = r.categories; }
+-    catch { rt.reports = []; }
+-  }
+-  $('#rtGo').onclick = async () => {
+-    await initMap(); if (!rt.map) return;
+-    const btn = $('#rtGo'); busy(btn, true); $('#rtStatus').innerHTML = spinner(t('routes_loading'));
+-    const r = +$('#rtRadius').value;
+-    try {
+-      const [els] = await Promise.all([overpass(rt.center.lat, rt.center.lng, r), loadReports()]);
+-      const seen = new Set(); rt.items = els.map(toItem).filter((x) => x && !seen.has(x.id) && seen.add(x.id));
+-      renderPlaces(); rt.map.fitBounds(window.L.latLng(rt.center.lat, rt.center.lng).toBounds(r * 2), { maxZoom: 17 });
+-      const shown = rt.shown.length;
+-      $('#rtStatus').textContent = shown ? t('routes_count', { n: shown, r }) : t('routes_none_found');
+-      logActivity('route', t('act_route'));
+-    } catch (e) { console.error(e); $('#rtStatus').textContent = t('routes_data_fail'); }
+-    finally { busy(btn, false); }
+-  };
+-  function fillCats() { const cats = rt.cats.length ? rt.cats : ['no_ramp', 'steps_only', 'lift_broken', 'narrow_entrance', 'no_accessible_toilet', 'blocked_path', 'no_dropped_kerb', 'bad_surface', 'other']; $('#rtCat').innerHTML = cats.map((c) => `<option value="${c}">${esc(catLabel(c))}</option>`).join(''); }
+-  $('#rtRepForm').addEventListener('submit', async (e) => {
+-    e.preventDefault(); const st = $('#rtRepStatus');
+-    if (!IA.user) { st.textContent = t('routes_login'); IA.openAuth(); return; }
+-    if (!rt.pick) { st.textContent = t('routes_need_pick'); return; }
+-    const desc = $('#rtDesc').value.trim(); if (desc.length < 5) { st.textContent = t('routes_need_desc'); $('#rtDesc').focus(); return; }
+-    try {
+-      await api('/barriers', { method: 'POST', body: { lat: rt.pick.lat, lng: rt.pick.lng, category: $('#rtCat').value, place_name: $('#rtPlace').value, description: desc } });
+-      $('#rtDesc').value = ''; $('#rtPlace').value = ''; st.textContent = t('routes_sent');
+-      await loadReports(); if (rt.map && rt.items) renderPlaces();
+-    } catch (err) { st.textContent = err.message; }
+-  });
+ 
+-  /* ================= activity + admin ================= */
+   const ACT_ICON = { form: 'nav_forms', reader: 'nav_reader', checker: 'nav_checker', image: 'nav_image', simplify: 'nav_smart', steps: 'nav_smart', communicate: 'nav_bridge', route: 'nav_routes', passport: 'nav_passport' };
+   async function renderActivity() {
+     $('#actGuest').hidden = !!IA.user; $('#actUser').hidden = !IA.user; if (!IA.user) return;
+@@ -626,10 +502,21 @@
+       const lbl = { users: 'adm_users', saved: 'adm_saved', resources: 'adm_resources', feedback: 'adm_feedback', activity: 'adm_activity', reportsNew: 'adm_new', reportsAll: 'adm_all' };
+       $('#admStats').innerHTML = Object.keys(lbl).map((k) => `<div><dt>${esc(t(lbl[k]))}</dt><dd>${s[k]}</dd></div>`).join('');
+       const r = await api('/barriers/admin/list');
++      const cur = (v) => (v === 'reviewed' ? 'approved' : v === 'dismissed' ? 'rejected' : v);
+       $('#admReports').innerHTML = r.reports.length ? r.reports.map((x) => `<li><p><strong>${esc(catLabel(x.category))}</strong>${x.place_name ? ' - ' + esc(x.place_name) : ''} <span class="meta">(${x.lat.toFixed(4)}, ${x.lng.toFixed(4)}) ${esc(when(x.created_at))}</span></p><p>${esc(x.description)}</p>
+-        <div class="field"><label for="adm${x.id}">${esc(t('adm_status'))}</label><select id="adm${x.id}" data-rid="${x.id}">${['new', 'reviewed', 'dismissed'].map((v) => `<option value="${v}" ${x.status === v ? 'selected' : ''}>${esc(t('adm_s_' + v))}</option>`).join('')}</select></div></li>`).join('') : `<li>${esc(t('adm_none'))}</li>`;
++        ${x.place_ref ? `<p class="meta"><a href="https://www.openstreetmap.org/${esc(x.place_ref)}" target="_blank" rel="noopener noreferrer">${esc(x.place_ref)}</a></p>` : ''}
++        <div class="btn-row">${x.has_photo ? `<button type="button" class="btn ghost sm" data-photo="${x.id}">${esc(t('adm_photo'))}<span class="sr"> #${x.id}</span></button>` : ''}
++        <div class="field"><label for="adm${x.id}">${esc(t('adm_status'))}</label><select id="adm${x.id}" data-rid="${x.id}">${['new', 'approved', 'rejected'].map((v) => `<option value="${v}" ${cur(x.status) === v ? 'selected' : ''}>${esc(t('adm_s_' + v))}</option>`).join('')}</select></div></div></li>`).join('') : `<li>${esc(t('adm_none'))}</li>`;
+     } catch (e) { $('#admReports').innerHTML = `<li>${esc(e.message)}</li>`; }
+   }
++  $('#admReports').addEventListener('click', async (e) => {
++    const b = e.target.closest('[data-photo]'); if (!b) return;
++    try {
++      const r = await api(`/barriers/admin/${b.dataset.photo}/photo`); const d = document.createElement('dialog'); d.className = 'dlg wide'; d.setAttribute('aria-label', t('adm_photo'));
++      d.innerHTML = `<img src="${r.src}" alt="${esc(t('adm_photo_alt'))}" style="max-width:100%;max-height:70vh" /><div class="btn-row"><button type="button" class="btn solid" autofocus>${esc(t('em_close'))}</button></div>`;
++      document.body.appendChild(d); d.addEventListener('click', (ev) => { if (ev.target.closest('button')) d.close(); }); d.addEventListener('close', () => { d.remove(); b.focus(); }); d.showModal();
++    } catch (err) { toast(err.message); }
++  });
+   $('#admReports').addEventListener('change', async (e) => { const id = e.target.dataset.rid; if (!id) return; try { await api('/barriers/admin/' + id, { method: 'PATCH', body: { status: e.target.value } }); toast(t('adm_saved_ok')); } catch (err) { toast(err.message); } });
+ 
+   /* ================= wiring ================= */
+@@ -637,7 +524,6 @@
+     if (v === 'tools') renderTools();
+     if (v === 'passport') syncPassport();
+     if (v === 'smart') syncPassport();
+-    if (v === 'routes') { fillCats(); initMap(); }
+     if (v === 'activity') renderActivity();
+     if (v === 'admin') renderAdmin();
+   };
+diff --git a/inclusive-access/public/routes.js b/inclusive-access/public/routes.js
+new file mode 100644
+index 0000000..8281694
+--- /dev/null
++++ b/inclusive-access/public/routes.js
+@@ -0,0 +1,448 @@
++/* Accessible Routes: place discovery on a Leaflet / OpenStreetMap map, access details, route planning,
++   barrier reports. Uses only real data: places come from OpenStreetMap (Overpass), routes from the OpenStreetMap
++   routing service, reports from this site's database. Nothing is invented; "not recorded" is never treated as "accessible".
++   Saved and recently viewed places stay on this device. No API keys are used or needed. */
++(() => {
++  'use strict';
++  const IA = window.IA;
++  if (!IA) return;
++  const { $, $$, esc, t, api, toast, store } = IA;
++  const busy = (btn, on) => { btn.disabled = on; btn.setAttribute('aria-busy', String(on)); };
++  const spinner = (msg) => `<span class="spin" aria-hidden="true"></span>${esc(msg)}`;
++  const scripts = {};
++  const loadScript = (src) => (scripts[src] ||= new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete scripts[src]; bad(new Error(src)); }; document.head.appendChild(s); }));
++  const loadCss = (href) => (scripts[href] ||= new Promise((ok, bad) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = ok; l.onerror = () => { delete scripts[href]; bad(new Error(href)); }; document.head.appendChild(l); }));
++  const LOC = { en: 'en-IN', ta: 'ta-IN', hi: 'hi-IN' };
++  const loc = () => LOC[IA.prefs.lang] || 'en-IN';
++  const fmtDate = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }); };
++
++  const rt = { map: null, lg: null, rlg: null, pick: null, pickMark: null, center: { lat: 8.1833, lng: 77.4119 }, items: [], reports: [], cats: [], shown: [], sel: null, from: null, to: null, routes: [], ri: 0, view: 'both' };
++  const WC = { yes: 'y', designated: 'y', limited: 'l', no: 'n' };
++  const LETTER = { y: 'Y', l: 'L', n: 'N', u: '?' };
++  const SYM = { y: '✓', l: '~', n: '✕', u: '?' };
++  const haversine = (a, b) => { const R = 6371000, r = (x) => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
++  const pinIcon = (cls, ch) => window.L.divIcon({ className: '', html: `<div class="pin ${cls}">${ch}</div>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
++  const km = (m) => (m < 950 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
++
++  /* ---------- device storage: saved + recent places ---------- */
++  const getL = (k) => { const v = store.get(k, []); return Array.isArray(v) ? v : []; };
++  const keep = (it) => ({ id: it.id, name: it.name || '', kind: it.kind, lat: it.lat, lng: it.lng, cls: it.cls });
++  const isFav = (id) => getL('ia_rt_fav').some((x) => x.id === id);
++
++  /* ---------- map ---------- */
++  async function initMap() {
++    if (rt.map) { rt.map.invalidateSize(); return; }
++    try { await loadCss('/vendor/leaflet/leaflet.css'); await loadScript('/vendor/leaflet/leaflet.js'); }
++    catch { $('#rtStatus').textContent = t('routes_lib_fail'); return; }
++    rt.map = window.L.map('rtMap', { zoomControl: true }).setView([rt.center.lat, rt.center.lng], 14);
++    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(rt.map);
++    rt.lg = window.L.layerGroup().addTo(rt.map); rt.rlg = window.L.layerGroup().addTo(rt.map);
++    rt.map.on('click', (e) => setPick(e.latlng.lat, e.latlng.lng));
++    setPick(rt.center.lat, rt.center.lng, true);
++  }
++  function setPick(lat, lng, quiet) {
++    rt.center = { lat, lng }; rt.pick = { lat, lng, name: '', ref: '' };
++    if (rt.map) { if (rt.pickMark) rt.pickMark.setLatLng([lat, lng]); else rt.pickMark = window.L.marker([lat, lng], { title: t('routes_chosen'), keyboard: false, zIndexOffset: 1000 }).addTo(rt.map); }
++    showPick(); if (!quiet) $('#rtStatus').textContent = t('routes_chosen_hint');
++  }
++  function showPick() {
++    const p = rt.pick, s = p ? t('routes_chosen_at', { lat: p.lat.toFixed(5), lng: p.lng.toFixed(5) }) : t('rt2_loc_none');
++    $('#rtPick').textContent = s; $('#rtPickShow').textContent = p && p.name ? `${p.name} (${p.lat.toFixed(5)}, ${p.lng.toFixed(5)})` : s;
++  }
++
++  /* ---------- finding places ---------- */
++  const geocode = async (q) => {
++    const res = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
++    if (!res.ok) throw new Error('geo'); const a = await res.json(); return a.length ? { lat: +a[0].lat, lng: +a[0].lon, label: a[0].display_name } : null;
++  };
++  $('#rtSearchForm').addEventListener('submit', async (e) => {
++    e.preventDefault(); const q = $('#rtQuery').value.trim(); if (!q) { $('#rtStatus').textContent = t('routes_need_q'); $('#rtQuery').focus(); return; }
++    $('#rtStatus').innerHTML = spinner(t('routes_searching'));
++    try {
++      const g = await geocode(q); if (!g) { $('#rtStatus').textContent = t('routes_notfound'); return; }
++      await initMap(); rt.map.setView([g.lat, g.lng], 16); setPick(g.lat, g.lng, true); $('#rtStatus').textContent = t('routes_found_place', { name: g.label.slice(0, 80) });
++    } catch { $('#rtStatus').textContent = t('routes_search_fail'); }
++  });
++  const here = () => new Promise((ok, bad) => { if (!navigator.geolocation) return bad(Object.assign(new Error('none'), { code: 0 })); navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), bad, { enableHighAccuracy: true, timeout: 15000 }); });
++  const geoMsg = (err) => (!err || err.code === 0 ? t('routes_geo_none') : err.code === 1 ? t('routes_geo_denied') : t('routes_geo_fail'));
++  $('#rtLocate').onclick = async () => {
++    $('#rtStatus').innerHTML = spinner(t('routes_locating'));
++    try { const p = await here(); await initMap(); rt.map.setView([p.lat, p.lng], 16); setPick(p.lat, p.lng, true); $('#rtStatus').textContent = t('routes_located'); }
++    catch (err) { $('#rtStatus').textContent = geoMsg(err); }
++  };
++
++  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
++  async function overpass(q) {
++    let last;
++    for (const url of OVERPASS) {
++      try {
++        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(30000) });
++        if (!res.ok) throw new Error('status ' + res.status);
++        return (await res.json()).elements || [];
++      } catch (e) { last = e; }
++    }
++    throw last;
++  }
++  const placesQuery = (lat, lng, r) => {
++    const a = `(around:${r},${lat},${lng})`;
++    return `[out:json][timeout:25];(nwr["wheelchair"]${a};nwr["toilets:wheelchair"]${a};node["highway"="elevator"]${a};nwr["ramp:wheelchair"]${a};`
++      + `nwr["name"]["amenity"~"^(hospital|clinic|doctors|college|university|school|restaurant|cafe|townhall|library|post_office|community_centre|courthouse|police|bus_station)$"]${a};`
++      + `nwr["name"]["railway"~"^(station|halt)$"]${a};nwr["name"]["shop"~"^(mall|supermarket|department_store)$"]${a};nwr["amenity"="toilets"]${a};);out center meta tags 300;`;
++  };
++
++  /* what kind of place is it? */
++  const CAT_ORDER = ['health', 'college', 'school', 'food', 'public', 'transport', 'shopping', 'toilets', 'other'];
++  function catKey(tg) {
++    const a = tg.amenity || '';
++    if (['hospital', 'clinic', 'doctors', 'dentist', 'pharmacy'].includes(a) || tg.healthcare) return 'health';
++    if (['college', 'university'].includes(a)) return 'college';
++    if (['school', 'kindergarten'].includes(a)) return 'school';
++    if (['restaurant', 'cafe', 'fast_food', 'food_court', 'pub', 'bar'].includes(a)) return 'food';
++    if (['townhall', 'library', 'post_office', 'police', 'fire_station', 'community_centre', 'courthouse', 'public_building'].includes(a) || ['public', 'government'].includes(tg.building) || tg.office === 'government') return 'public';
++    if (['station', 'halt', 'tram_stop'].includes(tg.railway) || tg.public_transport === 'station' || ['bus_station', 'ferry_terminal'].includes(a) || tg.highway === 'bus_stop') return 'transport';
++    if (['mall', 'supermarket', 'department_store'].includes(tg.shop) || tg.shop) return 'shopping';
++    if (a === 'toilets') return 'toilets';
++    return 'other';
++  }
++  const kindOf = (tags) => ['amenity', 'shop', 'tourism', 'leisure', 'healthcare', 'office', 'public_transport', 'railway', 'highway', 'building'].map((k) => tags[k] && `${k === 'highway' && tags[k] === 'elevator' ? 'lift' : tags[k]}`.replace(/_/g, ' ')).find(Boolean) || t('routes_place_generic');
++  const addressOf = (tg) => tg['addr:full'] || [[tg['addr:housenumber'], tg['addr:street']].filter(Boolean).join(' '), tg['addr:suburb'] || tg['addr:neighbourhood'], tg['addr:city'] || tg['addr:town'] || tg['addr:village'], tg['addr:postcode']].filter(Boolean).join(', ');
++  function toItem(el) {
++    const tags = el.tags || {}, lat = el.lat ?? (el.center && el.center.lat), lng = el.lon ?? (el.center && el.center.lon);
++    if (lat == null || lng == null) return null;
++    const wc = tags.wheelchair, lift = tags.highway === 'elevator';
++    return { id: `${el.type}/${el.id}`, lat, lng, name: tags.name || tags['name:en'] || null, kind: kindOf(tags), cat: lift ? 'other' : catKey(tags), wc, cls: WC[wc] || 'u', tags, lift, ts: el.timestamp || '', addr: addressOf(tags) };
++  }
++
++  /* the nine access details, each only from what is recorded */
++  const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
++  function features(it) {
++    const tg = it.tags, F = [], add = (key, cls, detail) => F.push({ key, cls, detail: detail || '' });
++    add('entrance', tg.entrance && tg.wheelchair ? (WC[tg.wheelchair] || 'u') : 'u', tg.entrance ? String(tg.entrance).replace(/_/g, ' ') : '');
++    const rw = tg['ramp:wheelchair'] || (tg.ramp === 'yes' ? 'yes' : tg.ramp === 'no' ? 'no' : '');
++    add('ramp', rw ? (WC[rw] || 'u') : 'u', '');
++    const sc = tg.step_count != null ? num(tg.step_count) : null;
++    add('stepfree', sc === null ? 'u' : sc === 0 ? 'y' : 'n', sc ? t('rt2_steps_n', { n: sc }) : '');
++    const tw = tg['toilets:wheelchair'] || (tg.amenity === 'toilets' ? tg.wheelchair : '');
++    add('toilet', tw ? (WC[tw] || 'u') : 'u', '');
++    add('lift', it.lift || tg.elevator === 'yes' ? 'y' : tg.elevator === 'no' ? 'n' : 'u', it.lift ? t('row_lift_here') : '');
++    const cd = tg['capacity:disabled'];
++    add('parking', cd === 'no' ? 'n' : cd != null && num(cd) > 0 ? 'y' : tg.parking_space === 'disabled' ? 'y' : 'u', num(cd) > 0 ? t('rt2_spaces_n', { n: num(cd) }) : '');
++    const w = num(tg['door:width'] ?? tg['entrance:width']);
++    add('wide', w === null ? 'u' : w >= 0.9 ? 'y' : 'l', w === null ? '' : t('rt2_width_rec', { w: String(tg['door:width'] ?? tg['entrance:width']) }));
++    const tp = tg.tactile_paving;
++    add('tactile', tp === 'yes' ? 'y' : tp === 'no' ? 'n' : ['incomplete', 'partial'].includes(tp) ? 'l' : 'u', '');
++    const au = tg['traffic_signals:sound'] || tg.speech_output || tg['speech_output:en'] || tg.audio_description;
++    add('audio', au ? (au === 'no' ? 'n' : 'y') : 'u', '');
++    return F;
++  }
++  const stText = (c) => t('rt2_st_' + c);
++  const statusText = (it) => (it.cls === 'y' ? t('wc_yes') : it.cls === 'l' ? t('wc_limited') : it.cls === 'n' ? t('wc_no') : t('wc_unknown'));
++  const nameOf = (it) => it.name || `${it.kind[0].toUpperCase()}${it.kind.slice(1)}`;
++  const catLabel = (c) => t('bar_' + c);
++  const badge = (cls) => `<span class="rt-badge s-${cls}"><span aria-hidden="true">${SYM[cls]}</span> ${esc(stText(cls))}</span>`;
++
++  function detailsHtml(it) {
++    const tg = it.tags, F = features(it);
++    const rows = [[t('row_wc'), it.wc ? `${t('wc_val_' + it.wc) || it.wc}` : t('wc_unknown'), '']];
++    F.forEach((f) => rows.push([t('rt2_ft_' + f.key), f.cls === 'u' ? stText('u') : stText(f.cls) + (f.detail ? ` (${f.detail})` : ''), f.cls]));
++    if (tg['wheelchair:description']) rows.push([t('row_notes'), tg['wheelchair:description'], '']);
++    return `<dl class="rt-dl">${rows.map(([k, v, c]) => `<div><dt>${esc(k)}</dt><dd>${c ? `<span class="rt-dot s-${c}" aria-hidden="true">${SYM[c]}</span> ` : ''}${esc(v)}</dd></div>`).join('')}</dl>`;
++  }
++  const osmDir = (it) => `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=%3B${it.lat}%2C${it.lng}`;
++
++  /* ---------- filtering, sorting ---------- */
++  const ACC_ORDER = { y: 0, l: 1, u: 2, n: 3 };
++  function filtered() {
++    const yes = $('#rtYes').checked, cat = $('#rtCatF').value, st = $('#rtStF').value, q = $('#rtName').value.trim().toLowerCase(), sort = $('#rtSort').value;
++    let list = rt.items.filter((i) => (!yes || i.cls === 'y') && (cat === 'all' || i.cat === cat) && (st === 'all' || st === i.cls) && (!q || `${nameOf(i)} ${i.kind} ${i.addr}`.toLowerCase().includes(q)))
++      .map((i) => ({ ...i, d: haversine(rt.center, i) }));
++    list.sort((a, b) => (sort === 'name' ? nameOf(a).localeCompare(nameOf(b)) : sort === 'acc' ? ACC_ORDER[a.cls] - ACC_ORDER[b.cls] || a.d - b.d : a.d - b.d));
++    let reps = [];
++    if (cat === 'all' && (st === 'all' || st === 'r') && !yes) reps = rt.reports.filter((r) => !q || `${r.place_name} ${r.description}`.toLowerCase().includes(q)).map((r) => ({ ...r, d: haversine(rt.center, r) })).sort((a, b) => a.d - b.d);
++    if (st === 'r') list = [];
++    return { list, reps };
++  }
++  const anyFilter = () => $('#rtYes').checked || $('#rtCatF').value !== 'all' || $('#rtStF').value !== 'all' || $('#rtName').value.trim() || $('#rtSort').value !== 'dist';
++
++  function popupHtml(it, idx) {
++    const F = features(it).filter((f) => f.cls !== 'u').slice(0, 3);
++    return `<div class="rt-pop"><h3>${esc(nameOf(it))}</h3><p class="meta">${esc(t('rt2_c_' + it.cat))} · ${esc(it.kind)}</p>
++      <p>${badge(it.cls)}</p><p class="meta">${esc(it.addr || t('rt2_addr_none'))} · ${km(it.d)}</p>
++      ${F.length ? `<ul class="rt-pl">${F.map((f) => `<li>${SYM[f.cls]} ${esc(t('rt2_ft_' + f.key))}: ${esc(stText(f.cls))}</li>`).join('')}</ul>` : `<p class="meta">${esc(t('routes_no_more'))}</p>`}
++      <p class="meta">${esc(it.ts ? t('rt2_updated', { d: fmtDate(it.ts) }) : t('rt2_updated_none'))}</p>
++      <div class="btn-row"><button type="button" class="btn ghost sm" data-pop="details" data-i="${idx}">${esc(t('rt2_details'))}</button><button type="button" class="btn ghost sm" data-pop="route" data-i="${idx}">${esc(t('rt2_route_here'))}</button>
++        <a class="btn ghost sm" href="${esc(osmDir(it))}" target="_blank" rel="noopener noreferrer">${esc(t('rt2_dir'))}</a><button type="button" class="btn ghost sm" data-pop="report" data-i="${idx}">${esc(t('rt2_report_b'))}</button></div></div>`;
++  }
++  function repPopup(r) { return `<div class="rt-pop"><h3>${esc(catLabel(r.category))}</h3><p><span class="rt-badge s-r"><span aria-hidden="true">!</span> ${esc(t('rt2_unver'))}</span></p>${r.place_name ? `<p><strong>${esc(r.place_name)}</strong></p>` : ''}<p>${esc(r.description)}</p><p class="meta">${esc(fmtDate(r.created_at))}</p></div>`; }
++
++  function renderPlaces() {
++    if (!rt.map) return;
++    rt.lg.clearLayers(); const { list, reps } = filtered(), html = [];
++    list.forEach((it, idx) => {
++      const nm = nameOf(it), fav = isFav(it.id);
++      const mk = window.L.marker([it.lat, it.lng], { icon: pinIcon(it.cls, LETTER[it.cls]), title: `${nm}: ${statusText(it)}`, alt: nm, keyboard: true }).addTo(rt.lg);
++      mk.bindPopup(popupHtml(it, idx), { maxWidth: 300 }); mk.on('click', () => remember(it)); it.marker = mk; it.idx = idx;
++      html.push(`<li class="rt-pc" id="rtp${idx}" data-id="${esc(it.id)}"><div class="rt-pc-h"><span class="lg ${it.cls}" aria-hidden="true">${LETTER[it.cls]}</span><div><h3>${esc(nm)}</h3><p class="meta">${esc(t('rt2_c_' + it.cat))} · ${esc(it.kind)} · ${km(it.d)}</p></div>${badge(it.cls)}</div>
++        <p class="meta">${esc(it.addr || t('rt2_addr_none'))}</p>${detailsHtml(it)}
++        <p class="meta">${esc(it.ts ? t('rt2_updated', { d: fmtDate(it.ts) }) : t('rt2_updated_none'))}</p>
++        <div class="btn-row"><button type="button" class="btn ghost sm" data-show="${idx}">${esc(t('routes_show_map'))}</button><button type="button" class="btn ghost sm" data-route="${idx}">${esc(t('rt2_route_here'))}</button>
++          <a class="btn ghost sm" href="${esc(osmDir(it))}" target="_blank" rel="noopener noreferrer">${esc(t('rt2_dir'))}<span class="sr"> ${esc(nm)}</span></a>
++          <button type="button" class="btn ghost sm" data-fav="${idx}" aria-pressed="${fav}">${esc(t(fav ? 'rt2_saved_b' : 'rt2_save'))}<span class="sr"> ${esc(nm)}</span></button>
++          <button type="button" class="btn ghost sm" data-share="${idx}">${esc(t('rt2_share'))}<span class="sr"> ${esc(nm)}</span></button>
++          <button type="button" class="btn ghost sm" data-rep="${idx}">${esc(t('rt2_report_b'))}<span class="sr"> ${esc(nm)}</span></button></div>
++        <details class="rt-more"><summary>${esc(t('rt2_more'))}</summary><div class="btn-row"><button type="button" class="btn ghost sm" data-wrong="${idx}">${esc(t('rt2_wrong'))}</button><a class="btn ghost sm" href="https://www.openstreetmap.org/${esc(it.id)}" target="_blank" rel="noopener noreferrer">${esc(t('routes_osm'))}</a></div></details></li>`);
++    });
++    reps.forEach((r) => {
++      window.L.marker([r.lat, r.lng], { icon: pinIcon('r', '!'), title: `${t('routes_report_lg')}: ${catLabel(r.category)}`, keyboard: true }).addTo(rt.lg).bindPopup(repPopup(r), { maxWidth: 280 });
++      html.push(`<li class="rt-pc rt-rep"><div class="rt-pc-h"><span class="lg r" aria-hidden="true">!</span><div><h3>${esc(catLabel(r.category))}</h3><p class="meta">${esc(km(r.d))} · ${esc(fmtDate(r.created_at))}</p></div><span class="rt-badge s-r"><span aria-hidden="true">!</span> ${esc(t('rt2_unver'))}</span></div>${r.place_name ? `<p><strong>${esc(r.place_name)}</strong></p>` : ''}<p>${esc(r.description)}</p></li>`);
++    });
++    $('#rtList').innerHTML = html.join(''); rt.shown = list;
++    $('#rtCount').textContent = html.length ? t('rt2_count', { n: list.length, m: reps.length }) : '';
++    const empty = $('#rtEmpty');
++    if (!html.length) {
++      const noItems = !rt.items.length && !rt.reports.length;
++      empty.hidden = false;
++      empty.innerHTML = `<p class="rt-empty-ic" aria-hidden="true">🗺️</p><h3>${esc(t(noItems ? 'rt2_empty_none' : 'rt2_empty_h'))}</h3><p>${esc(t(noItems ? 'rt2_empty_none_p' : 'rt2_empty_p'))}</p>
++        <ul class="rt-tips"><li>${esc(t('rt2_tip_dist'))}</li><li>${esc(t('rt2_tip_filters'))}</li><li>${esc(t('rt2_tip_move'))}</li></ul>
++        <div class="btn-row"><button type="button" class="btn solid" id="rtEBig">${esc(t('rt2_e_big'))}</button>${anyFilter() ? `<button type="button" class="btn ghost" id="rtEClear">${esc(t('rt2_clear'))}</button>` : ''}</div>`;
++    } else { empty.hidden = true; empty.innerHTML = ''; }
++  }
++  $('#rtEmpty').addEventListener('click', (e) => {
++    if (e.target.closest('#rtEClear')) clearFilters();
++    if (e.target.closest('#rtEBig')) { const s = $('#rtRadius'), i = Math.min(s.options.length - 1, s.selectedIndex + 1); if (i === s.selectedIndex) { toast(t('rt2_max_dist')); return; } s.selectedIndex = i; $('#rtGo').click(); }
++  });
++
++  /* ---------- saved + recent ---------- */
++  function remember(it) { const k = keep(it); store.set('ia_rt_recent', [k, ...getL('ia_rt_recent').filter((x) => x.id !== it.id)].slice(0, 8)); renderMini(); }
++  function renderMini() {
++    const row = (x, kind) => `<li><button type="button" class="btn ghost sm" data-go="${esc(x.id)}" data-k="${kind}">${esc(x.name || x.kind)}<span class="sr">: ${esc(t('routes_show_map'))}</span></button>${kind === 'fav' ? `<button type="button" class="btn ghost sm" data-unfav="${esc(x.id)}">${esc(t('rt2_remove'))}<span class="sr"> ${esc(x.name || x.kind)}</span></button>` : ''}</li>`;
++    const f = getL('ia_rt_fav'), r = getL('ia_rt_recent');
++    $('#rtFavList').innerHTML = f.length ? f.map((x) => row(x, 'fav')).join('') : `<li class="meta">${esc(t('rt2_none_saved'))}</li>`;
++    $('#rtRecList').innerHTML = r.length ? r.map((x) => row(x, 'rec')).join('') : `<li class="meta">${esc(t('rt2_none_recent'))}</li>`;
++    $('#rtRecClear').hidden = !r.length;
++  }
++  async function goTo(x) { await initMap(); rt.map.setView([x.lat, x.lng], 17); setPick(x.lat, x.lng, true); rt.pick.name = x.name || ''; rt.pick.ref = x.id; showPick(); $('#rtGo').click(); $('#rtMap').scrollIntoView({ block: 'center' }); }
++  $('#view-routes').addEventListener('click', (e) => {
++    const g = e.target.closest('[data-go]');
++    if (g) { const x = getL(g.dataset.k === 'fav' ? 'ia_rt_fav' : 'ia_rt_recent').find((y) => y.id === g.dataset.go); if (x) goTo(x); }
++    const u = e.target.closest('[data-unfav]');
++    if (u) { store.set('ia_rt_fav', getL('ia_rt_fav').filter((x) => x.id !== u.dataset.unfav)); renderMini(); renderPlaces(); toast(t('rt2_fav_removed')); }
++  });
++  $('#rtRecClear').onclick = () => { store.set('ia_rt_recent', []); renderMini(); toast(t('rt2_recent_cleared')); };
++
++  /* ---------- place actions (list cards and map popups share them) ---------- */
++  const placeAt = (i) => rt.shown[+i];
++  function toRoute(it) { rt.to = { lat: it.lat, lng: it.lng, label: nameOf(it) }; $('#rtTo').value = nameOf(it); $('#rtPlan').scrollIntoView({ block: 'start' }); $('#rtFrom').focus({ preventScroll: true }); toast(t('rt2_dest_set', { n: nameOf(it) })); }
++  function toReport(it, wrong) {
++    rt.pick = { lat: it.lat, lng: it.lng, name: nameOf(it), ref: it.id }; if (rt.pickMark) rt.pickMark.setLatLng([it.lat, it.lng]); showPick();
++    $('#rtPlace').value = nameOf(it); if (wrong) $('#rtCat').value = 'wrong_info'; $('#rtRepStatus').textContent = t('rt2_prefill', { n: nameOf(it) });
++    $('#rtReport').scrollIntoView({ block: 'start' }); $('#rtCat').focus({ preventScroll: true });
++  }
++  async function share(it) {
++    const text = `${nameOf(it)} (${it.kind}): ${statusText(it)}. ${it.addr || ''} https://www.openstreetmap.org/${it.id}`.replace(/\s+/g, ' ').trim();
++    if (navigator.share) { try { await navigator.share({ title: nameOf(it), text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
++    try { await navigator.clipboard.writeText(text); toast(t('rt2_copied')); } catch { toast(text); }
++  }
++  function toggleFav(it) {
++    const f = getL('ia_rt_fav'), on = f.some((x) => x.id === it.id);
++    store.set('ia_rt_fav', on ? f.filter((x) => x.id !== it.id) : [keep(it), ...f].slice(0, 30)); toast(t(on ? 'rt2_fav_removed' : 'rt2_fav_added')); renderMini();
++    const b = document.querySelector(`[data-fav="${it.idx}"]`); if (b) { b.setAttribute('aria-pressed', String(!on)); b.firstChild.textContent = t(on ? 'rt2_save' : 'rt2_saved_b'); }
++  }
++  function act(kind, it) {
++    if (!it) return;
++    if (kind === 'show') { rt.map.setView([it.lat, it.lng], 18); it.marker.openPopup(); remember(it); $('#rtMap').scrollIntoView({ block: 'center' }); }
++    if (kind === 'route') toRoute(it);
++    if (kind === 'fav') toggleFav(it);
++    if (kind === 'share') share(it);
++    if (kind === 'rep') toReport(it, false);
++    if (kind === 'wrong') toReport(it, true);
++    if (kind === 'details') { const c = $(`#rtp${it.idx}`); if (c) { if (rt.view === 'map') setView('both'); c.scrollIntoView({ block: 'center' }); const h = c.querySelector('h3'); h.tabIndex = -1; h.focus({ preventScroll: true }); remember(it); } }
++  }
++  $('#rtList').addEventListener('click', (e) => {
++    for (const k of ['show', 'route', 'fav', 'share', 'rep', 'wrong']) { const b = e.target.closest(`[data-${k}]`); if (b) { act(k, placeAt(b.dataset[k])); return; } }
++  });
++  $('#rtMap').addEventListener('click', (e) => { const b = e.target.closest('[data-pop]'); if (b) act(b.dataset.pop, placeAt(b.dataset.i)); });
++
++  /* ---------- controls ---------- */
++  function fillSelects() {
++    const keepV = (s) => s.value;
++    const fill = (sel, opts) => { const v = keepV(sel); sel.innerHTML = opts.map(([val, lbl]) => `<option value="${val}">${esc(lbl)}</option>`).join(''); if (opts.some((o) => o[0] === v)) sel.value = v; };
++    fill($('#rtCatF'), [['all', t('rt2_c_all')], ...CAT_ORDER.map((c) => [c, t('rt2_c_' + c)])]);
++    fill($('#rtStF'), [['all', t('rt2_s_all')], ['y', stText('y')], ['l', stText('l')], ['n', stText('n')], ['u', stText('u')], ['r', t('rt2_unver')]]);
++    fill($('#rtSort'), [['dist', t('rt2_o_dist')], ['name', t('rt2_o_name')], ['acc', t('rt2_o_acc')]]);
++    const cats = rt.cats.length ? rt.cats : ['no_ramp', 'steps_only', 'lift_broken', 'narrow_entrance', 'no_accessible_toilet', 'blocked_path', 'no_dropped_kerb', 'bad_surface', 'missing_tactile', 'other', 'wrong_info'];
++    fill($('#rtCat'), cats.map((c) => [c, catLabel(c)]));
++  }
++  ['#rtYes', '#rtCatF', '#rtStF', '#rtSort'].forEach((s) => $(s).addEventListener('change', () => renderPlaces()));
++  $('#rtName').addEventListener('input', () => renderPlaces());
++  function clearFilters() { $('#rtYes').checked = false; $('#rtCatF').value = 'all'; $('#rtStF').value = 'all'; $('#rtSort').value = 'dist'; $('#rtName').value = ''; $('#rtRadius').value = '600'; renderPlaces(); toast(t('rt2_cleared')); }
++  $('#rtClear').onclick = clearFilters;
++  function setView(v) {
++    rt.view = v; $('#rtGrid').dataset.view = v; $('#rtMapCol').hidden = v === 'list'; $('#rtListCol').hidden = v === 'map';
++    [['both', '#rtVBoth'], ['map', '#rtVMap'], ['list', '#rtVList']].forEach(([k, s]) => $(s).setAttribute('aria-pressed', String(k === v)));
++    if (v !== 'list' && rt.map) setTimeout(() => rt.map.invalidateSize(), 50);
++  }
++  $('#rtVBoth').onclick = () => setView('both'); $('#rtVMap').onclick = () => setView('map'); $('#rtVList').onclick = () => setView('list');
++
++  async function loadReports(lat, lng, kmR) {
++    try { const r = await api(`/barriers?lat=${lat}&lng=${lng}&km=${Math.max(0.5, kmR)}`); rt.cats = r.categories; return r.reports; } catch { return []; }
++  }
++  $('#rtGo').onclick = async () => {
++    await initMap(); if (!rt.map) return;
++    const btn = $('#rtGo'); busy(btn, true); $('#rtStatus').innerHTML = spinner(t('routes_loading'));
++    const r = +$('#rtRadius').value;
++    try {
++      const [els, reps] = await Promise.all([overpass(placesQuery(rt.center.lat, rt.center.lng, r)), loadReports(rt.center.lat, rt.center.lng, r / 1000)]);
++      rt.reports = reps; fillSelects(); const seen = new Set(); rt.items = els.map(toItem).filter((x) => x && !seen.has(x.id) && seen.add(x.id));
++      renderPlaces(); rt.map.fitBounds(window.L.latLng(rt.center.lat, rt.center.lng).toBounds(r * 2), { maxZoom: 17 });
++      const shown = rt.shown.length;
++      $('#rtStatus').textContent = shown ? t('routes_count', { n: shown, r }) : t('routes_none_found');
++      if (IA.logActivity) IA.logActivity('route', t('act_route'));
++    } catch (e) { console.error(e); $('#rtStatus').textContent = t('routes_data_fail'); }
++    finally { busy(btn, false); }
++  };
++  $('#rtRefresh').onclick = () => $('#rtGo').click();
++
++  /* ---------- route planner ---------- */
++  const PROFILE = { foot: 'routed-foot', bike: 'routed-bike', car: 'routed-car' };
++  const ps = (m) => { $('#rtPlanStatus').textContent = m; };
++  const useMe = async (which) => {
++    try { const p = await here(); rt[which] = { ...p, label: t('rt2_my_loc') }; $(which === 'from' ? '#rtFrom' : '#rtTo').value = t('rt2_my_loc'); ps(''); }
++    catch (err) { ps(geoMsg(err)); }
++  };
++  $('#rtFromMe').onclick = () => useMe('from'); $('#rtToPick').onclick = () => { if (!rt.pick) { ps(t('rt2_loc_none')); return; } rt.to = { lat: rt.pick.lat, lng: rt.pick.lng, label: t('rt2_pick_lbl') }; $('#rtTo').value = rt.to.label; };
++  $('#rtFromPick').onclick = () => { if (!rt.pick) { ps(t('rt2_loc_none')); return; } rt.from = { lat: rt.pick.lat, lng: rt.pick.lng, label: t('rt2_pick_lbl') }; $('#rtFrom').value = rt.from.label; };
++  $('#rtToSel').onclick = () => { const it = rt.sel || (rt.shown[0] && null); if (!it) { ps(t('rt2_no_sel')); return; } toRoute(it); };
++  $('#rtList').addEventListener('click', (e) => { const c = e.target.closest('.rt-pc[data-id]'); if (c) { const it = rt.shown.find((x) => x.id === c.dataset.id); if (it) rt.sel = it; } }, true);
++  $('#rtMap').addEventListener('click', (e) => { const b = e.target.closest('[data-pop]'); if (b) { const it = placeAt(b.dataset.i); if (it) rt.sel = it; } }, true);
++  ['#rtFrom', '#rtTo'].forEach((s, i) => $(s).addEventListener('input', () => { rt[i ? 'to' : 'from'] = null; }));
++
++  async function resolve(which) {
++    if (rt[which]) return rt[which];
++    const q = $(which === 'from' ? '#rtFrom' : '#rtTo').value.trim(); if (!q) throw Object.assign(new Error('need'), { which });
++    const g = await geocode(q); if (!g) throw Object.assign(new Error('nf'), { which, q }); rt[which] = { lat: g.lat, lng: g.lng, label: q }; return rt[which];
++  }
++  const sample = (pts, n) => { if (pts.length <= n) return pts; const out = []; for (let i = 0; i < n; i++) out.push(pts[Math.round(i * (pts.length - 1) / (n - 1))]); return out; };
++  function distToLine(p, line) { // metres from a point to the nearest vertex pair (flat-earth approximation is fine at street scale)
++    let best = Infinity; const kx = Math.cos(p.lat * Math.PI / 180) * 111320, ky = 110540;
++    for (let i = 0; i < line.length - 1; i++) {
++      const ax = (line[i][0] - p.lng) * kx, ay = (line[i][1] - p.lat) * ky, bx = (line[i + 1][0] - p.lng) * kx, by = (line[i + 1][1] - p.lat) * ky, dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
++      const u = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0; best = Math.min(best, Math.hypot(ax + u * dx, ay + u * dy));
++    }
++    return best;
++  }
++  async function checkRoute(route) {
++    const line = route.geometry.coordinates, pts = sample(line, 60).map((c) => `${c[1].toFixed(5)},${c[0].toFixed(5)}`).join(',');
++    const around = `(around:20,${pts})`;
++    const q = `[out:json][timeout:25];(way["highway"="steps"]${around};way["wheelchair"="no"]${around};node["wheelchair"="no"]${around};node["kerb"="raised"]${around};);out center tags 100;`;
++    const lats = line.map((c) => c[1]), lngs = line.map((c) => c[0]), mid = { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
++    const radius = Math.max(0.3, haversine({ lat: Math.min(...lats), lng: Math.min(...lngs) }, { lat: Math.max(...lats), lng: Math.max(...lngs) }) / 2000 + 0.1);
++    const [els, reps] = await Promise.all([overpass(q).catch(() => null), loadReports(mid.lat, mid.lng, radius)]);
++    const near = reps.filter((r) => distToLine(r, line) <= 30);
++    if (els === null) return { checked: false, steps: [], noWc: [], kerbs: [], reports: near };
++    const at = (el) => ({ lat: el.lat ?? (el.center && el.center.lat), lng: el.lon ?? (el.center && el.center.lon), id: `${el.type}/${el.id}`, name: (el.tags && el.tags.name) || '' });
++    const steps = els.filter((e) => e.tags && e.tags.highway === 'steps').map(at), noWc = els.filter((e) => e.tags && e.tags.wheelchair === 'no' && e.tags.highway !== 'steps' && e.tags.kerb !== 'raised').map(at), kerbs = els.filter((e) => e.tags && e.tags.kerb === 'raised').map(at);
++    return { checked: true, steps, noWc, kerbs, reports: near };
++  }
++  const score = (c) => c.steps.length * 3 + c.noWc.length * 2 + c.kerbs.length + c.reports.length * 2 + (c.checked ? 0 : 0.5);
++  const phrase = (s, mod, name) => {
++    const m = mod ? t('rt2_m_' + mod.replace(/ /g, '_')) : '', n = name || t('rt2_noname');
++    if (s.maneuver.type === 'depart') return t('rt2_d_depart', { n });
++    if (s.maneuver.type === 'arrive') return t('rt2_d_arrive');
++    if (['turn', 'end of road', 'fork', 'on ramp', 'off ramp'].includes(s.maneuver.type) && mod) return t('rt2_d_turn', { m, n });
++    return t('rt2_d_cont', { n });
++  };
++  function drawRoute() {
++    if (!rt.map) return; rt.rlg.clearLayers(); const r = rt.routes[rt.ri]; if (!r) return;
++    const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#5b3fd1', muted = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#54496f';
++    rt.routes.forEach((x, i) => { if (i !== rt.ri) window.L.polyline(x.geometry.coordinates.map((c) => [c[1], c[0]]), { color: muted, weight: 4, opacity: .7, dashArray: '8 8' }).addTo(rt.rlg); });
++    const pl = window.L.polyline(r.geometry.coordinates.map((c) => [c[1], c[0]]), { color: brand, weight: 7, opacity: .95 }).addTo(rt.rlg);
++    const c = r.geometry.coordinates;
++    window.L.marker([c[0][1], c[0][0]], { icon: pinIcon('s', 'A'), title: t('rt2_from'), keyboard: false }).addTo(rt.rlg); window.L.marker([c[c.length - 1][1], c[c.length - 1][0]], { icon: pinIcon('s', 'B'), title: t('rt2_to'), keyboard: false }).addTo(rt.rlg);
++    const mark = (list, ch, label) => list.forEach((p) => { if (p.lat != null) window.L.marker([p.lat, p.lng], { icon: pinIcon(ch === '!' ? 'r' : 'n', ch), title: label, alt: label, keyboard: true }).addTo(rt.rlg).bindPopup(`<strong>${esc(label)}</strong>${p.name ? '<br>' + esc(p.name) : ''}`); });
++    mark(r.check.steps, 'S', t('rt2_pin_steps')); mark(r.check.noWc, 'N', t('rt2_pin_nowc')); mark(r.check.kerbs, 'K', t('rt2_pin_kerb')); mark(r.check.reports, '!', t('rt2_unver'));
++    rt.map.fitBounds(pl.getBounds(), { padding: [30, 30] });
++  }
++  function renderRoute() {
++    const out = $('#rtRouteOut'); if (!rt.routes.length) { out.hidden = true; out.innerHTML = ''; return; }
++    const r = rt.routes[rt.ri], c = r.check, mode = $('#rtMode').value, w = [];
++    if (c.steps.length) w.push(t('rt2_warn_steps', { n: c.steps.length })); if (c.noWc.length) w.push(t('rt2_warn_no', { n: c.noWc.length })); if (c.kerbs.length) w.push(t('rt2_warn_kerb', { n: c.kerbs.length })); if (c.reports.length) w.push(t('rt2_warn_rep', { n: c.reports.length }));
++    const steps = (r.legs[0] && r.legs[0].steps) || [];
++    out.hidden = false;
++    out.innerHTML = `<h3 tabindex="-1" id="rtRouteH">${esc(t('rt2_route_n', { n: rt.ri + 1 }))}${rt.ri === rt.best ? ` <span class="rt-badge s-y"><span aria-hidden="true">★</span> ${esc(t('rt2_recommended'))}</span>` : ''}</h3>
++      <p class="rt-big">${esc(t('rt2_dist_time', { d: km(r.distance), m: Math.max(1, Math.round(r.duration / 60)) }))}</p>
++      ${mode === 'foot' ? `<p class="meta">${esc(t('rt2_time_note'))}</p>` : ''}
++      <div class="rt-warn ${w.length || !c.checked ? 'has' : ''}" role="group" aria-label="${esc(t('rt2_warn_head'))}"><p><strong>${esc(t('rt2_warn_head'))}</strong></p>
++        ${!c.checked ? `<p>${esc(t('rt2_chk_fail'))}</p>` : ''}${w.length ? `<ul>${w.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : c.checked ? `<p>${esc(t('rt2_warn_none'))}</p>` : ''}
++        <p>${esc(t('rt2_never'))}</p></div>
++      ${rt.routes.length > 1 ? `<div class="btn-row" role="group" aria-label="${esc(t('rt2_alts'))}">${rt.routes.map((x, i) => `<button type="button" class="btn ${i === rt.ri ? 'solid' : 'ghost'} sm" data-ri="${i}" aria-pressed="${i === rt.ri}">${esc(t('rt2_route_n', { n: i + 1 }))}: ${esc(km(x.distance))}, ${Math.max(1, Math.round(x.duration / 60))} min · ${x.check.steps.length + x.check.noWc.length + x.check.kerbs.length + x.check.reports.length} ${esc(t('rt2_recorded'))}</button>`).join('')}</div>` : ''}
++      ${steps.length ? `<details class="mt"><summary>${esc(t('rt2_dirs'))}</summary><ol class="rt-steps">${steps.map((s) => `<li>${esc(phrase(s, s.maneuver.modifier, s.name))}${s.distance ? ` <span class="meta">(${esc(km(s.distance))})</span>` : ''}</li>`).join('')}</ol></details>` : ''}`;
++    $('#rtRouteH').scrollIntoView({ block: 'nearest' });
++  }
++  $('#rtRouteOut').addEventListener('click', (e) => { const b = e.target.closest('[data-ri]'); if (b) { rt.ri = +b.dataset.ri; drawRoute(); renderRoute(); const n = document.querySelector(`[data-ri="${rt.ri}"]`); if (n) n.focus(); } });
++  $('#rtPlanClear').onclick = () => { rt.routes = []; if (rt.rlg) rt.rlg.clearLayers(); renderRoute(); ps(t('rt2_cleared_route')); };
++  $('#rtPlanForm').addEventListener('submit', async (e) => {
++    e.preventDefault(); const btn = $('#rtPlanGo');
++    busy(btn, true); $('#rtPlanStatus').innerHTML = spinner(t('rt2_planning'));
++    try {
++      let a, b;
++      try { a = await resolve('from'); b = await resolve('to'); }
++      catch (err) { if (err.message === 'need') { ps(t(err.which === 'from' ? 'rt2_need_from' : 'rt2_need_to')); $(err.which === 'from' ? '#rtFrom' : '#rtTo').focus(); return; } if (err.message === 'nf') { ps(t('rt2_nf', { q: err.q })); return; } throw err; }
++      await initMap(); if (!rt.map) return;
++      const url = `https://routing.openstreetmap.de/${PROFILE[$('#rtMode').value]}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson&alternatives=true&steps=true`;
++      const res = await fetch(url, { signal: AbortSignal.timeout(20000) }); if (!res.ok) throw new Error('route ' + res.status);
++      const j = await res.json(); if (!j.routes || !j.routes.length) { rt.routes = []; renderRoute(); ps(t('rt2_route_none')); return; }
++      rt.routes = j.routes.slice(0, 3); ps(t('rt2_checking'));
++      await Promise.all(rt.routes.map(async (r) => { r.check = await checkRoute(r).catch(() => ({ checked: false, steps: [], noWc: [], kerbs: [], reports: [] })); }));
++      rt.best = rt.routes.reduce((bi, r, i, arr) => (score(r.check) < score(arr[bi].check) ? i : bi), 0); rt.ri = rt.best;
++      drawRoute(); renderRoute(); ps(t('rt2_route_ready', { n: rt.ri + 1 }));
++      if (IA.logActivity) IA.logActivity('route', t('act_route'));
++    } catch (err) { console.error(err); rt.routes = []; renderRoute(); ps(t('rt2_route_fail')); }
++    finally { busy(btn, false); }
++  });
++
++  /* ---------- barrier report (with optional photo) ---------- */
++  let photoData = null;
++  const blobToB64 = (b) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = bad; r.readAsDataURL(b); });
++  async function shrinkPhoto(file) {
++    const url = URL.createObjectURL(file);
++    try {
++      const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
++      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
++      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
++      for (const q of [0.8, 0.65, 0.5]) { const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', q)); if (blob && blob.size <= 600 * 1024) return blobToB64(blob); }
++      return null;
++    } finally { URL.revokeObjectURL(url); }
++  }
++  $('#rtPhoto').addEventListener('change', async () => {
++    const f = $('#rtPhoto').files[0], st = $('#rtRepStatus'); photoData = null; $('#rtPhotoBox').hidden = true;
++    if (!f) return;
++    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { st.textContent = t('rt2_photo_bad'); $('#rtPhoto').value = ''; return; }
++    if (f.size > 15 * 1024 * 1024) { st.textContent = t('rt2_photo_big'); $('#rtPhoto').value = ''; return; }
++    try { photoData = await shrinkPhoto(f); } catch { photoData = null; }
++    if (!photoData) { st.textContent = t('rt2_photo_big'); $('#rtPhoto').value = ''; return; }
++    $('#rtPhotoPrev').src = 'data:image/jpeg;base64,' + photoData; $('#rtPhotoBox').hidden = false; st.textContent = '';
++  });
++  $('#rtPhotoRm').onclick = () => { photoData = null; $('#rtPhoto').value = ''; $('#rtPhotoBox').hidden = true; $('#rtPhoto').focus(); };
++  $('#rtRepForm').addEventListener('submit', async (e) => {
++    e.preventDefault(); const st = $('#rtRepStatus');
++    if (!IA.user) { st.textContent = t('routes_login'); IA.openAuth(); return; }
++    if (!rt.pick) { st.textContent = t('routes_need_pick'); return; }
++    const desc = $('#rtDesc').value.trim(); if (desc.length < 5) { st.textContent = t('routes_need_desc'); $('#rtDesc').focus(); return; }
++    const btn = $('#rtRepForm button[type=submit]'); busy(btn, true);
++    try {
++      await api('/barriers', { method: 'POST', body: { lat: rt.pick.lat, lng: rt.pick.lng, category: $('#rtCat').value, place_name: $('#rtPlace').value, place_ref: rt.pick.ref || '', description: desc, photo: photoData || undefined } });
++      $('#rtDesc').value = ''; $('#rtPlace').value = ''; photoData = null; $('#rtPhoto').value = ''; $('#rtPhotoBox').hidden = true; rt.pick.ref = ''; rt.pick.name = ''; showPick();
++      st.textContent = t('rt2_sent'); toast(t('rt2_sent_short'));
++      rt.reports = await loadReports(rt.center.lat, rt.center.lng, Math.max(0.5, +$('#rtRadius').value / 1000)); renderPlaces();
++    } catch (err) { st.textContent = err.message; }
++    finally { busy(btn, false); }
++  });
++
++  /* ---------- wiring ---------- */
++  function onShow() { fillSelects(); renderMini(); showPick(); initMap().then(() => { if (rt.map) { setTimeout(() => rt.map.invalidateSize(), 100); } }); }
++  document.addEventListener('ia:view', (e) => { if (e.detail === 'routes') onShow(); });
++  document.addEventListener('ia:lang', () => { if (IA.view === 'routes') { fillSelects(); renderMini(); showPick(); renderPlaces(); if (rt.routes.length) renderRoute(); } });
++  setView('both'); fillSelects();
++  if (IA.view === 'routes') onShow();
++})();
+diff --git a/inclusive-access/public/styles.css b/inclusive-access/public/styles.css
+index 0773517..1bf03b5 100644
+--- a/inclusive-access/public/styles.css
++++ b/inclusive-access/public/styles.css
+@@ -1082,3 +1082,67 @@ dialog.br-full::backdrop { background: #000; }
+ .pl-cat-t { overflow-wrap: anywhere; hyphens: auto; font-size: .85em; line-height: 1.2; }
+ html[data-theme="dark"] .pl-acts .btn.danger, html[data-contrast="high"] .pl-acts .btn.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+ .btn.sm { min-height: 2.75rem; }
++
++/* ===== Accessible Routes dashboard ===== */
++.rt-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(1rem, 2.5vw, 1.5rem); box-shadow: var(--shadow); }
++.rt-card > h2, .rt-card h2 { margin: 0 0 .6rem; font-size: calc(1.25rem * var(--fs)); }
++.rt-search { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
++.rt-search .field.grow { flex: 1 1 16rem; }
++.rt-search input, #rtPlanForm input, #rtName, .rt-lf select, #rtMode, #rtRadius { width: 100%; box-sizing: border-box; }
++.rt-filters { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: flex-end; margin-top: .9rem; }
++.rt-sw { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
++.rt-sw input { width: 1.4rem; height: 1.4rem; }
++.rt-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; margin-bottom: .75rem; }
++.rt-bar h2 { margin: 0; }
++.rt-seg { display: inline-flex; flex-wrap: wrap; gap: .4rem; }
++.rt-seg .btn { min-height: 2.75rem; }
++.rt-seg .btn[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
++.rt-seg .btn[aria-pressed="true"]::before { content: "✓ "; font-weight: 900; }
++.rt-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
++.rt-grid[data-view="map"], .rt-grid[data-view="list"] { grid-template-columns: minmax(0, 1fr); }
++@media (max-width: 62rem) { .rt-grid { grid-template-columns: minmax(0, 1fr); } }
++@media (min-width: 62.01rem) { .rt-grid[data-view="both"] .rt-mapcol { position: sticky; top: 1rem; } .rt-grid[data-view="both"] .map { height: min(70vh, 640px); } }
++.rt-mapcol[hidden], .rt-listcol[hidden] { display: none; }
++.rt-legend { list-style: none; margin: .5rem 0 0; padding: 0; }
++.rt-legend li { display: inline-flex; align-items: center; gap: .4rem; margin-right: .75rem; }
++.rt-lf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .6rem; margin-bottom: .5rem; }
++.rt-lh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
++.place-list li.rt-pc { display: block; border-left: 6px solid var(--line); transition: transform .15s, box-shadow .15s; }
++.place-list li.rt-pc:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
++.rt-pc-h { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem; }
++.rt-pc-h > div { flex: 1 1 10rem; min-width: 0; }
++.rt-pc-h h3 { margin: 0; overflow-wrap: anywhere; }
++.rt-pc-h p { margin: .1rem 0 0; }
++.rt-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .65rem; border: 2px solid var(--ink); border-radius: 999px; font-weight: 700; font-size: .88em; background: var(--surface); color: var(--ink); white-space: nowrap; }
++.rt-badge.s-y { border-color: var(--brand); } .rt-badge.s-n, .rt-badge.s-r { border-style: dashed; }
++.rt-dl { display: grid; gap: .1rem; margin: .5rem 0 0; }
++.rt-dl > div { display: grid; grid-template-columns: minmax(8rem, 1fr) 1.4fr; gap: .15rem .8rem; padding: .25rem 0; border-bottom: 1px dashed var(--line); }
++.rt-dl dt { color: var(--muted); } .rt-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
++.rt-dot { display: inline-block; min-width: 1.1em; text-align: center; font-weight: 900; }
++@media (max-width: 30rem) { .rt-dl > div { grid-template-columns: 1fr; } }
++.rt-more { margin-top: .5rem; }
++.rt-empty { text-align: center; border: 2px dashed var(--line); border-radius: 16px; padding: 1.5rem 1rem; background: var(--surface); margin-top: .75rem; }
++.rt-empty-ic { font-size: 2.4rem; margin: 0; }
++.rt-empty .btn-row { justify-content: center; }
++.rt-tips { text-align: left; display: inline-block; margin: .25rem 0 1rem; }
++.rt-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin-bottom: .75rem; }
++.rt-cols { align-items: start; }
++.rt-planbtn { align-self: end; }
++.rt-mini { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .4rem; }
++.rt-mini li { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
++.rt-route { margin-top: 1rem; padding: 1rem; border: 2px solid var(--brand); border-radius: 14px; background: var(--paper); }
++.rt-route h3 { margin: 0 0 .25rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
++.rt-big { font-size: calc(1.4rem * var(--fs)); font-weight: 800; margin: .1rem 0; }
++.rt-warn { margin: .75rem 0; padding: .75rem 1rem; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); }
++.rt-warn.has { border-color: var(--accent); }
++.rt-warn p { margin: .25rem 0; }
++.rt-steps { padding-left: 1.3rem; display: grid; gap: .3rem; }
++.rt-loc { display: flex; align-items: center; gap: .5rem; padding: .6rem .8rem; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 600; }
++.rt-loc .ic { flex: none; width: 1.3em; height: 1.3em; }
++.rt-how { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
++.rt-pop h3 { margin: 0 0 .2rem; font-size: 1.05rem; } .rt-pop p { margin: .25rem 0; } .rt-pl { margin: .25rem 0; padding-left: 1.1rem; }
++.rt-pop .btn.sm { min-height: 2.5rem; }
++.pin.s { background: var(--brand); color: var(--brand-ink); border-color: var(--brand-ink); }
++.rt-card details > summary { cursor: pointer; font-weight: 800; font-size: calc(1.15rem * var(--fs)); }
++@media (prefers-reduced-motion: reduce) { .place-list li.rt-pc { transition: none; } .place-list li.rt-pc:hover { transform: none; } }
++#rtMap .leaflet-bar a { width: 36px; height: 36px; line-height: 36px; }
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index a018ba1..ba6727a 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,8 +2,8 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v27';
+-const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js','/more-tools.js', '/life.js', '/alerts.js', '/i18n-alerts.js', '/bridge-data.js', '/bridge.js', '/i18n-bridge.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n-planner.js', '/planner.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
++const VERSION = 'ia-v28';
++const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js','/more-tools.js', '/life.js', '/alerts.js', '/i18n-alerts.js', '/bridge-data.js', '/bridge.js', '/i18n-bridge.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n-planner.js', '/planner.js', '/i18n-routes.js', '/routes.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 
+ self.addEventListener('install', (e) => {
+diff --git a/inclusive-access/server.js b/inclusive-access/server.js
+index 6d00cc8..481c950 100644
+--- a/inclusive-access/server.js
++++ b/inclusive-access/server.js
+@@ -19,12 +19,13 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
+   'script-src': [...d['script-src'], "'wasm-unsafe-eval'"],
+   'worker-src': ["'self'", 'blob:'],
+   'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
+-  'connect-src': ["'self'", 'blob:', 'data:', 'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://nominatim.openstreetmap.org']
++  'connect-src': ["'self'", 'blob:', 'data:', 'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de']
+ } } }));
+ // Larger bodies only where needed (HTML upload for the checker, a photo for image description)
+ app.use('/api/checker', express.json({ limit: '1.2mb' }));
+ app.use('/api/vision', express.json({ limit: '8mb' }));
+ app.use('/api/feedback', express.json({ limit: '1.6mb' })); // optional screenshot
++app.use('/api/barriers', express.json({ limit: '1.2mb' })); // optional report photo (about 700 KB)
+ app.use(['/api/learning', '/api/jobs/profile/resume'], express.json({ limit: '2.4mb' })); // a base64 file up to 1.5 MB
+ app.use(express.json({ limit: '50kb' }));
+ 
+diff --git a/inclusive-access/src/db.js b/inclusive-access/src/db.js
+index 5e19390..e48bd60 100644
+--- a/inclusive-access/src/db.js
++++ b/inclusive-access/src/db.js
+@@ -118,6 +118,9 @@ CREATE TABLE IF NOT EXISTS feedback (
+   created_at TIMESTAMP NOT NULL DEFAULT now()
+ );
+ ALTER TABLE resources ADD COLUMN IF NOT EXISTS verified_on DATE;
++ALTER TABLE barrier_reports ADD COLUMN IF NOT EXISTS place_ref TEXT NOT NULL DEFAULT '';
++ALTER TABLE barrier_reports ADD COLUMN IF NOT EXISTS photo TEXT;
++ALTER TABLE barrier_reports ADD COLUMN IF NOT EXISTS photo_mime TEXT;
+ CREATE TABLE IF NOT EXISTS schemes (
+   id          SERIAL PRIMARY KEY,
+   slug        TEXT NOT NULL UNIQUE,
+diff --git a/inclusive-access/src/routes/barriers.js b/inclusive-access/src/routes/barriers.js
+index dcfab8c..17c6dc4 100644
+--- a/inclusive-access/src/routes/barriers.js
++++ b/inclusive-access/src/routes/barriers.js
+@@ -3,15 +3,20 @@ const router = require('express').Router();
+ const db = require('../db');
+ const wrap = require('../middleware/wrap');
+ const { requireAuth, requireAdmin } = require('../middleware/auth');
+-const CATEGORIES = ['no_ramp', 'steps_only', 'lift_broken', 'narrow_entrance', 'no_accessible_toilet', 'blocked_path', 'no_dropped_kerb', 'bad_surface', 'other'];
++const CATEGORIES = ['no_ramp', 'steps_only', 'lift_broken', 'narrow_entrance', 'no_accessible_toilet', 'blocked_path', 'no_dropped_kerb', 'bad_surface', 'missing_tactile', 'other', 'wrong_info'];
++const STATUSES = ['new', 'approved', 'rejected', 'reviewed', 'dismissed']; // reviewed and dismissed are the older names of approved and rejected
++const HIDDEN = ['rejected', 'dismissed'];
++const PHOTO_MAX = 700 * 1024; // decoded bytes
++// Real picture files only: check the first bytes, not just what the browser says
++const sniff = (buf) => (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff ? 'image/jpeg' : buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'image/png' : buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP' ? 'image/webp' : null);
+ 
+ // Public: reports inside a small box around a point
+ router.get('/', wrap(async (req, res) => {
+   const lat = Number(req.query.lat), lng = Number(req.query.lng), r = Math.min(Math.max(Number(req.query.km) || 3, 0.2), 20) / 111;
+   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return res.status(400).json({ error: 'lat and lng are needed.' });
+   const rows = await db.query(
+-    `SELECT id, lat, lng, category, place_name, description, status, created_at FROM barrier_reports
+-     WHERE status <> 'dismissed' AND lat BETWEEN $1 AND $2 AND lng BETWEEN $3 AND $4 ORDER BY id DESC LIMIT 100`,
++    `SELECT id, lat, lng, category, place_name, place_ref, description, status, created_at FROM barrier_reports
++     WHERE status NOT IN ('dismissed', 'rejected') AND lat BETWEEN $1 AND $2 AND lng BETWEEN $3 AND $4 ORDER BY id DESC LIMIT 100`,
+     [lat - r, lat + r, lng - r, lng + r]);
+   res.json({ reports: rows, categories: CATEGORIES });
+ }));
+@@ -19,13 +24,28 @@ router.get('/', wrap(async (req, res) => {
+ router.post('/', requireAuth, wrap(async (req, res) => {
+   const lat = Number(req.body.lat), lng = Number(req.body.lng);
+   const category = String(req.body.category || ''), description = String(req.body.description || '').trim(), place = String(req.body.place_name || '').trim().slice(0, 100);
++  const ref = /^(node|way|relation)\/\d{1,15}$/.test(String(req.body.place_ref || '')) ? String(req.body.place_ref) : '';
+   if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) return res.status(400).json({ error: 'Choose a spot on the map first.' });
+   if (!CATEGORIES.includes(category)) return res.status(400).json({ error: 'Choose what kind of barrier it is.' });
+   if (description.length < 5 || description.length > 500) return res.status(400).json({ error: 'Describe the barrier in 5 to 500 characters.' });
++  let photo = null, mime = null;
++  if (req.body.photo) {
++    const raw = String(req.body.photo);
++    if (!/^[A-Za-z0-9+/=]+$/.test(raw) || raw.length > PHOTO_MAX * 1.4) return res.status(400).json({ error: 'The photo could not be read. Please choose a JPG, PNG or WebP picture under 700 KB.', code: 'photo' });
++    const buf = Buffer.from(raw, 'base64'); mime = sniff(buf);
++    if (!mime || buf.length > PHOTO_MAX) return res.status(400).json({ error: 'The photo must be a real JPG, PNG or WebP picture under 700 KB.', code: 'photo' });
++    photo = raw;
++  }
++  const last = await db.one("SELECT COUNT(*) AS n FROM barrier_reports WHERE user_id = $1 AND created_at > now() - interval '20 seconds'", [req.userId]);
++  if (Number(last.n) > 0) return res.status(429).json({ error: 'Please wait a few seconds before sending another report.', code: 'fast' });
+   const today = await db.one("SELECT COUNT(*) AS n FROM barrier_reports WHERE user_id = $1 AND created_at > now() - interval '1 day'", [req.userId]);
+-  if (Number(today.n) >= 10) return res.status(429).json({ error: 'You have sent 10 reports today. Please try again tomorrow.' });
+-  const row = await db.one('INSERT INTO barrier_reports (user_id,lat,lng,category,place_name,description) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [req.userId, lat, lng, category, place, description]);
+-  res.status(201).json({ id: row.id });
++  if (Number(today.n) >= 10) return res.status(429).json({ error: 'You have sent 10 reports today. Please try again tomorrow.', code: 'daily' });
++  // The same person reporting the same kind of barrier at (about) the same spot in the last week is a duplicate
++  const near = 0.0003; // about 30 m
++  const dup = await db.one("SELECT COUNT(*) AS n FROM barrier_reports WHERE user_id = $1 AND category = $2 AND lat BETWEEN $3 AND $4 AND lng BETWEEN $5 AND $6 AND created_at > now() - interval '7 days'", [req.userId, category, lat - near, lat + near, lng - near, lng + near]);
++  if (Number(dup.n) > 0) return res.status(409).json({ error: 'You already reported this kind of barrier at this spot. Thank you, an administrator will look at it.', code: 'duplicate' });
++  const row = await db.one('INSERT INTO barrier_reports (user_id,lat,lng,category,place_name,place_ref,description,photo,photo_mime) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id', [req.userId, lat, lng, category, place, ref, description, photo, mime]);
++  res.status(201).json({ id: row.id, hasPhoto: !!photo });
+ }));
+ 
+ router.delete('/:id', requireAuth, wrap(async (req, res) => {
+@@ -36,11 +56,17 @@ router.delete('/:id', requireAuth, wrap(async (req, res) => {
+ 
+ // Administrators: review queue and numbers (no personal details of users)
+ router.get('/admin/list', requireAdmin, wrap(async (req, res) => {
+-  res.json({ reports: await db.query('SELECT id, lat, lng, category, place_name, description, status, created_at FROM barrier_reports ORDER BY id DESC LIMIT 200') });
++  res.json({ reports: await db.query('SELECT id, lat, lng, category, place_name, place_ref, description, status, created_at, (photo IS NOT NULL) AS has_photo FROM barrier_reports ORDER BY id DESC LIMIT 200') });
++}));
++// A photo is shown only to administrators who review reports, never on the public map
++router.get('/admin/:id/photo', requireAdmin, wrap(async (req, res) => {
++  const id = Number.parseInt(req.params.id, 10); const row = Number.isInteger(id) ? await db.one('SELECT photo, photo_mime FROM barrier_reports WHERE id = $1', [id]) : null;
++  if (!row || !row.photo) return res.status(404).json({ error: 'No photo.' });
++  res.json({ src: `data:${row.photo_mime};base64,${row.photo}` });
+ }));
+ router.patch('/admin/:id', requireAdmin, wrap(async (req, res) => {
+   const id = Number.parseInt(req.params.id, 10), status = String(req.body.status || '');
+-  if (!Number.isInteger(id) || !['new', 'reviewed', 'dismissed'].includes(status)) return res.status(400).json({ error: 'Invalid request.' });
++  if (!Number.isInteger(id) || !STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid request.' });
+   await db.query('UPDATE barrier_reports SET status = $1 WHERE id = $2', [status, id]);
+   res.json({ ok: true });
+ }));
+-- 
+2.43.0
+

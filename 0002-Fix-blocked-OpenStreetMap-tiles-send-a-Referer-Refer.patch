@@ -1,0 +1,88 @@
+From ef6ea785b061b26e235bfb1dba883ea9dd8c4d2e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:05:50 +0530
+Subject: [PATCH 2/2] Fix blocked OpenStreetMap tiles: send a Referer
+ (Referrer-Policy), tile fallback message
+
+---
+ inclusive-access/public/i18n-routes.js | 3 +++
+ inclusive-access/public/index.html     | 1 +
+ inclusive-access/public/routes.js      | 7 ++++++-
+ inclusive-access/server.js             | 4 +++-
+ 4 files changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/inclusive-access/public/i18n-routes.js b/inclusive-access/public/i18n-routes.js
+index 656b016..8b4ecad 100644
+--- a/inclusive-access/public/i18n-routes.js
++++ b/inclusive-access/public/i18n-routes.js
+@@ -1,5 +1,6 @@
+ /* Accessible Routes strings. Tamil and Hindi were written with AI help and need a native speaker's review. */
+ Object.assign(I18N.en, {
++ "rt2_tiles_fail": "The map pictures could not be loaded right now. You can still search and use the list below. Please try again in a little while.",
+  "rt2_sub": "Discover accessible places and plan safer journeys.",
+  "rt2_clear": "Clear filters",
+  "rt2_view": "View",
+@@ -158,6 +159,7 @@ Object.assign(I18N.en, {
+  "bar_wrong_info": "Incorrect accessibility information"
+ });
+ Object.assign(I18N.ta, {
++ "rt2_tiles_fail": "வரைபடப் படங்களை இப்போது ஏற்ற முடியவில்லை. நீங்கள் தேடலாம், கீழுள்ள பட்டியலையும் பயன்படுத்தலாம். சிறிது நேரம் கழித்து மீண்டும் முயலுங்கள்.",
+  "rt2_sub": "அணுகக்கூடிய இடங்களைக் கண்டறிந்து பாதுகாப்பான பயணத்தைத் திட்டமிடுங்கள்.",
+  "rt2_clear": "வடிகட்டிகளை அழி",
+  "rt2_view": "காட்சி",
+@@ -316,6 +318,7 @@ Object.assign(I18N.ta, {
+  "bar_wrong_info": "தவறான அணுகல் தகவல்"
+ });
+ if (I18N.hi) Object.assign(I18N.hi, {
++ "rt2_tiles_fail": "नक्शे की तस्वीरें अभी लोड नहीं हो सकीं। आप खोज सकते हैं और नीचे की सूची इस्तेमाल कर सकते हैं। थोड़ी देर बाद फिर कोशिश करें।",
+  "rt2_sub": "सुलभ जगहें खोजें और सुरक्षित यात्रा की योजना बनाएँ।",
+  "rt2_clear": "फ़िल्टर हटाएँ",
+  "rt2_view": "दृश्य",
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index 6b3f341..68dc999 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -851,6 +851,7 @@
+         </div>
+         <div class="rt-grid" id="rtGrid">
+           <div class="rt-mapcol" id="rtMapCol">
++            <p id="rtTileNote" class="notice" role="status" hidden data-i18n="rt2_tiles_fail">The map pictures could not be loaded right now. You can still search and use the list below. Please try again in a little while.</p>
+             <div id="rtMap" class="map" tabindex="-1" role="region" aria-label="Map" data-i18n-aria="routes_map"></div>
+             <p class="hint" data-i18n="routes_map_hint">The map can be used with the keyboard: arrow keys move, plus and minus zoom. The list below has the same places.</p>
+             <ul class="legend rt-legend" aria-label="Key" data-i18n-aria="rt2_key">
+diff --git a/inclusive-access/public/routes.js b/inclusive-access/public/routes.js
+index 8281694..c4c20bc 100644
+--- a/inclusive-access/public/routes.js
++++ b/inclusive-access/public/routes.js
+@@ -35,7 +35,12 @@
+     try { await loadCss('/vendor/leaflet/leaflet.css'); await loadScript('/vendor/leaflet/leaflet.js'); }
+     catch { $('#rtStatus').textContent = t('routes_lib_fail'); return; }
+     rt.map = window.L.map('rtMap', { zoomControl: true }).setView([rt.center.lat, rt.center.lng], 14);
+-    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(rt.map);
++    const tiles = window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, keepBuffer: 4, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' });
++    // Tell the person clearly if the map provider is not answering (never silently show a blank or error tile)
++    let bad = 0, good = 0; const note = $('#rtTileNote');
++    tiles.on('tileload', () => { good++; if (note && good > 0) note.hidden = true; });
++    tiles.on('tileerror', () => { bad++; if (note && bad >= 3 && good === 0) note.hidden = false; });
++    tiles.addTo(rt.map);
+     rt.lg = window.L.layerGroup().addTo(rt.map); rt.rlg = window.L.layerGroup().addTo(rt.map);
+     rt.map.on('click', (e) => setPick(e.latlng.lat, e.latlng.lng));
+     setPick(rt.center.lat, rt.center.lng, true);
+diff --git a/inclusive-access/server.js b/inclusive-access/server.js
+index 481c950..54e833d 100644
+--- a/inclusive-access/server.js
++++ b/inclusive-access/server.js
+@@ -14,7 +14,9 @@ app.disable('x-powered-by');
+ //  - worker-src + wasm-unsafe-eval: the in-browser OCR engine (Tesseract.js, served from this site)
+ //  - connect-src: OpenStreetMap's Overpass and Nominatim services for the Route Intelligence map
+ const d = helmet.contentSecurityPolicy.getDefaultDirectives();
+-app.use(helmet({ contentSecurityPolicy: { directives: {
++// Helmet's default is Referrer-Policy: no-referrer. OpenStreetMap's tile servers refuse requests that carry no
++// Referer ("403 Access blocked"), so send the site's origin on cross-origin requests instead.
++app.use(helmet({ referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, contentSecurityPolicy: { directives: {
+   ...d,
+   'script-src': [...d['script-src'], "'wasm-unsafe-eval'"],
+   'worker-src': ["'self'", 'blob:'],
+-- 
+2.43.0
+

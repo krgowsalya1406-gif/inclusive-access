@@ -56,7 +56,7 @@ router.post('/', wrap(async (req, res) => {
     try { apiMsg = String(((await r.json()).error || {}).message || ''); } catch { apiMsg = ''; }
     // Only the status code and Google's reason text are logged, never the image or the prompt.
     console.error('Vision API error', r.status, model, apiMsg.slice(0, 160));
-    if (r.status !== 404) break; // 404 means this model name is retired or unknown: try the next one
+    if (![404, 500, 503].includes(r.status)) break; // missing or busy model: try the next one
     r = null;
   }
   if (!r || !r.ok) {

@@ -1,0 +1,363 @@
+From c518c068cc04e99b6d40f6304d3ad611760dc9e7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:25:18 +0530
+Subject: [PATCH] Fix Image Description: retired Gemini model, clear errors,
+ progress, remove, describe again
+
+---
+ inclusive-access/.env.example         |  3 +-
+ inclusive-access/README.md            |  2 +-
+ inclusive-access/public/i18n-tools.js | 20 +++++++
+ inclusive-access/public/index.html    | 10 ++--
+ inclusive-access/public/styles.css    |  3 +
+ inclusive-access/public/sw.js         |  2 +-
+ inclusive-access/public/tools.js      | 68 ++++++++++++++++------
+ inclusive-access/server.js            |  3 +-
+ inclusive-access/src/routes/ai.js     |  4 +-
+ inclusive-access/src/routes/vision.js | 83 +++++++++++++++++----------
+ 10 files changed, 141 insertions(+), 57 deletions(-)
+
+diff --git a/inclusive-access/.env.example b/inclusive-access/.env.example
+index da9c84e..eb8288b 100644
+--- a/inclusive-access/.env.example
++++ b/inclusive-access/.env.example
+@@ -6,7 +6,8 @@ JWT_SECRET=replace-with-a-long-random-string
+ # Needed for: AI answers, "Simplify text" and Image description. Without it the assistant falls back to directory search
+ # and the image page explains that the service is not switched on. Never put this key in front-end code.
+ GEMINI_API_KEY=
+-GEMINI_MODEL=gemini-2.0-flash
++# Optional. Leave unset to use the built-in current default (tried in order: gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite).
++# GEMINI_MODEL=gemini-3.6-flash
+ 
+ # Password-reset e-mails. "Forgot your password?" only appears when SMTP_HOST is set.
+ # Any SMTP provider works (Brevo, Mailjet, Amazon SES, Gmail app password...).
+diff --git a/inclusive-access/README.md b/inclusive-access/README.md
+index b5fb493..d31d016 100644
+--- a/inclusive-access/README.md
++++ b/inclusive-access/README.md
+@@ -78,7 +78,7 @@ public/                   index.html, styles.css, theme-init.js, app.js (core),
+ | PUT | /api/auth/preferences | save settings (values are validated; unknown keys dropped) |
+ | PUT | /api/auth/profile, /api/auth/password | change name; change password (returns a fresh token) |
+ | POST | /api/checker | `{url}` or `{html}` -> score + issues. 10/min |
+-| POST | /api/vision | `{image(base64),mime,lang,detail}` -> description. Needs `GEMINI_API_KEY`. 8/min |
++| POST | /api/vision | `{image(base64),mime,lang,detail(full\|short),again?}` -> `{description}`; errors are `{error,code}` (`nokey`, `key`, `quota`, `model`, `blocked`, `empty`, `large`, `type`, `mismatch`...). Needs `GEMINI_API_KEY`; optional `GEMINI_MODEL` (default chain gemini-3.8-flash, 3.6-flash, 3.5-flash-lite, tried in order on 404). Images are held in memory only. 8/min (`VISION_RATE_LIMIT` to change) |
+ | GET | /api/resources?category=&tag=&state=&q= | public |
+ | GET | /api/resources/states | states that have local entries |
+ | GET/POST/DELETE | /api/saved(/:id) | Bearer token |
+diff --git a/inclusive-access/public/i18n-tools.js b/inclusive-access/public/i18n-tools.js
+index bc4d610..212d279 100644
+--- a/inclusive-access/public/i18n-tools.js
++++ b/inclusive-access/public/i18n-tools.js
+@@ -171,3 +171,23 @@ Object.assign(I18N.hi, {
+   prof_password: 'पासवर्ड बदलें', pw_current: 'मौजूदा पासवर्ड', prof_pw_save: 'पासवर्ड बदलें', pw_short: 'नए पासवर्ड में कम से कम 8 अक्षर होने चाहिए।', pw_changed: 'पासवर्ड बदल गया। बाकी डिवाइस से लॉग आउट कर दिया गया।',
+   prof_prefs: 'आपकी सहेजी सेटिंग', prof_prefs_note: 'आप जब भी बदलते हैं, सेटिंग आपके खाते में सहेजी जाती हैं और दूसरे डिवाइस पर लॉग इन करने पर लोड होती हैं।', prof_edit_settings: 'सेटिंग बदलें'
+ });
++
++/* Image description: extra messages. Tamil written with AI help, needs a native speaker's review. */
++Object.assign(I18N.en, {
++  img_help: 'JPG, JPEG, PNG, WebP or GIF, up to 15 MB. Large pictures are made smaller in your browser before sending.', img_remove: 'Remove image', img_progress: 'Sending image', img_waiting: 'Image sent. Waiting for the description',
++  img_copy: 'Copy description', img_again: 'Generate another description', img_empty: 'That file is empty. Please choose another image.', img_ready: 'Image chosen: {name}. Press Describe image.',
++  img_removed: 'Image removed. Choose another image.', img_fail: 'The description could not be made. Please try again.', img_network: 'Could not reach the server. Check your internet connection and try again.', img_timeout: 'This is taking too long. Please try again.',
++  img_type: 'Please use a JPG, JPEG, PNG, WebP or GIF image.', img_big: 'That image is too large. Please choose one under 15 MB.'
++});
++Object.assign(I18N.ta, {
++  img_help: 'JPG, JPEG, PNG, WebP அல்லது GIF, 15 MB வரை. பெரிய படங்கள் அனுப்பும் முன் உங்கள் உலாவியிலேயே சிறிதாக்கப்படும்.', img_remove: 'படத்தை நீக்கு', img_progress: 'படம் அனுப்பப்படுகிறது', img_waiting: 'படம் அனுப்பப்பட்டது. விவரிப்புக்காகக் காத்திருக்கிறது',
++  img_copy: 'விவரிப்பை நகலெடு', img_again: 'மற்றொரு விவரிப்பை உருவாக்கு', img_empty: 'அந்தக் கோப்பு காலியாக உள்ளது. வேறு படத்தைத் தேர்ந்தெடுங்கள்.', img_ready: 'படம் தேர்ந்தெடுக்கப்பட்டது: {name}. "படத்தை விவரி" அழுத்துங்கள்.',
++  img_removed: 'படம் நீக்கப்பட்டது. வேறு படத்தைத் தேர்ந்தெடுங்கள்.', img_fail: 'விவரிப்பை உருவாக்க முடியவில்லை. மீண்டும் முயலுங்கள்.', img_network: 'சேவையகத்தை அடைய முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.', img_timeout: 'இது அதிக நேரம் எடுக்கிறது. மீண்டும் முயலுங்கள்.',
++  img_type: 'JPG, JPEG, PNG, WebP அல்லது GIF படத்தைப் பயன்படுத்துங்கள்.', img_big: 'அந்தப் படம் மிகப் பெரியது. 15 MB க்குள் உள்ளதைத் தேர்ந்தெடுங்கள்.'
++});
++if (I18N.hi) Object.assign(I18N.hi, {
++  img_help: 'JPG, JPEG, PNG, WebP या GIF, 15 MB तक। बड़ी तस्वीरें भेजने से पहले आपके ब्राउज़र में छोटी कर दी जाती हैं।', img_remove: 'छवि हटाएँ', img_progress: 'छवि भेजी जा रही है', img_waiting: 'छवि भेज दी गई। विवरण का इंतज़ार है',
++  img_copy: 'विवरण कॉपी करें', img_again: 'एक और विवरण बनाएँ', img_empty: 'यह फ़ाइल खाली है। दूसरी छवि चुनें।', img_ready: 'छवि चुनी गई: {name}। "छवि का वर्णन करें" दबाएँ।',
++  img_removed: 'छवि हटा दी गई। दूसरी छवि चुनें।', img_fail: 'विवरण नहीं बन सका। फिर से कोशिश करें।', img_network: 'सर्वर तक नहीं पहुँच सके। इंटरनेट जाँचें और फिर कोशिश करें।', img_timeout: 'इसमें बहुत समय लग रहा है। फिर कोशिश करें।',
++  img_type: 'कृपया JPG, JPEG, PNG, WebP या GIF छवि का उपयोग करें।', img_big: 'यह छवि बहुत बड़ी है। 15 MB से छोटी चुनें।'
++});
+diff --git a/inclusive-access/public/index.html b/inclusive-access/public/index.html
+index ca573b8..3b4b8c4 100644
+--- a/inclusive-access/public/index.html
++++ b/inclusive-access/public/index.html
+@@ -364,17 +364,19 @@
+         <h2 id="imgTitle" class="sr" data-i18n="img_title">Describe an image</h2>
+         <div class="two-col">
+           <form id="imgForm" class="stack" novalidate>
+-            <div class="field"><label for="imgFile" data-i18n="img_file">Choose an image (JPG, PNG, WebP or GIF)</label><input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,image/gif" /></div>
++            <div class="field"><label for="imgFile" data-i18n="img_file">Choose an image (JPG, PNG, WebP or GIF)</label><input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" aria-describedby="imgHelp" /><p id="imgHelp" class="hint" data-i18n="img_help">JPG, JPEG, PNG, WebP or GIF, up to 15 MB. Large pictures are made smaller in your browser before sending.</p></div>
+             <div class="field"><label for="imgDetail" data-i18n="img_detail">What do you need?</label>
+               <select id="imgDetail"><option value="full" data-i18n="img_full">Full description</option><option value="short" data-i18n="img_short">Short alt text</option></select></div>
+-            <button type="submit" class="btn solid" id="imgGo" data-i18n="img_go">Describe image</button>
++            <div class="btn-row"><button type="submit" class="btn solid" id="imgGo" data-i18n="img_go">Describe image</button>
++              <button type="button" class="btn ghost" id="imgRemove" hidden data-i18n="img_remove">Remove image</button></div>
++            <div id="imgProgWrap" hidden><progress id="imgProg" max="100" value="0" aria-labelledby="imgProgLbl"></progress> <span id="imgProgLbl" class="hint" data-i18n="img_progress">Sending image</span> <span id="imgProgPct" class="hint" aria-hidden="true"></span></div>
+             <p id="imgStatus" class="hint" role="status" aria-live="polite"></p>
+             <p class="hint" data-i18n="img_privacy">Your image is sent through our server to Google's Gemini service to be described. It is not stored by this site. Do not upload private photos of other people.</p>
+           </form>
+           <div>
+             <figure class="img-prev" id="imgPrevBox" hidden><img id="imgPrev" alt="Preview of the image you chose" /><figcaption data-i18n="img_prev">Your image</figcaption></figure>
+-            <div class="field"><label for="imgOut" data-i18n="img_out">Description</label><textarea id="imgOut" rows="9" readonly></textarea>
+-              <div class="btn-row"><button type="button" class="btn ghost" id="imgListen" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="imgCopy" data-i18n="copy">Copy</button></div></div>
++            <div class="field"><label for="imgOut" data-i18n="img_out">Description</label><textarea id="imgOut" rows="9" readonly aria-describedby="imgStatus"></textarea>
++              <div class="btn-row"><button type="button" class="btn ghost" id="imgListen" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="imgCopy" data-i18n="img_copy">Copy description</button><button type="button" class="btn ghost" id="imgAgain" hidden data-i18n="img_again">Generate another description</button></div></div>
+           </div>
+         </div>
+       </section>
+diff --git a/inclusive-access/public/styles.css b/inclusive-access/public/styles.css
+index 6bceb6a..6a3078e 100644
+--- a/inclusive-access/public/styles.css
++++ b/inclusive-access/public/styles.css
+@@ -972,3 +972,6 @@ dialog.br-full::backdrop { background: #000; }
+ }
+ @media (min-width: 1100px) { #view-alerts.with-drawer { padding-right: 27rem; } }
+ .alp-panelset input[type=range] { min-height: 44px; }
++#imgProgWrap { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
++#imgProg { flex: 1 1 10rem; min-width: 0; height: 1rem; accent-color: var(--brand); }
++#imgOut { width: 100%; box-sizing: border-box; font-size: calc(1.05rem * var(--fs, 1)); line-height: 1.55; }
+diff --git a/inclusive-access/public/sw.js b/inclusive-access/public/sw.js
+index 278ae65..0a14cb6 100644
+--- a/inclusive-access/public/sw.js
++++ b/inclusive-access/public/sw.js
+@@ -2,7 +2,7 @@
+    - App files: network first, cached copy when offline (so new deploys show up straight away).
+    - Directory API (public data only): network first, cached copy when offline.
+    - Login, saved items and the assistant are never cached. */
+-const VERSION = 'ia-v24';
++const VERSION = 'ia-v25';
+ const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/life.js', '/alerts.js', '/i18n-alerts.js', '/bridge-data.js', '/bridge.js', '/i18n-bridge.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+ const API_WARM = ['/api/resources', '/api/resources/states'];
+ 
+diff --git a/inclusive-access/public/tools.js b/inclusive-access/public/tools.js
+index d4615ee..3525781 100644
+--- a/inclusive-access/public/tools.js
++++ b/inclusive-access/public/tools.js
+@@ -103,14 +103,28 @@
+   $('#simpCopy').onclick = () => { const v = $('#simpOut').value; v ? copyText(v) : toast(t('nothing_copy')); };
+ 
+   /* ================= image description ================= */
+-  let imgUrl = null;
++  let imgUrl = null, imgData = null, imgBusy = false;
++  const IMG_OK = /^image\/(jpeg|png|webp|gif)$/, IMG_EXT = /\.(jpe?g|png|webp|gif)$/i, IMG_MAX = 15 * 1024 * 1024;
++  function clearImage() {
++    if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = null; imgData = null;
++    $('#imgFile').value = ''; $('#imgPrev').removeAttribute('src'); $('#imgPrevBox').hidden = true; $('#imgRemove').hidden = true;
++    $('#imgOut').value = ''; $('#imgAgain').hidden = true; $('#imgProgWrap').hidden = true;
++  }
+   $('#imgFile').addEventListener('change', () => {
+-    const f = $('#imgFile').files[0];
+-    if (imgUrl) URL.revokeObjectURL(imgUrl);
+-    $('#imgOut').value = ''; $('#imgStatus').textContent = '';
+-    if (!f) { $('#imgPrevBox').hidden = true; return; }
+-    imgUrl = URL.createObjectURL(f); $('#imgPrev').src = imgUrl; $('#imgPrevBox').hidden = false;
++    const f = $('#imgFile').files[0], st = $('#imgStatus');
++    if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = null; imgData = null;
++    $('#imgOut').value = ''; st.textContent = ''; $('#imgAgain').hidden = true;
++    if (!f) { $('#imgPrevBox').hidden = true; $('#imgRemove').hidden = true; return; }
++    // Check the file straight away so the error appears at the file, not after waiting.
++    const okType = IMG_OK.test(f.type) || (!f.type && IMG_EXT.test(f.name));
++    if (!okType) { clearImage(); st.textContent = t('img_type'); $('#imgFile').focus(); return; }
++    if (f.size === 0) { clearImage(); st.textContent = t('img_empty'); $('#imgFile').focus(); return; }
++    if (f.size > IMG_MAX) { clearImage(); st.textContent = t('img_big'); $('#imgFile').focus(); return; }
++    imgUrl = URL.createObjectURL(f); $('#imgPrev').src = imgUrl; $('#imgPrevBox').hidden = false; $('#imgRemove').hidden = false;
++    st.textContent = t('img_ready', { name: f.name });
+   });
++  $('#imgPrev').addEventListener('error', () => { if (imgUrl) { clearImage(); $('#imgStatus').textContent = t('img_decode'); } });
++  $('#imgRemove').onclick = () => { clearImage(); $('#imgStatus').textContent = t('img_removed'); $('#imgFile').focus(); };
+   // The picture is shrunk in the browser first (max 1600 px, JPEG): faster to send, and it removes hidden camera data.
+   function shrink(file) {
+     return new Promise((resolve, reject) => {
+@@ -129,20 +143,40 @@
+       img.src = url;
+     });
+   }
+-  $('#imgForm').addEventListener('submit', async (e) => {
+-    e.preventDefault();
++  // XMLHttpRequest (not fetch) because it can report how much of the upload has gone.
++  function sendVision(body, onProgress) {
++    return new Promise((resolve, reject) => {
++      const x = new XMLHttpRequest(); x.open('POST', '/api/vision'); x.setRequestHeader('Content-Type', 'application/json'); x.timeout = 60000;
++      x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
++      x.onload = () => { let j = null; try { j = JSON.parse(x.responseText); } catch { /* not JSON */ } if (x.status >= 200 && x.status < 300 && j) resolve(j); else reject(Object.assign(new Error((j && j.error) || t('img_fail')), { code: (j && j.code) || 'service' })); };
++      x.onerror = () => reject(Object.assign(new Error(t('img_network')), { code: 'network' }));
++      x.ontimeout = () => reject(Object.assign(new Error(t('img_timeout')), { code: 'timeout' }));
++      x.send(JSON.stringify(body));
++    });
++  }
++  async function describe(again) {
++    if (imgBusy) return;
+     const f = $('#imgFile').files[0], btn = $('#imgGo'), st = $('#imgStatus');
+     if (!f) { st.textContent = t('img_none'); $('#imgFile').focus(); return; }
+-    if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) { st.textContent = t('img_type'); return; }
+-    if (f.size > 15 * 1024 * 1024) { st.textContent = t('img_big'); return; }
+-    busy(btn, true); st.innerHTML = spinner(t('img_working')); $('#imgOut').value = '';
++    if (!(IMG_OK.test(f.type) || (!f.type && IMG_EXT.test(f.name)))) { st.textContent = t('img_type'); return; }
++    if (f.size > IMG_MAX) { st.textContent = t('img_big'); return; }
++    imgBusy = true; busy(btn, true); $('#imgAgain').disabled = true; $('#imgOut').value = ''; st.innerHTML = spinner(t('img_working'));
++    const wrap = $('#imgProgWrap'), prog = $('#imgProg');
+     try {
+-      const image = await shrink(f);
+-      const r = await api('/vision', { method: 'POST', body: { image, mime: 'image/jpeg', lang: IA.prefs.lang, detail: $('#imgDetail').value } });
+-      $('#imgOut').value = r.description; st.textContent = t('img_done');
+-    } catch (err) { st.textContent = err.message === 'decode' ? t('img_decode') : err.message; }
+-    finally { busy(btn, false); }
+-  });
++      if (!imgData || !again) imgData = await shrink(f);
++      wrap.hidden = false; prog.value = 0; $('#imgProgPct').textContent = '0%'; $('#imgProgLbl').textContent = t('img_progress');
++      const r = await sendVision({ image: imgData, mime: 'image/jpeg', lang: IA.prefs.lang, detail: $('#imgDetail').value, again: !!again }, (p) => {
++        prog.value = p; $('#imgProgPct').textContent = p + '%'; if (p >= 100) $('#imgProgLbl').textContent = t('img_waiting');
++      });
++      $('#imgOut').value = r.description; st.textContent = t('img_done'); $('#imgAgain').hidden = false;
++      $('#imgOut').focus(); // moves a screen reader straight onto the new description
++    } catch (err) {
++      imgData = err.message === 'decode' ? null : imgData;
++      st.textContent = err.message === 'decode' ? t('img_decode') : (err.message === 'read' || err.message === 'blob') ? t('img_decode') : err.message;
++    } finally { wrap.hidden = true; busy(btn, false); $('#imgAgain').disabled = false; imgBusy = false; }
++  }
++  $('#imgForm').addEventListener('submit', (e) => { e.preventDefault(); describe(false); });
++  $('#imgAgain').onclick = () => describe(true);
+   $('#imgListen').onclick = () => { const v = $('#imgOut').value.trim(); v ? IA.speak(v, t('img_out')) : toast(t('nothing_copy')); };
+   $('#imgCopy').onclick = () => { const v = $('#imgOut').value; v ? copyText(v) : toast(t('nothing_copy')); };
+ 
+diff --git a/inclusive-access/server.js b/inclusive-access/server.js
+index 00bb4e3..0423a99 100644
+--- a/inclusive-access/server.js
++++ b/inclusive-access/server.js
+@@ -34,7 +34,8 @@ app.use('/api/auth', limiter(15 * 60 * 1000, 40));
+ app.use('/api/ai', limiter(60 * 1000, 15));
+ app.use(['/api/learning', '/api/jobs', '/api/emergency'], limiter(60 * 1000, 120));
+ app.use('/api/checker', limiter(60 * 1000, 10));
+-app.use('/api/vision', limiter(60 * 1000, 8));
++app.use('/api/vision', rateLimit({ windowMs: 60 * 1000, max: Number(process.env.VISION_RATE_LIMIT) || 8, standardHeaders: true, legacyHeaders: false,
++  handler: (req, res) => res.status(429).json({ error: 'You are sending pictures too quickly. Please wait a minute and try again.', code: 'quota' }) }));
+ app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(60 * 60 * 1000, 10));
+ 
+ app.use('/api/auth', require('./src/routes/auth'));
+diff --git a/inclusive-access/src/routes/ai.js b/inclusive-access/src/routes/ai.js
+index 48754f8..6c58bc7 100644
+--- a/inclusive-access/src/routes/ai.js
++++ b/inclusive-access/src/routes/ai.js
+@@ -36,7 +36,7 @@ const fallbackReply = (matches) =>
+     : 'I could not find a match in the directory. Try different words, such as "scholarship", "job", "UDID" or "screen reader".';
+ 
+ async function gemini(system, contents, maxOut, json = false) {
+-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
++  const model = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+   const r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+@@ -140,7 +140,7 @@ router.post('/chat', wrap(async (req, res) => {
+   ];
+ 
+   try {
+-    const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
++    const model = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+     const r = await fetch(`${GEMINI_BASE}/v1beta/models/${model}:generateContent`, {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+diff --git a/inclusive-access/src/routes/vision.js b/inclusive-access/src/routes/vision.js
+index 7e3d5a4..85aa240 100644
+--- a/inclusive-access/src/routes/vision.js
++++ b/inclusive-access/src/routes/vision.js
+@@ -3,6 +3,11 @@
+ const express = require('express');
+ const GEMINI_BASE = process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com'; // override only for tests
+ const router = express.Router();
++// Current stable Gemini models with image input. gemini-2.0-flash (the old default) was shut down by Google on 1 June 2026,
++// which is why descriptions stopped working. GEMINI_MODEL (if set) is tried first, then these.
++const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
++const models = () => [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
++const fail = (res, status, code, error) => res.status(status).json({ error, code });
+ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+ 
+ const TYPES = { 'image/jpeg': 'ffd8ff', 'image/png': '89504e47', 'image/webp': null, 'image/gif': '47494638' };
+@@ -17,42 +22,60 @@ function looksLike(type, buf) {
+ // POST /api/vision { image: "<base64>", mime: "image/png", lang: "en"|"ta"|"hi", detail: "short"|"full" }
+ router.post('/', wrap(async (req, res) => {
+   const { image, mime, lang = 'en', detail = 'full' } = req.body || {};
+-  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Image description is not switched on for this site yet (no GEMINI_API_KEY is set on the server).' });
+-  if (typeof image !== 'string' || !image) return res.status(400).json({ error: 'Please choose an image.' });
+-  if (!(mime in TYPES)) return res.status(400).json({ error: 'Please use a JPG, PNG, WebP or GIF image.' });
+-  if (!/^[A-Za-z0-9+/=\s]+$/.test(image)) return res.status(400).json({ error: 'The image data is not valid.' });
++  if (!process.env.GEMINI_API_KEY) return fail(res, 503, 'nokey', 'Image description is not switched on for this site yet (no GEMINI_API_KEY is set on the server).');
++  if (typeof image !== 'string' || !image) return fail(res, 400, 'noimage', 'Please choose an image.');
++  if (!(mime in TYPES)) return fail(res, 400, 'type', 'Please use a JPG, PNG, WebP or GIF image.');
++  if (!/^[A-Za-z0-9+/=\s]+$/.test(image)) return fail(res, 400, 'invalid', 'The image data is not valid.');
+   const buf = Buffer.from(image, 'base64');
+-  if (!buf.length) return res.status(400).json({ error: 'The image is empty.' });
+-  if (buf.length > MAX_BYTES) return res.status(413).json({ error: 'That image is too large. Please use one under 5 MB.' });
+-  if (!looksLike(mime, buf)) return res.status(400).json({ error: 'The file does not match its image type.' });
++  if (!buf.length) return fail(res, 400, 'empty', 'The image is empty.');
++  if (buf.length > MAX_BYTES) return fail(res, 413, 'large', 'That image is too large. Please use one under 5 MB.');
++  if (!looksLike(mime, buf)) return fail(res, 400, 'mismatch', 'The file does not match its image type.');
+   const language = LANGS[lang] || 'English';
++  const again = req.body.again === true;
+   const prompt = (detail === 'short'
+-    ? 'Write one short alt-text sentence (under 125 characters) for this image.'
+-    : 'Describe this image for a blind or low-vision person. Start with one sentence summary. Then give the important details: people, objects, setting, colours, and any visible text (quote it exactly). Say what the image seems to be for if it is clear. Do not guess names of people. Say plainly if something is unclear.')
+-    + ` Use simple, plain words. Write the answer in ${language}.`;
+-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+-  let r;
+-  try {
+-    r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+-      method: 'POST',
+-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: buf.toString('base64') } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 700 } }),
+-      signal: AbortSignal.timeout(25000)
+-    });
+-  } catch (e) {
+-    return res.status(504).json({ error: 'The image service took too long or could not be reached. Please try again.' });
++    ? 'Write alt text for this image for a screen reader: one short, meaningful sentence under 125 characters. Say what matters most. Do not start with "image of" or "picture of". No extra detail.'
++    : 'Describe this image for a blind or low-vision person, in simple, plain words. Start with one sentence that sums up the whole image. Then describe what is visible: the people (how many, what they are doing, clothes, expressions), the objects, the surroundings, the activities, colours and anything else that matters to understand it. Quote any visible text exactly. Say what the image seems to be for if that is clear. Do not guess the names of real people. Say plainly if something is unclear.')
++    + (again ? ' Use different wording from a typical first answer.' : '')
++    + ` Write the answer in ${language}.`;
++  const body = JSON.stringify({
++    contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: buf.toString('base64') } }] }],
++    // Newer Gemini models spend part of this budget on internal "thinking", so it is generous. Short alt text needs little.
++    generationConfig: { temperature: again ? 0.7 : 0.2, maxOutputTokens: detail === 'short' ? 1024 : 3072 }
++  });
++  let r = null, lastStatus = 0, apiMsg = '';
++  for (const model of models()) {
++    try {
++      r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
++        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, body, signal: AbortSignal.timeout(40000)
++      });
++    } catch (e) {
++      return fail(res, 504, 'timeout', 'The image service took too long or could not be reached. Check your connection and try again.');
++    }
++    if (r.ok) break;
++    lastStatus = r.status;
++    try { apiMsg = String(((await r.json()).error || {}).message || ''); } catch { apiMsg = ''; }
++    // Only the status code and Google's reason text are logged, never the image or the prompt.
++    console.error('Vision API error', r.status, model, apiMsg.slice(0, 160));
++    if (r.status !== 404) break; // 404 means this model name is retired or unknown: try the next one
++    r = null;
+   }
+-  if (!r.ok) {
+-    console.error('Vision API error', r.status);
+-    const msg = r.status === 429 ? 'The image service is busy right now. Please try again in a minute.'
+-      : (r.status === 400 || r.status === 403) ? 'The image service refused the request. Check that the server key is valid.'
+-      : 'The image service had a problem. Please try again.';
+-    return res.status(502).json({ error: msg });
++  if (!r || !r.ok) {
++    if (lastStatus === 404) return fail(res, 502, 'model', 'The image service model is no longer available. The site owner needs to update the GEMINI_MODEL setting.');
++    if (lastStatus === 429) return fail(res, 429, 'quota', 'The image service is busy or its free limit is used up for now. Please try again in a minute or later.');
++    if (lastStatus === 400 && /api key/i.test(apiMsg)) return fail(res, 502, 'key', 'The Gemini API key on the server is not valid. The site owner needs to check GEMINI_API_KEY.');
++    if (lastStatus === 401 || lastStatus === 403) return fail(res, 502, 'key', 'The Gemini API key on the server was refused or is not allowed to use this service. The site owner needs to check GEMINI_API_KEY.');
++    if (lastStatus === 400) return fail(res, 502, 'rejected', 'The image service could not accept this image. Try a different image.');
++    return fail(res, 502, 'service', 'The image service had a problem. Please try again.');
+   }
+-  const data = await r.json();
++  let data;
++  try { data = await r.json(); } catch { return fail(res, 502, 'empty', 'The image service sent a reply that could not be read. Please try again.'); }
+   const cand = data.candidates && data.candidates[0];
+-  const out = cand && cand.content && cand.content.parts && cand.content.parts.map((p) => p.text || '').join('').trim();
+-  if (!out) return res.status(502).json({ error: cand && cand.finishReason === 'SAFETY' ? 'The service could not describe this image.' : 'No description came back. Please try another image.' });
++  // "thought" parts are the model's private reasoning, not the answer.
++  const out = cand && cand.content && cand.content.parts && cand.content.parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
++  if (!out) {
++    const why = (cand && cand.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason) || '';
++    return fail(res, 502, /SAFETY|BLOCK|PROHIB|IMAGE_SAFETY/i.test(why) ? 'blocked' : 'empty', /SAFETY|BLOCK|PROHIB|IMAGE_SAFETY/i.test(why) ? 'The service could not describe this image.' : 'No description came back. Please try again or use another image.');
++  }
+   res.json({ description: out, lang: LANGS[lang] ? lang : 'en' });
+ }));
+ 
+-- 
+2.43.0
+

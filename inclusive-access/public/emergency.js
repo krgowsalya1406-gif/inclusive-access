@@ -97,13 +97,33 @@
   /* ---------- location ---------- */
   const position = (maxAge) => new Promise((ok) => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition((p) => ok(p.coords), () => ok(null), { timeout: 10000, maximumAge: maxAge }); });
   $('#emLoc').onchange = async (e) => {
-    if (!e.target.checked) { loc = null; say('#emShareStatus', ''); return; }
+    if (!e.target.checked) { loc = null; say('#emShareStatus', ''); showMap(); return; }
     say('#emShareStatus', t('em2_loc_ask'));
     const p = await position(60000);
-    if (p) { loc = { lat: p.latitude, lng: p.longitude }; say('#emShareStatus', t('em2_loc_ok')); }
+    if (p) { loc = { lat: p.latitude, lng: p.longitude }; say('#emShareStatus', ''); showMap(); }
     else { loc = null; e.target.checked = false; say('#emShareStatus', t('em2_loc_fail')); }
   };
   const mapLink = () => `https://www.google.com/maps?q=${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}`;
+  // Map of the current position, using the Leaflet copy this site already serves and OpenStreetMap tiles.
+  let map = null, pin = null, leaflet = null;
+  const loadLeaflet = () => (leaflet ||= new Promise((ok, bad) => {
+    if (window.L) return ok();
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = '/vendor/leaflet/leaflet.js'; js.onload = () => ok(); js.onerror = () => { leaflet = null; js.remove(); bad(new Error('leaflet')); }; document.head.appendChild(js);
+  }));
+  async function showMap() {
+    const box = $('#emMapBox'); box.hidden = !loc; if (!loc) return;
+    $('#emMapLink').href = mapLink();
+    try { await loadLeaflet(); } catch { return; } // the Google Maps link still works
+    if (!loc) return;
+    const at = [loc.lat, loc.lng];
+    if (!map) {
+      map = window.L.map('emMap', { scrollWheelZoom: false }).setView(at, 16);
+      window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+      pin = window.L.circleMarker(at, { radius: 10, color: '#fff', weight: 3, fillColor: '#c0152f', fillOpacity: 1 }).addTo(map);
+    }
+    map.invalidateSize(); map.setView(at, 16); pin.setLatLng(at);
+  }
 
   /* ---------- sharing with a trusted contact ---------- */
   const chosen = () => S.contacts.find((c) => c.id === toId) || null;

@@ -827,3 +827,4 @@ html[data-theme="dark"] .alert-bar.hc, html[data-theme="dark"] .alert-full.hc .a
 .alp-stage .af-close, .alp-stage .af-read { display: none; }
 .alp-stage .alert-bar.in { align-items: flex-start; }
 .alp-stage .alert-full.in { align-items: end; padding-bottom: .75rem; }
+#emMap { height: 16rem; border-radius: 12px; border: 1px solid var(--line); margin-top: .75rem; position: relative; z-index: 0; }

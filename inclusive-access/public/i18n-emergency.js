@@ -15,9 +15,8 @@ Object.assign(I18N.en, {
   em2_shared: 'Handed to your device\'s share menu.', em2_share_copied: 'Your browser has no share menu, so the message was copied instead.', em2_close: 'Close',
   em2_trust: 'Contact Someone You Trust', em2_trust_sub: 'Share an emergency message with a trusted person.', em2_pick_l: 'Choose who to send the message to',
   em2_login_h: 'Log in to use trusted contacts', em2_login_p: 'Your contacts, personal messages and history are saved privately to your account, so they are there on any device.', em2_login: 'Log in or create an account',
-  em2_loc: 'Include my current location', em2_loc_sub: 'Your browser will ask for permission. A Google Maps link is added to the message.', em2_loc_ask: 'Asking your browser for your location…', em2_loc_ok: 'Location ready. A map link will be added.', em2_loc_fail: 'Could not get your location (permission was refused or it is unavailable). The message will not include it.', em2_my_loc: 'My location',
+  em2_loc: 'Include my current location', em2_loc_sub: 'Your browser will ask for permission. A Google Maps link is added to the message.', em2_loc_ask: 'Asking your browser for your location…', em2_loc_fail: 'Could not get your location (permission was refused or it is unavailable). The message will not include it.', em2_my_loc: 'My location',
   em2_sms: 'Send SMS', em2_wa: 'Send WhatsApp Message', em2_other: 'Share Another Way',
-  em2_open_note: 'Opening your messaging app does not mean the message has been sent or delivered. You must press send in that app, and Inclusive Access cannot see whether anyone received it.',
   em2_confirm: 'Open your messaging app with this message for {name}? You still have to press send there.', em2_confirm_any: 'Open your device\'s share menu with this message? You still choose who gets it.',
   em2_need_contact: 'Choose a trusted contact first, or add one below.', em2_opened: 'Your messaging app was opened. Nothing has been sent until you press send there, and delivery cannot be confirmed.',
   em2_sel_contact: 'Selected', em2_primary: 'Primary', em2_no_contacts_pick: 'No trusted contacts yet. Add one below to send by SMS or WhatsApp.',
@@ -51,6 +50,5 @@ Object.assign(I18N.ta, {
   em2_full_name: 'முழுப் பெயர்', em2_phone: 'தொலைபேசி எண்', em2_rel: 'உறவு', em2_edit: 'திருத்து', em2_delete: 'நீக்கு', em2_set_primary: 'முதன்மையாக அமை', em2_primary: 'முதன்மை',
   em2_mymsg: 'என் தனிப்பட்ட செய்திகள்', em2_add_msg: 'செய்தியை உருவாக்கு', em2_msg_en: 'ஆங்கிலத்தில் செய்தி', em2_msg_ta: 'தமிழில் செய்தி (விருப்பம்)', em2_save_msg: 'செய்தியைச் சேமி', em2_use: 'பயன்படுத்து',
   em2_activity: 'அவசரச் செயல்பாடு', em2_clear: 'வரலாற்றை அழி', em2_lang_en: 'ஆங்கிலம்', em2_lang_ta: 'தமிழ்',
-  em2_open_note: 'செய்தி செயலியைத் திறப்பதால் செய்தி அனுப்பப்பட்டது அல்லது சென்றடைந்தது என்று அர்த்தமில்லை. அந்தச் செயலியில் நீங்களே அனுப்பு என்பதை அழுத்த வேண்டும்; யாராவது பெற்றார்களா என்பதை Inclusive Access அறியாது.',
   em2_st_opened: 'உங்கள் செயலியில் திறக்கப்பட்டது. சென்றடைந்தது உறுதியில்லை.', em2_st_shared: 'பகிர்வு மெனுவுக்கு அனுப்பப்பட்டது. சென்றடைந்தது உறுதியில்லை.'
 });

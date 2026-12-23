@@ -541,6 +541,7 @@
       [/^search (for )?(.+)/, (m) => { go('assistant'); ask(m[2]); }],
       [/^ask (.+)/, (m) => { go('assistant'); ask(m[1]); }]
     ];
+    if (window.IA.emergencyVoice && window.IA.emergencyVoice(text)) { showHeard(t('heard', { t: text })); return; }
     for (const [re, fn] of rules) { const m = text.match(re); if (m && fn(m) !== false) { showHeard(t('heard', { t: text })); return; } }
     // Hindi / Tamil: short phrases are commands; anything longer is a question for the assistant
     if (prefs.lang !== 'en') {

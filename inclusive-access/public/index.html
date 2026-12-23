@@ -909,58 +909,7 @@
     <div class="view" id="view-emergency" data-view="emergency" hidden>
       <header class="page-head"><h1 id="h-emergency" tabindex="-1" data-i18n="nav_emergency">Emergency Support Centre</h1>
         <p class="lead small" data-i18n="em_lead">Ready-made messages you can show, speak, flash or send to people you trust.</p></header>
-      <div class="notice warn" role="note"><strong data-i18n="em_not_service_h">This is not an emergency service.</strong> <span data-i18n="em_not_service">Inclusive Access cannot call for help for you and cannot promise that anyone will respond. In danger, call the number below from your phone.</span></div>
-      <section class="section" aria-labelledby="emCallT">
-        <h2 id="emCallT" data-i18n="em_call">Call for help (India)</h2>
-        <p><a class="btn solid large em-call" href="tel:112"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sos"/></svg> <span data-i18n="em_call112">Call 112</span></a></p>
-        <ul id="emHelp" class="plain-list"></ul>
-        <p class="meta" id="emSrc"></p>
-      </section>
-      <section class="section" aria-labelledby="emMsgT">
-        <h2 id="emMsgT" data-i18n="em_msgs">Quick messages</h2>
-        <fieldset class="langseg"><legend data-i18n="bridge_lang">Speak in</legend>
-          <label><input type="radio" name="emLang" value="en" checked /> <span data-i18n="ocr_eng">English</span></label>
-          <label><input type="radio" name="emLang" value="ta" /> <span data-i18n="ocr_tam">Tamil</span></label></fieldset>
-        <div class="aac-grid" id="emCards"></div>
-        <div id="emShow" class="em-show" role="status" aria-live="polite" tabindex="-1"></div>
-        <div class="btn-row big-btns">
-          <button type="button" class="btn solid large" id="emSpeak"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg> <span data-i18n="bridge_speak">Speak</span></button>
-          <button type="button" class="btn ghost large" id="emFull" data-i18n="em_full">Show full screen</button>
-          <button type="button" class="btn ghost large" id="emFlash" data-i18n="em_flash">Flash and vibrate</button>
-          <button type="button" class="btn ghost large" id="emCopy" data-i18n="copy">Copy</button>
-        </div>
-      </section>
-      <section class="section" aria-labelledby="emShareT">
-        <h2 id="emShareT" data-i18n="em_share">Send to a trusted contact</h2>
-        <p class="meta" data-i18n="em_share_note">Nothing is sent until you confirm. The message opens in your own SMS or WhatsApp app; you press send there.</p>
-        <div class="field"><label for="emContact" data-i18n="em_contact_pick">Who to send to</label><select id="emContact"></select></div>
-        <div class="field"><label class="check"><input type="checkbox" id="emLoc" /> <span data-i18n="em_loc">Add my current location to the message (your browser will ask for permission)</span></label></div>
-        <div class="btn-row">
-          <button type="button" class="btn solid" id="emSms" data-i18n="em_sms">Send by SMS</button>
-          <button type="button" class="btn ghost" id="emWa" data-i18n="em_wa">Send by WhatsApp</button>
-          <button type="button" class="btn ghost" id="emNative" data-i18n="em_native">Share another way</button>
-        </div>
-        <p id="emShareStatus" role="status" aria-live="polite"></p>
-      </section>
-      <section class="section" aria-labelledby="emConT">
-        <h2 id="emConT" data-i18n="em_contacts">Trusted contacts</h2>
-        <p class="meta" data-i18n="em_device_only">Saved only on this device, never sent to our server.</p>
-        <form id="emConForm" class="inline-form">
-          <div class="field"><label for="emConName" data-i18n="em_name">Name</label><input id="emConName" maxlength="60" required autocomplete="off" /></div>
-          <div class="field"><label for="emConPhone" data-i18n="em_phone">Phone number</label><input id="emConPhone" type="tel" inputmode="tel" maxlength="20" required autocomplete="off" /></div>
-          <button class="btn solid" type="submit" data-i18n="add">Add</button>
-        </form>
-        <ul id="emConList" class="adm-list"></ul>
-      </section>
-      <section class="section" aria-labelledby="emMyT">
-        <h2 id="emMyT" data-i18n="em_mine">My own messages</h2>
-        <form id="emMyForm" class="inline-form">
-          <div class="field"><label for="emMyEn" data-i18n="em_my_en">Message in English</label><input id="emMyEn" maxlength="200" required /></div>
-          <div class="field"><label for="emMyTa" data-i18n="em_my_ta">Message in Tamil (optional)</label><input id="emMyTa" maxlength="200" lang="ta" /></div>
-          <button class="btn solid" type="submit" data-i18n="add">Add</button>
-        </form>
-        <ul id="emMyList" class="adm-list"></ul>
-      </section>
+      <div id="emRoot"></div>
     </div>
 
     <div class="view" id="view-planner" data-view="planner" hidden>
@@ -1160,6 +1109,7 @@
   <script src="tools.js"></script>
   <script src="modules.js"></script>
   <script src="life.js"></script>
+  <script src="emergency.js"></script>
   <script src="schemes.js"></script>
   <script src="hubs.js"></script>
 </body>

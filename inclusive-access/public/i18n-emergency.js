@@ -11,7 +11,7 @@ Object.assign(I18N.en, {
   cat_help: 'Immediate Help', cat_medical: 'Medical Assistance', cat_family: 'Family Support', cat_comm: 'Communication Support', cat_safety: 'Personal Safety', cat_nav: 'Navigation Assistance', cat_mine: 'My message',
   em2_speak: 'Speak Message', em2_full: 'Show Full Screen', em2_flash: 'Flash Screen', em2_vib: 'Vibrate', em2_copy: 'Copy Message', em2_share_msg: 'Share Message',
   em2_pick_first: 'Please select a message first.', em2_no_voice: 'No Tamil voice was found on this device, so the message was not spoken. It is still shown on screen. A Tamil voice can be added in your device settings.',
-  em2_no_vib: 'This device or browser cannot vibrate. Phones using Chrome or Firefox on Android usually can.', em2_vibrating: 'Vibrating.', em2_copied: 'Message copied.', em2_copy_fail: 'Could not copy. The message is shown above.',
+  em2_no_vib: 'This device cannot vibrate from a website (iPhones and computers cannot), so the screen flashes instead.', em2_vibrating: 'Vibrating. If you feel nothing, turn on vibration in your phone settings and turn off Do Not Disturb.', em2_copied: 'Message copied.', em2_copy_fail: 'Could not copy. The message is shown above.',
   em2_shared: 'Handed to your device\'s share menu.', em2_share_copied: 'Your browser has no share menu, so the message was copied instead.', em2_close: 'Close',
   em2_trust: 'Contact Someone You Trust', em2_trust_sub: 'Share an emergency message with a trusted person.', em2_pick_l: 'Choose who to send the message to',
   em2_login_h: 'Log in to use trusted contacts', em2_login_p: 'Your contacts, personal messages and history are saved privately to your account, so they are there on any device.', em2_login: 'Log in or create an account',
@@ -37,6 +37,7 @@ Object.assign(I18N.en, {
   em2_loading: 'Loading…', em2_load_fail: 'Could not load your emergency data. Check your connection.', em2_retry: 'Try again', em2_busy: 'Saving…', em2_err_generic: 'Something went wrong. Please try again.', em2_cleared: 'History cleared.'
 });
 Object.assign(I18N.ta, {
+  em2_no_vib: 'இந்தச் சாதனத்தில் இணையதளம் மூலம் அதிர்வு செய்ய முடியாது (ஐபோன், கணினி). அதற்குப் பதிலாகத் திரை ஒளிரும்.', em2_vibrating: 'அதிர்கிறது. எதுவும் உணரவில்லை என்றால், தொலைபேசி அமைப்புகளில் அதிர்வை இயக்கி, Do Not Disturb-ஐ அணைக்கவும்.',
   em2_lead: 'பதற்றமான நேரத்தில் விரைவான உதவி: அழைக்கவும், காட்டவும், பேசவும் அல்லது நம்பிக்கையானவருக்குச் செய்தி அனுப்பவும்.',
   em2_large: 'பெரிய எழுத்து', em2_contrast: 'அதிக மாறுபாடு', em2_assist: 'அவசர உதவி', em2_assist_sub: 'அவசரத் தகவல் தொடர்புக் கருவிகளை உடனே பெறுங்கள்.',
   em2_call112: '112-ஐ அழைக்கவும்', em2_call112_sub: 'இந்தியாவில் காவல், தீயணைப்பு, ஆம்புலன்ஸ் அவசரங்களுக்கு.',

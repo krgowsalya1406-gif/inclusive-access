@@ -64,7 +64,14 @@
     say('#emActStatus', ''); IA.speak(textOf(m), t('nav_emergency'), code);
   };
   $('#emFlash').onclick = () => { const m = need(); if (m && IA.alertUser) IA.alertUser(textOf(m), { force: true }); };
-  $('#emVib').onclick = () => { if (!need()) return; if (navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 600])) say('#emActStatus', t('em2_vibrating')); else say('#emActStatus', t('em2_no_vib')); };
+  // iPhones and computers cannot vibrate from a web page, so flash the screen there instead.
+  $('#emVib').onclick = () => {
+    const m = need(); if (!m) return;
+    const phone = window.matchMedia('(pointer: coarse)').matches;
+    if (phone && navigator.vibrate && navigator.vibrate([500, 200, 500, 200, 800])) { say('#emActStatus', t('em2_vibrating')); return; }
+    if (IA.alertUser) IA.alertUser(textOf(m), { force: true });
+    say('#emActStatus', t('em2_no_vib'));
+  };
   $('#emCopy').onclick = async () => { const m = need(); if (!m) return; try { await navigator.clipboard.writeText(textOf(m)); say('#emActStatus', t('em2_copied')); toast(t('em2_copied')); } catch { say('#emActStatus', t('em2_copy_fail')); } };
   $('#emFull').onclick = () => {
     const m = need(); if (!m) return;

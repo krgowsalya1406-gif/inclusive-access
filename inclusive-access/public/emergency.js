@@ -283,7 +283,6 @@
   }
   function renderStatic() {
     $('#emHelp').innerHTML = HELP.map(([n, i, k]) => `<li><a class="emc-hl" href="tel:${n}"><span class="emc-ico sm">${ic(i)}</span><span><strong>${esc(n)}</strong><span>${esc(t(k))}</span></span><span class="sr"> ${esc(t('em2_call_n', { n }))}</span></a></li>`).join('');
-    $('#emSrc').innerHTML = t('em_src', { a: '<a href="https://india.gov.in/directory/helpline" target="_blank" rel="noopener">india.gov.in</a>', b: '<a href="https://112.gov.in/about" target="_blank" rel="noopener">112.gov.in</a>' }) + ' <a href="https://depwd.gov.in/en/others-helplines/" target="_blank" rel="noopener">depwd.gov.in</a>';
   }
   function syncTools() { $('#emcBig').setAttribute('aria-pressed', String(IA.prefs.fontScale >= 1.4)); $('#emcHc').setAttribute('aria-pressed', String(!!IA.prefs.contrast)); }
   $('#emcBig').onclick = () => { IA.prefs.fontScale = IA.prefs.fontScale >= 1.4 ? 1 : 1.4; IA.savePrefs(); syncTools(); };

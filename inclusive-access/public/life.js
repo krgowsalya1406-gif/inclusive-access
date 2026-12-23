@@ -38,33 +38,7 @@
     d.addEventListener('close', () => d.remove()); d.showModal(); return d;
   }
 
-  /* ================= visual alert system (used by planner reminders, emergency flash and the sound watcher) ================= */
-  const alertCfg = () => ({ ...DEF.alert, ...ld().alert });
-  let overlay, bar, flashEnd;
-  function ensureAlertUi() {
-    if (overlay) return;
-    overlay = document.createElement('div'); overlay.className = 'alert-flash'; overlay.setAttribute('aria-hidden', 'true'); document.body.appendChild(overlay);
-    bar = document.createElement('div'); bar.className = 'alert-bar'; bar.setAttribute('role', 'alert'); bar.hidden = true;
-    bar.innerHTML = '<span class="msg"></span> <button type="button" class="btn solid"></button>'; document.body.appendChild(bar);
-    bar.querySelector('button').onclick = () => { bar.hidden = true; stopFlash(); };
-  }
-  function stopFlash() { if (overlay) { overlay.className = 'alert-flash'; overlay.style.animation = ''; } clearTimeout(flashEnd); }
-  function alertUser(msg, { force = false } = {}) {
-    ensureAlertUi(); const a = alertCfg();
-    bar.querySelector('.msg').textContent = msg; bar.querySelector('button').textContent = t('al_banner_close'); bar.hidden = false;
-    stopFlash();
-    const reduce = IA.prefs.reduceMotion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (a.flash || force) {
-      overlay.classList.add('c-' + a.color);
-      const secs = Math.min(15, Math.max(2, Number(a.secs) || 5)), rate = Number(a.rate) === 2 ? 2 : 1; // never faster than 2 flashes a second
-      if (reduce) overlay.classList.add('steady');
-      else { overlay.style.animation = `aflash ${1 / rate}s steps(1) ${secs * rate}`; overlay.classList.add('on'); }
-      flashEnd = setTimeout(stopFlash, secs * 1000 + 100);
-    }
-    if (a.vibrate && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 600]);
-    if (a.speak) IA.speak(msg, '');
-  }
-  IA.alertUser = alertUser;
+  /* The visual alert system and the Visual Alerts page now live in alerts.js (IA.alertUser is defined there). */
 
   /* ================= daily planner ================= */
   const ICONS = [['🌅', 'Wake up'], ['🪥', 'Brush teeth'], ['🚿', 'Wash'], ['👕', 'Get dressed'], ['🍚', 'Eat'], ['💊', 'Take medicine'], ['🚌', 'Travel'], ['📚', 'Study'], ['🧹', 'Clean'], ['🛒', 'Shop'], ['📞', 'Call someone'], ['😴', 'Sleep'], ['⭐', 'Other']];
@@ -103,7 +77,7 @@
     visible(ld()).forEach((k) => {
       if (!k.time || k.time !== hm || (k.done || {})[today] || fired.has(today + k.id)) return;
       fired.add(today + k.id); const msg = t('pl_reminder', { t: k.title });
-      alertUser(msg);
+      IA.alertUser(msg);
       if ('Notification' in window && Notification.permission === 'granted') { try { new Notification(msg); } catch { /* ignore */ } }
     });
   }
@@ -165,31 +139,6 @@
     update((s) => s.guides.push({ id: uid(), name: name.slice(0, 60), steps })); $('#lvGForm').reset(); renderLiving(); toast(t('lv_g_saved'));
   };
   $('#lvMyGuides').onclick = (e) => { const b = e.target.closest('[data-delg]'); if (b) { update((s) => { s.guides = s.guides.filter((g) => g.id !== b.dataset.delg); }); guide = null; $('#lvGuide').hidden = true; $('#lvPick').value = ''; renderLiving(); } };
-
-  /* ================= visual alerts settings + loud sound watcher ================= */
-  function renderAlerts() {
-    const a = alertCfg();
-    $('#alFlash').checked = !!a.flash; $('#alColor').value = a.color; $('#alRate').value = String(a.rate); $('#alSecs').value = a.secs; $('#alVib').checked = !!a.vibrate; $('#alSpeak').checked = !!a.speak;
-    $('#alStatus').textContent = (IA.prefs.reduceMotion ? t('al_reduced') + ' ' : '') + (navigator.vibrate ? '' : t('al_vib_na'));
-  }
-  const readAlerts = () => ({ flash: $('#alFlash').checked, color: $('#alColor').value, rate: Number($('#alRate').value), secs: Math.min(15, Math.max(2, Number($('#alSecs').value) || 5)), vibrate: $('#alVib').checked, speak: $('#alSpeak').checked });
-  ['alFlash', 'alColor', 'alRate', 'alSecs', 'alVib', 'alSpeak'].forEach((id) => { $('#' + id).addEventListener('change', () => { update((s) => { s.alert = readAlerts(); }); $('#alStatus').textContent = t('al_saved'); }); });
-  $('#alTest').onclick = () => { update((s) => { s.alert = readAlerts(); }); alertUser(t('al_test_msg')); setTimeout(() => { $('#alStatus').textContent = t('al_test_done'); }, 600); };
-  let mic = null;
-  async function stopMic() { if (!mic) return; mic.stream.getTracks().forEach((x) => x.stop()); cancelAnimationFrame(mic.raf); try { await mic.ctx.close(); } catch { /* closed */ } mic = null; $('#alLevel').style.width = '0%'; $('#alMic').textContent = t('al_mic_on'); $('#alSndStatus').textContent = t('al_off'); }
-  $('#alMic').onclick = async () => {
-    if (mic) return stopMic();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('#alSndStatus').textContent = t('al_nomic'); return; }
-    try {
-      $('#alSndStatus').textContent = t('cp_ask'); const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx(), an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
-      const buf = new Uint8Array(an.fftSize); mic = { stream, ctx, raf: 0, last: 0 };
-      const tick = () => { an.getByteTimeDomainData(buf); let sum = 0; for (const v of buf) { const d = (v - 128) / 128; sum += d * d; } const lvl = Math.min(100, Math.round(Math.sqrt(sum / buf.length) * 300));
-        $('#alLevel').style.width = lvl + '%'; if (lvl >= Number($('#alThr').value) && Date.now() - mic.last > 6000) { mic.last = Date.now(); alertUser(t('al_loud')); }
-        mic.raf = requestAnimationFrame(tick); };
-      tick(); $('#alMic').textContent = t('al_mic_off'); $('#alSndStatus').textContent = t('al_listening');
-    } catch (e) { $('#alSndStatus').textContent = e && e.name === 'NotAllowedError' ? t('al_denied') : t('al_nomic'); }
-  };
 
   /* ================= live captions ================= */
   let rec = null, wantOn = false;
@@ -286,12 +235,11 @@
   });
 
   /* ================= wiring ================= */
-  const leave = (v) => { if (v !== 'captions' && wantOn) stopCaptions(); if (v !== 'alerts') stopMic(); };
+  const leave = (v) => { if (v !== 'captions' && wantOn) stopCaptions(); };
   const onView = (v) => {
     leave(v);
     if (v === 'planner') renderPlanner();
     if (v === 'living') renderLiving();
-    if (v === 'alerts') renderAlerts();
     if (v === 'captions') renderCaptions();
     if (v === 'admin') renderAdminExtra();
   };

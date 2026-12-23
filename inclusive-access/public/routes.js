@@ -35,7 +35,12 @@
     try { await loadCss('/vendor/leaflet/leaflet.css'); await loadScript('/vendor/leaflet/leaflet.js'); }
     catch { $('#rtStatus').textContent = t('routes_lib_fail'); return; }
     rt.map = window.L.map('rtMap', { zoomControl: true }).setView([rt.center.lat, rt.center.lng], 14);
-    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(rt.map);
+    const tiles = window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, keepBuffer: 4, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' });
+    // Tell the person clearly if the map provider is not answering (never silently show a blank or error tile)
+    let bad = 0, good = 0; const note = $('#rtTileNote');
+    tiles.on('tileload', () => { good++; if (note && good > 0) note.hidden = true; });
+    tiles.on('tileerror', () => { bad++; if (note && bad >= 3 && good === 0) note.hidden = false; });
+    tiles.addTo(rt.map);
     rt.lg = window.L.layerGroup().addTo(rt.map); rt.rlg = window.L.layerGroup().addTo(rt.map);
     rt.map.on('click', (e) => setPick(e.latlng.lat, e.latlng.lng));
     setPick(rt.center.lat, rt.center.lng, true);

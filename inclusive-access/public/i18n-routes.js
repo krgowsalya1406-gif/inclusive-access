@@ -1,5 +1,6 @@
 /* Accessible Routes strings. Tamil and Hindi were written with AI help and need a native speaker's review. */
 Object.assign(I18N.en, {
+ "rt2_tiles_fail": "The map pictures could not be loaded right now. You can still search and use the list below. Please try again in a little while.",
  "rt2_sub": "Discover accessible places and plan safer journeys.",
  "rt2_clear": "Clear filters",
  "rt2_view": "View",
@@ -158,6 +159,7 @@ Object.assign(I18N.en, {
  "bar_wrong_info": "Incorrect accessibility information"
 });
 Object.assign(I18N.ta, {
+ "rt2_tiles_fail": "வரைபடப் படங்களை இப்போது ஏற்ற முடியவில்லை. நீங்கள் தேடலாம், கீழுள்ள பட்டியலையும் பயன்படுத்தலாம். சிறிது நேரம் கழித்து மீண்டும் முயலுங்கள்.",
  "rt2_sub": "அணுகக்கூடிய இடங்களைக் கண்டறிந்து பாதுகாப்பான பயணத்தைத் திட்டமிடுங்கள்.",
  "rt2_clear": "வடிகட்டிகளை அழி",
  "rt2_view": "காட்சி",
@@ -316,6 +318,7 @@ Object.assign(I18N.ta, {
  "bar_wrong_info": "தவறான அணுகல் தகவல்"
 });
 if (I18N.hi) Object.assign(I18N.hi, {
+ "rt2_tiles_fail": "नक्शे की तस्वीरें अभी लोड नहीं हो सकीं। आप खोज सकते हैं और नीचे की सूची इस्तेमाल कर सकते हैं। थोड़ी देर बाद फिर कोशिश करें।",
  "rt2_sub": "सुलभ जगहें खोजें और सुरक्षित यात्रा की योजना बनाएँ।",
  "rt2_clear": "फ़िल्टर हटाएँ",
  "rt2_view": "दृश्य",

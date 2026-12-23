@@ -14,7 +14,9 @@ app.disable('x-powered-by');
 //  - worker-src + wasm-unsafe-eval: the in-browser OCR engine (Tesseract.js, served from this site)
 //  - connect-src: OpenStreetMap's Overpass and Nominatim services for the Route Intelligence map
 const d = helmet.contentSecurityPolicy.getDefaultDirectives();
-app.use(helmet({ contentSecurityPolicy: { directives: {
+// Helmet's default is Referrer-Policy: no-referrer. OpenStreetMap's tile servers refuse requests that carry no
+// Referer ("403 Access blocked"), so send the site's origin on cross-origin requests instead.
+app.use(helmet({ referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, contentSecurityPolicy: { directives: {
   ...d,
   'script-src': [...d['script-src'], "'wasm-unsafe-eval'"],
   'worker-src': ["'self'", 'blob:'],

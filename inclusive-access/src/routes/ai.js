@@ -69,17 +69,33 @@ const fallbackReply = (matches, down = false) =>
       matches.map((r) => `- ${r.title} (${r.provider}): ${r.description}`).join('\n')
     : 'I could not find a match in the directory. Try different words, such as "scholarship", "job", "UDID" or "screen reader".';
 
-async function gemini(system, contents, maxOut, json = false) {
-  const model = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
-  const r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.3, maxOutputTokens: maxOut, ...(json ? { responseMimeType: 'application/json' } : {}) } }),
-    signal: AbortSignal.timeout(25000)
-  });
-  if (!r.ok) throw new Error(`Gemini ${r.status}`);
-  const data = await r.json();
-  return data.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim() || '';
+// Gemini models are retired from time to time and the service is sometimes slow, so a few current models are tried in turn
+// (GEMINI_MODEL first, if set). A missing, busy or slow model moves on to the next; other errors stop at once.
+const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const modelList = () => [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
+async function gemini(system, contents, maxOut, json = false, temperature = 0.3) {
+  const started = Date.now(); let lastErr = new Error('Gemini unavailable');
+  for (const model of modelList()) {
+    const left = 40000 - (Date.now() - started); if (left < 3000) break;
+    try {
+      const r = await fetch(`${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature, maxOutputTokens: maxOut, ...(json ? { responseMimeType: 'application/json' } : {}) } }),
+        signal: AbortSignal.timeout(Math.min(18000, left))
+      });
+      if (!r.ok) { lastErr = new Error(`Gemini ${r.status} ${model}`); if ([404, 429, 500, 503].includes(r.status)) continue; throw lastErr; }
+      const data = await r.json();
+      // parts marked "thought" are the model's private reasoning, not the answer
+      const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+      if (text) return text;
+      lastErr = new Error(`Gemini empty ${model}`);
+    } catch (e) {
+      lastErr = e; if (e.name !== 'TimeoutError' && e.name !== 'AbortError' && !/^Gemini (404|429|500|503|empty)/.test(e.message)) throw e;
+      console.error('Gemini try failed:', model, e.name === 'TimeoutError' ? 'timeout' : e.message);
+    }
+  }
+  throw lastErr;
 }
 
 // Rewrites hard text in plain words. Without an AI key it can only put each sentence on its own line.
@@ -92,7 +108,7 @@ async function simplify(req, res) {
     return res.json({ reply: lines, ai: false, note: 'The AI service is not switched on, so this only puts each sentence on its own line.' });
   }
   try {
-    const reply = await gemini(`Rewrite the user's text in very simple ${lang}: short sentences, everyday words, reading level of a 10-year-old. Keep every fact, number, date and name exactly. Explain any hard term in brackets. Do not add new information. If the text is a list of steps, keep it as a numbered list. Output only the rewritten text.`, [{ role: 'user', parts: [{ text }] }], 900);
+    const reply = await gemini(`Rewrite the user's text in very simple ${lang}: short sentences, everyday words, reading level of a 10-year-old. Keep every fact, number, date and name exactly. Explain any hard term in brackets. Do not add new information. If the text is a list of steps, keep it as a numbered list. Output only the rewritten text.`, [{ role: 'user', parts: [{ text }] }], 3000);
     if (!reply) throw new Error('empty');
     res.json({ reply, ai: true });
   } catch (e) {
@@ -136,7 +152,7 @@ async function translateText(req, res) {
   if (!text) return res.status(400).json({ error: 'There is no text to translate.' });
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Translation needs the AI service, which is not switched on for this site yet.' });
   try {
-    const out = await gemini(`Translate the user's text into ${to}. The text was read by OCR and may contain small errors; fix only obvious ones. If it is already in ${to}, return it unchanged. Output only the translation.`, [{ role: 'user', parts: [{ text }] }], 1500);
+    const out = await gemini(`Translate the user's text into ${to}. The text was read by OCR and may contain small errors; fix only obvious ones. If it is already in ${to}, return it unchanged. Output only the translation.`, [{ role: 'user', parts: [{ text }] }], 3000);
     if (!out) throw new Error('empty');
     res.json({ translation: out, to: req.body.to === 'ta' ? 'ta' : 'en' });
   } catch (e) { aiFail(res, e, 'translate'); }
@@ -175,20 +191,7 @@ router.post('/chat', wrap(async (req, res) => {
   ];
 
   try {
-    const model = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
-    const r = await fetch(`${GEMINI_BASE}/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: `${SYSTEM}\nAlways reply in ${lang}.\n\n${context}${site}` }] },
-        contents,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 800 }
-      }),
-      signal: AbortSignal.timeout(25000)
-    });
-    if (!r.ok) throw new Error(`Gemini ${r.status}`);
-    const data = await r.json();
-    const reply = data.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || fallbackReply(matches);
+    const reply = await gemini(`${SYSTEM}\nAlways reply in ${lang}.\n\n${context}${site}`, contents, 1600, false, 0.4) || fallbackReply(matches);
     res.json({ reply, sources: matches, links, ai: true });
   } catch (e) {
     console.error('AI error:', e.message);

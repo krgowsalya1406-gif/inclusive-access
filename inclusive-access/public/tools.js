@@ -248,7 +248,7 @@
   document.addEventListener('ia:lang', () => { if (lastReport && !$('#chkOut').hidden) renderReport(lastReport); });
 
   /* ================= settings page: where are settings saved? ================= */
-  function syncNote() { $('#syncNote').textContent = t(IA.user ? 'sync_account' : 'sync_device'); }
+  function syncNote() { const n = $('#syncNote'); if (n) n.textContent = t(IA.user ? 'sync_account' : 'sync_device'); }
   document.addEventListener('ia:prefs', syncNote); document.addEventListener('ia:auth', syncNote); syncNote();
 
   /* ================= dashboard + profile ================= */

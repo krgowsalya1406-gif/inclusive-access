@@ -23,13 +23,6 @@ const call = async (path, { method = 'GET', body, token } = {}) => {
   // mark one category read
   await call('/api/notifications/read-all?cat=reminders', { method: 'POST', token: a.token });
   r = await call('/api/notifications', { token: a.token }); assert.strictEqual(r.data.counts.unread, 3); assert.strictEqual(r.data.counts.read, 1); assert.strictEqual(r.data.counts.cats.reminders.unread, 0);
-  // preferences: switch announcements off -> a new announcement is not stored; others still are
-  r = await call('/api/auth/preferences', { method: 'PUT', token: a.token, body: { ntPrefs: { announcements: false }, ntQuiet: { on: true, from: '22:00', to: '07:00' } } });
-  assert.deepStrictEqual(r.data.preferences, { ntPrefs: { announcements: false }, ntQuiet: { on: true, from: '22:00', to: '07:00' } });
-  r = await call('/api/auth/preferences', { method: 'PUT', token: a.token, body: { ntPrefs: { evil: true }, ntQuiet: { on: true, from: '25:00', to: '07:00' } } }); assert.deepStrictEqual(r.data.preferences, {}, 'invalid preference shapes are dropped');
-  await call('/api/auth/preferences', { method: 'PUT', token: a.token, body: { ntPrefs: { announcements: false } } });
-  await notify(a.user.id, 'announcement', 'Muted news', 'x'); await notify(a.user.id, 'feedback', 'Another reply', 'x');
-  r = await call('/api/notifications', { token: a.token }); assert.strictEqual(r.data.counts.cats.announcements.total, 1, 'disabled category: nothing new stored'); assert.strictEqual(r.data.counts.cats.messages.total, 2, 'enabled category still arrives');
   // clearing one category leaves the rest and never touches another account
   await call('/api/notifications?cat=messages', { method: 'DELETE', token: a.token });
   r = await call('/api/notifications', { token: a.token }); assert.strictEqual(r.data.counts.total, 3); assert.strictEqual(r.data.counts.cats.messages.total, 0);

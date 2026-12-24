@@ -1291,3 +1291,4 @@ html[data-theme="dark"] .pl-acts .btn.danger, html[data-contrast="high"] .pl-act
 .nt-side .switch { align-items: flex-start; min-height: 0; padding: .25rem 0; }
 @media (max-width: 40rem) { .nt-acts { grid-column: 1 / -1; } .nt-ico { grid-row: auto; } }
 .nt-tabs { gap: .4rem; } .nt-tab { padding: .3rem .7rem; gap: .35rem; font-size: .95rem; }
+.nt-layout { grid-template-columns: minmax(0, 1fr); }

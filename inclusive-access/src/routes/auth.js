@@ -110,8 +110,6 @@ const PREF_RULES = {
   needs: (v) => Array.isArray(v) && v.length <= 5 && v.every((x) => ['visual', 'hearing', 'speech', 'cognitive', 'physical'].includes(x)),
   readingMode: (v) => ['normal', 'focus'].includes(v),
   // Notification preferences: which categories to receive, and quiet hours
-  ntPrefs: (v) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 4 && Object.entries(v).every(([k, x]) => ['messages', 'announcements', 'reminders', 'account'].includes(k) && typeof x === 'boolean'),
-  ntQuiet: (v) => v && typeof v === 'object' && Object.keys(v).length === 3 && typeof v.on === 'boolean' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.from) && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.to)
 };
 router.put('/preferences', requireAuth, wrap(async (req, res) => {
   const prefs = {};

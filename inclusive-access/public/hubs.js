@@ -12,17 +12,10 @@
   const CAT_ICON = { messages: 'l-msg', announcements: 'l-siren', reminders: 'i-clock', account: 'l-shield' };
   const CATS = ['messages', 'announcements', 'reminders', 'account'];
   const ic = (id) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
-  const toMin = (hm) => { const m = /^(\d\d):(\d\d)$/.exec(hm || ''); return m ? +m[1] * 60 + +m[2] : 0; };
-  // Quiet hours (this device's clock): the bell badge is hidden; notifications still arrive on this page
-  function inQuiet() {
-    const q = IA.prefs.ntQuiet; if (!q || !q.on) return false;
-    const d = new Date(), now = d.getHours() * 60 + d.getMinutes(), f = toMin(q.from), to = toMin(q.to);
-    return f === to ? false : f < to ? now >= f && now < to : now >= f || now < to;
-  }
   function paintBell() {
     const b = $('#bellBtn'); if (!b) return;
     b.hidden = !IA.user;
-    const c = $('#bellCount'), show = unread && !inQuiet();
+    const c = $('#bellCount'), show = unread;
     c.hidden = !show; c.textContent = unread > 99 ? '99+' : String(unread);
     $('#bellLabel').textContent = show ? t('nt_bell_n', { n: unread }) : t('nav_notifications');
   }
@@ -92,24 +85,10 @@
     } catch (err) { toast(err.message); }
   });
 
-  /* preferences: which categories to receive + quiet hours (saved with the account's other preferences) */
-  function syncNtPrefs() {
-    const p = IA.prefs.ntPrefs || {}, q = IA.prefs.ntQuiet || { on: false, from: '22:00', to: '07:00' };
-    $$('[data-pref]').forEach((c) => { c.checked = p[c.dataset.pref] !== false; });
-    $('#ntQuietOn').checked = !!q.on; $('#ntQFrom').value = q.from; $('#ntQTo').value = q.to; $('#ntQFrom').disabled = $('#ntQTo').disabled = !q.on;
-  }
-  function saveNtPrefs() {
-    IA.prefs.ntPrefs = Object.fromEntries($$('[data-pref]').map((c) => [c.dataset.pref, c.checked]));
-    IA.prefs.ntQuiet = { on: $('#ntQuietOn').checked, from: $('#ntQFrom').value || '22:00', to: $('#ntQTo').value || '07:00' };
-    IA.savePrefs(); $('#ntPrefStatus').textContent = t('nt2_prefs_saved'); paintBell();
-  }
-  $$('[data-pref], #ntQuietOn, #ntQFrom, #ntQTo').forEach((c) => c.addEventListener('change', saveNtPrefs));
-  document.addEventListener('ia:prefs', syncNtPrefs);
-
-  document.addEventListener('ia:view', (e) => { if (e.detail === 'notifications') { syncNtPrefs(); loadNotes(false); } });
+  document.addEventListener('ia:view', (e) => { if (e.detail === 'notifications') { loadNotes(false); } });
   document.addEventListener('ia:auth', () => { paintBell(); refreshCount(); startPolling(); if (location.hash === '#/notifications') loadNotes(false); });
   document.addEventListener('ia:lang', () => { paintBell(); paintCounts(); if (IA.view === 'notifications') loadNotes(false); });
-  syncNtPrefs(); paintBell(); refreshCount(); startPolling();
+  paintBell(); refreshCount(); startPolling();
   if (location.hash === '#/notifications') loadNotes(false); // the first route fired before this file loaded
 
   /* ================= shared helpers ================= */

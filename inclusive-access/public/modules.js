@@ -52,9 +52,19 @@
       });
       group.hidden = !n; shown += n;
     });
+    $('#toolGroups').classList.toggle('is-all', !toolCat);
     $('#toolNone').hidden = shown > 0;
     $('#toolCount').textContent = shown ? t('tool_count').replace('{n}', shown) : '';
   }
+  // In the "All" view the headings are not shown, so every card names its own category
+  function labelTools() {
+    $$('#view-tools .tool-group').forEach((group) => group.querySelectorAll('.tool-card').forEach((card) => {
+      let tag = card.querySelector('.tool-cat');
+      if (!tag) { tag = document.createElement('span'); tag.className = 'tool-cat'; card.querySelector('.tool-ic').after(tag); }
+      tag.textContent = t('tcat_' + group.dataset.group);
+    }));
+  }
+  labelTools(); document.addEventListener('ia:lang', labelTools);
   $('#toolQ').addEventListener('input', filterTools);
   $('#toolCats').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tcat]'); if (!b) return;

@@ -8,30 +8,53 @@
   const when = (iso) => new Date(iso).toLocaleString(IA.prefs.lang === 'ta' ? 'ta-IN' : 'en-IN');
 
   /* ================= notifications ================= */
-  let ntPage = 1, unread = 0, timer = null;
-  const KIND_KEY = { welcome: 'nt_k_welcome', feedback: 'nt_k_feedback' };
-
+  let ntPage = 1, unread = 0, timer = null, ntCat = 'all', counts = null;
+  const CAT_ICON = { messages: 'l-msg', announcements: 'l-siren', reminders: 'i-clock', account: 'l-shield' };
+  const CATS = ['messages', 'announcements', 'reminders', 'account'];
+  const ic = (id) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
+  const toMin = (hm) => { const m = /^(\d\d):(\d\d)$/.exec(hm || ''); return m ? +m[1] * 60 + +m[2] : 0; };
+  // Quiet hours (this device's clock): the bell badge is hidden; notifications still arrive on this page
+  function inQuiet() {
+    const q = IA.prefs.ntQuiet; if (!q || !q.on) return false;
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes(), f = toMin(q.from), to = toMin(q.to);
+    return f === to ? false : f < to ? now >= f && now < to : now >= f || now < to;
+  }
   function paintBell() {
     const b = $('#bellBtn'); if (!b) return;
     b.hidden = !IA.user;
-    const c = $('#bellCount');
-    c.hidden = !unread; c.textContent = unread > 99 ? '99+' : String(unread);
-    $('#bellLabel').textContent = unread ? t('nt_bell_n', { n: unread }) : t('nav_notifications');
+    const c = $('#bellCount'), show = unread && !inQuiet();
+    c.hidden = !show; c.textContent = unread > 99 ? '99+' : String(unread);
+    $('#bellLabel').textContent = show ? t('nt_bell_n', { n: unread }) : t('nav_notifications');
+  }
+  function paintCounts() {
+    if (!counts) return;
+    $('#ntNTotal').textContent = counts.total; $('#ntNUnread').textContent = counts.unread; $('#ntNRead').textContent = counts.read;
+    $$('.nt-tab').forEach((b) => { const k = b.dataset.cat, c = k === 'all' ? { total: counts.total, unread: counts.unread } : counts.cats[k]; b.querySelector('.nt-n').textContent = c.total; b.querySelector('.nt-u').textContent = c.unread ? ' ' + t('nt2_tab_u', { u: c.unread }) : ''; });
   }
   async function refreshCount() {
-    if (!IA.user) { unread = 0; paintBell(); return; }
-    try { const r = await api('/notifications?unread=1&page=1'); unread = r.unread; paintBell(); } catch (e) { /* offline: keep the old number */ }
+    if (!IA.user) { unread = 0; counts = null; paintBell(); return; }
+    try { const r = await api('/notifications?unread=1&page=1'); unread = r.unread; counts = r.counts; paintBell(); paintCounts(); } catch (e) { /* offline: keep the old number */ }
   }
   function startPolling() {
     clearInterval(timer);
-    if (IA.user) timer = setInterval(() => { if (!document.hidden) refreshCount(); }, 60000);
+    if (IA.user) timer = setInterval(() => { if (!document.hidden) { refreshCount(); paintBell(); } }, 60000);
   }
 
   function itemHtml(n) {
-    const link = n.link && /^#\/[a-z-]+$/.test(n.link) ? n.link : null;
-    return `<li class="nt-item ${n.is_read ? '' : 'unread'}" data-id="${n.id}"><h2>${esc(n.title)}</h2><time datetime="${esc(n.created_at)}">${esc(when(n.created_at))}</time>
-      ${n.body ? `<p>${esc(n.body)}</p>` : ''}
-      <div class="btn-row">${link ? `<a class="btn ghost" href="${link}" data-open>${esc(t('nt_open'))}</a>` : ''}${n.is_read ? '' : `<button type="button" class="btn ghost" data-read>${esc(t('nt_mark_read'))}</button>`}<button type="button" class="btn ghost" data-del>${esc(t('nt_delete'))}</button></div></li>`;
+    const link = n.link && /^#\/[a-z-]+$/.test(n.link) ? n.link : null, cat = n.cat || 'announcements';
+    return `<li class="nt-item ${n.is_read ? '' : 'unread'}" data-id="${n.id}" data-cat="${cat}">
+      <span class="nt-ico" aria-hidden="true">${ic(CAT_ICON[cat] || 'i-bell')}</span>
+      <div class="nt-body"><div class="nt-top"><h3>${esc(n.title)}</h3><span class="nt-state ${n.is_read ? 'is-read' : 'is-new'}">${n.is_read ? '' : '<span class="nt-dot" aria-hidden="true"></span>'}${esc(t(n.is_read ? 'nt2_s_read' : 'nt2_s_unread'))}</span></div>
+        ${n.body ? `<p>${esc(n.body)}</p>` : ''}
+        <div class="nt-foot"><span class="nt-cat">${esc(t('nt2_c_' + cat))}</span><time datetime="${esc(n.created_at)}">${esc(when(n.created_at))}</time></div></div>
+      <div class="nt-acts">${link ? `<a class="btn ghost sm" href="${link}" data-open>${esc(t('nt_open'))}</a>` : ''}${n.is_read ? '' : `<button type="button" class="btn ghost sm" data-read>${ic('l-check')}<span>${esc(t('nt_mark_read'))}</span><span class="sr"> ${esc(n.title)}</span></button>`}<button type="button" class="btn ghost sm" data-del>${ic('l-trash')}<span>${esc(t('nt_delete'))}</span><span class="sr"> ${esc(n.title)}</span></button></div></li>`;
+  }
+  function emptyState() {
+    const unreadOnly = $('#ntUnread').checked;
+    const hasAny = counts && counts.total > 0;
+    $('#ntEmptyH').textContent = t(unreadOnly && hasAny ? 'nt2_e_unread_h' : ntCat === 'all' ? 'nt2_e_all_h' : 'nt2_e_cat_h', { c: t('nt2_c_' + ntCat).toLowerCase() });
+    $('#ntEmptyP').textContent = t(unreadOnly && hasAny ? 'nt2_e_unread_p' : ntCat === 'all' ? 'nt2_e_all_p' : 'nt2_e_cat_p');
+    $('#ntEmpty').hidden = false;
   }
   async function loadNotes(more) {
     $('#ntGuest').hidden = !!IA.user; $('#ntUser').hidden = !IA.user;
@@ -39,30 +62,54 @@
     ntPage = more ? ntPage + 1 : 1;
     const st = $('#ntStatus'); st.textContent = t('sc_loading');
     try {
-      const r = await api(`/notifications?page=${ntPage}${$('#ntUnread').checked ? '&unread=1' : ''}`);
+      const r = await api(`/notifications?page=${ntPage}${$('#ntUnread').checked ? '&unread=1' : ''}${ntCat !== 'all' ? '&cat=' + ntCat : ''}`);
       const html = r.items.map(itemHtml).join('');
       if (more) $('#ntList').insertAdjacentHTML('beforeend', html); else $('#ntList').innerHTML = html;
-      st.textContent = $('#ntList').children.length ? '' : t('nt_empty');
-      $('#ntMore').hidden = !r.hasMore; unread = r.unread; paintBell();
+      const any = $('#ntList').children.length > 0;
+      st.textContent = any ? '' : t('nt_empty');
+      $('#ntEmpty').hidden = true; if (!any) emptyState();
+      $('#ntMore').hidden = !r.hasMore; unread = r.unread; counts = r.counts; paintBell(); paintCounts();
+      $('#ntClear').disabled = !(counts && (ntCat === 'all' ? counts.total : counts.cats[ntCat].total)); $('#ntAll').disabled = !(counts && (ntCat === 'all' ? counts.unread : counts.cats[ntCat].unread));
     } catch (e) { st.textContent = e.message || t('nt_error'); }
   }
 
   $('#ntLogin').onclick = () => IA.openAuth();
   $('#ntUnread').onchange = () => loadNotes(false);
   $('#ntMore').onclick = () => loadNotes(true);
-  $('#ntAll').onclick = async () => { try { await api('/notifications/read-all', { method: 'POST' }); loadNotes(false); } catch (e) { toast(e.message); } };
+  $$('.nt-tab').forEach((b) => { b.onclick = () => { ntCat = b.dataset.cat; $$('.nt-tab').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); loadNotes(false); }; });
+  const catQ = () => (ntCat === 'all' ? '' : '?cat=' + ntCat);
+  $('#ntAll').onclick = async () => { try { await api('/notifications/read-all' + catQ(), { method: 'POST' }); toast(t('nt2_all_read')); loadNotes(false); } catch (e) { toast(e.message); } };
+  $('#ntClear').onclick = async () => {
+    const n = counts ? (ntCat === 'all' ? counts.total : counts.cats[ntCat].total) : 0; if (!n) return;
+    if (!(await IA.confirmDlg(t('nt2_clear_q', { n, c: t('nt2_c_' + ntCat).toLowerCase() })))) return;
+    try { await api('/notifications' + catQ(), { method: 'DELETE' }); toast(t('nt2_cleared')); loadNotes(false); $('#ntClear').focus(); } catch (e) { toast(e.message); }
+  };
   $('#ntList').addEventListener('click', async (e) => {
     const li = e.target.closest('.nt-item'); if (!li) return; const id = li.dataset.id;
     try {
-      if (e.target.closest('[data-del]')) { await api('/notifications/' + id, { method: 'DELETE' }); li.remove(); toast(t('nt_deleted')); refreshCount(); if (!$('#ntList').children.length) $('#ntStatus').textContent = t('nt_empty'); }
-      else if (e.target.closest('[data-read]') || e.target.closest('[data-open]')) { await api(`/notifications/${id}/read`, { method: 'POST' }); li.classList.remove('unread'); const b = li.querySelector('[data-read]'); if (b) b.remove(); refreshCount(); }
+      if (e.target.closest('[data-del]')) { await api('/notifications/' + id, { method: 'DELETE' }); li.remove(); toast(t('nt_deleted')); await loadNotes(false); }
+      else if (e.target.closest('[data-read]') || e.target.closest('[data-open]')) { await api(`/notifications/${id}/read`, { method: 'POST' }); if (e.target.closest('[data-read]')) await loadNotes(false); else refreshCount(); }
     } catch (err) { toast(err.message); }
   });
 
-  document.addEventListener('ia:view', (e) => { if (e.detail === 'notifications') loadNotes(false); });
+  /* preferences: which categories to receive + quiet hours (saved with the account's other preferences) */
+  function syncNtPrefs() {
+    const p = IA.prefs.ntPrefs || {}, q = IA.prefs.ntQuiet || { on: false, from: '22:00', to: '07:00' };
+    $$('[data-pref]').forEach((c) => { c.checked = p[c.dataset.pref] !== false; });
+    $('#ntQuietOn').checked = !!q.on; $('#ntQFrom').value = q.from; $('#ntQTo').value = q.to; $('#ntQFrom').disabled = $('#ntQTo').disabled = !q.on;
+  }
+  function saveNtPrefs() {
+    IA.prefs.ntPrefs = Object.fromEntries($$('[data-pref]').map((c) => [c.dataset.pref, c.checked]));
+    IA.prefs.ntQuiet = { on: $('#ntQuietOn').checked, from: $('#ntQFrom').value || '22:00', to: $('#ntQTo').value || '07:00' };
+    IA.savePrefs(); $('#ntPrefStatus').textContent = t('nt2_prefs_saved'); paintBell();
+  }
+  $$('[data-pref], #ntQuietOn, #ntQFrom, #ntQTo').forEach((c) => c.addEventListener('change', saveNtPrefs));
+  document.addEventListener('ia:prefs', syncNtPrefs);
+
+  document.addEventListener('ia:view', (e) => { if (e.detail === 'notifications') { syncNtPrefs(); loadNotes(false); } });
   document.addEventListener('ia:auth', () => { paintBell(); refreshCount(); startPolling(); if (location.hash === '#/notifications') loadNotes(false); });
-  document.addEventListener('ia:lang', paintBell);
-  paintBell(); refreshCount(); startPolling();
+  document.addEventListener('ia:lang', () => { paintBell(); paintCounts(); if (IA.view === 'notifications') loadNotes(false); });
+  syncNtPrefs(); paintBell(); refreshCount(); startPolling();
   if (location.hash === '#/notifications') loadNotes(false); // the first route fired before this file loaded
 
   /* ================= shared helpers ================= */

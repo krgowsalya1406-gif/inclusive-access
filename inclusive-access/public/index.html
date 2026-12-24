@@ -1074,14 +1074,43 @@
 
     <!-- ================= NOTIFICATIONS ================= -->
     <div class="view" id="view-notifications" data-view="notifications" hidden>
-      <header class="page-head"><h1 id="h-notifications" tabindex="-1" data-i18n="nav_notifications">Notifications</h1>
-        <p class="lead small" data-i18n="nt_lead">Messages from this site: replies to your feedback, welcome notes and updates. They stay private to your account.</p></header>
+      <header class="page-head nt-head"><span class="nt-head-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></span><div><h1 id="h-notifications" tabindex="-1" data-i18n="nav_notifications">Notifications</h1>
+        <p class="lead small" data-i18n="nt_lead">Messages from this site: replies to your feedback, welcome notes and updates. They stay private to your account.</p></div></header>
       <section class="section" id="ntGuest" hidden><p data-i18n="nt_guest">Log in to see your notifications.</p><button type="button" class="btn solid" id="ntLogin" data-i18n="login">Log in</button></section>
       <section class="section" id="ntUser" hidden>
-        <div class="btn-row"><button type="button" class="btn ghost" id="ntAll" data-i18n="nt_mark_all">Mark all as read</button><label class="check-inline"><input type="checkbox" id="ntUnread" /> <span data-i18n="nt_unread_only">Unread only</span></label></div>
-        <p id="ntStatus" class="hint" role="status" aria-live="polite"></p>
-        <ul id="ntList" class="nt-list"></ul>
-        <p class="btn-row"><button type="button" class="btn ghost" id="ntMore" hidden data-i18n="load_more">Load more</button></p>
+        <ul class="nt-stats" aria-label="Summary" data-i18n-aria="nt2_summary">
+          <li class="nt-stat"><span class="nt-stat-n" id="ntNTotal">-</span><span data-i18n="nt2_total">Total</span></li>
+          <li class="nt-stat"><span class="nt-stat-n" id="ntNUnread">-</span><span data-i18n="nt2_unread">Unread</span></li>
+          <li class="nt-stat"><span class="nt-stat-n" id="ntNRead">-</span><span data-i18n="nt2_read">Read</span></li>
+        </ul>
+        <div class="nt-layout">
+          <div class="nt-main">
+            <h2 class="sr" data-i18n="nt2_list">Your notifications</h2>
+            <div class="nt-tabs" role="group" aria-label="Categories" data-i18n-aria="nt2_cats"><button type="button" class="nt-tab" data-cat="all" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span data-i18n="nt2_c_all">All</span><span class="nt-n" data-n="all"></span><span class="sr nt-u"></span></button><button type="button" class="nt-tab" data-cat="messages" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-msg"/></svg><span data-i18n="nt2_c_messages">Messages</span><span class="nt-n" data-n="messages"></span><span class="sr nt-u"></span></button><button type="button" class="nt-tab" data-cat="announcements" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-siren"/></svg><span data-i18n="nt2_c_announcements">Announcements</span><span class="nt-n" data-n="announcements"></span><span class="sr nt-u"></span></button><button type="button" class="nt-tab" data-cat="reminders" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span data-i18n="nt2_c_reminders">Reminders</span><span class="nt-n" data-n="reminders"></span><span class="sr nt-u"></span></button><button type="button" class="nt-tab" data-cat="account" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-shield"/></svg><span data-i18n="nt2_c_account">Account</span><span class="nt-n" data-n="account"></span><span class="sr nt-u"></span></button></div>
+            <div class="nt-bar">
+              <label class="check-inline"><input type="checkbox" id="ntUnread" /> <span data-i18n="nt_unread_only">Unread only</span></label>
+              <div class="btn-row">
+                <button type="button" class="btn ghost sm" id="ntAll"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-check"/></svg><span data-i18n="nt_mark_all">Mark all as read</span></button>
+                <button type="button" class="btn ghost sm" id="ntClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-trash"/></svg><span data-i18n="nt2_clear_all">Clear all</span></button>
+              </div>
+            </div>
+            <p id="ntStatus" class="sr" role="status" aria-live="polite"></p>
+            <ul id="ntList" class="nt-list"></ul>
+            <div id="ntEmpty" class="nt-empty" hidden><span class="nt-empty-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></span><h2 id="ntEmptyH"></h2><p id="ntEmptyP"></p></div>
+            <p class="btn-row"><button type="button" class="btn ghost" id="ntMore" hidden data-i18n="load_more">Load more</button></p>
+          </div>
+          <aside class="nt-side" aria-labelledby="ntPrefTitle">
+            <h2 id="ntPrefTitle" data-i18n="nt2_prefs">Notification preferences</h2>
+            <p class="hint" data-i18n="nt2_prefs_hint">Choose which kinds of notification you want to receive. Turning one off stops new ones of that kind from arriving.</p>
+            <label class="switch nt-pref"><input type="checkbox" data-pref="messages" checked /><span><strong data-i18n="nt2_c_messages">messages</strong><small class="hint" data-i18n="nt2_pd_messages"></small></span></label><label class="switch nt-pref"><input type="checkbox" data-pref="announcements" checked /><span><strong data-i18n="nt2_c_announcements">announcements</strong><small class="hint" data-i18n="nt2_pd_announcements"></small></span></label><label class="switch nt-pref"><input type="checkbox" data-pref="reminders" checked /><span><strong data-i18n="nt2_c_reminders">reminders</strong><small class="hint" data-i18n="nt2_pd_reminders"></small></span></label><label class="switch nt-pref"><input type="checkbox" data-pref="account" checked /><span><strong data-i18n="nt2_c_account">account</strong><small class="hint" data-i18n="nt2_pd_account"></small></span></label>
+            <div class="nt-quiet">
+              <label class="switch"><input type="checkbox" id="ntQuietOn" /><span><strong data-i18n="nt2_quiet">Quiet hours</strong><small class="hint" data-i18n="nt2_quiet_hint">During these hours the bell badge is hidden. Notifications still arrive here.</small></span></label>
+              <div class="nt-times"><div class="field"><label for="ntQFrom" data-i18n="nt2_from">From</label><input type="time" id="ntQFrom" value="22:00" /></div>
+                <div class="field"><label for="ntQTo" data-i18n="nt2_to">To</label><input type="time" id="ntQTo" value="07:00" /></div></div>
+            </div>
+            <p id="ntPrefStatus" class="hint" role="status" aria-live="polite"></p>
+          </aside>
+        </div>
       </section>
     </div>
 
@@ -1559,6 +1588,7 @@
   <script src="i18n-planner.js"></script>
   <script src="i18n-routes.js"></script>
   <script src="i18n-speech.js"></script>
+  <script src="i18n-notify.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>

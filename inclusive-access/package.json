@@ -6,9 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node test/smoke.js && node test/checker.js && node test/modules.js",
+    "test": "node test/smoke.js && node test/checker.js && node test/modules.js && node test/notifications.js",
     "test:checker": "node test/checker.js",
-    "test:modules": "node test/modules.js"
+    "test:modules": "node test/modules.js && node test/notifications.js"
   },
   "engines": {
     "node": ">=18"

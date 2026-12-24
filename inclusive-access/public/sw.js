@@ -2,7 +2,7 @@
    - App files: network first, cached copy when offline (so new deploys show up straight away).
    - Directory API (public data only): network first, cached copy when offline.
    - Login, saved items and the assistant are never cached. */
-const VERSION = 'ia-v30';
+const VERSION = 'ia-v31';
 const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js','/more-tools.js', '/life.js', '/alerts.js', '/i18n-alerts.js', '/bridge-data.js', '/bridge.js', '/i18n-bridge.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n-planner.js', '/planner.js', '/i18n-routes.js', '/routes.js', '/i18n-speech.js', '/speech-ui.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
 const API_WARM = ['/api/resources', '/api/resources/states'];
 

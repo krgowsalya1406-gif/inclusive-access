@@ -1206,3 +1206,9 @@ html[data-theme="dark"] .pl-acts .btn.danger, html[data-contrast="high"] .pl-act
 .sp-cmd q { display: inline-block; padding: .05rem .6rem; border-radius: 999px; background: var(--tint); font-weight: 700; quotes: "\201C" "\201D"; }
 @media (max-width: 40rem) { .sp-big { width: 100%; } .sp-wave { max-width: none; } }
 @media (prefers-reduced-motion: reduce) { .sp-card .sp-wave i, .sp-card .sp-mic .ic { animation: none !important; } .sp-card[data-state="listening"] .sp-wave i, .sp-card[data-state="speaking"] .sp-wave i { height: 60%; } }
+
+/* ===== Settings: four equal cards, 2x2 on desktop, one column on small screens ===== */
+#view-settings .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1.25rem; align-items: stretch; }
+#view-settings .settings-grid > .panel { box-sizing: border-box; height: 100%; padding: 1.4rem; border-radius: 18px; gap: .9rem; align-content: start; justify-items: stretch; text-align: start; }
+#view-settings .settings-grid > .panel > h2 { font-size: calc(1.25rem * var(--fs)); padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
+@media (max-width: 52rem) { #view-settings .settings-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 1rem; } #view-settings .settings-grid > .panel { height: auto; padding: 1.1rem; } }

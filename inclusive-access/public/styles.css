@@ -1207,8 +1207,19 @@ html[data-theme="dark"] .pl-acts .btn.danger, html[data-contrast="high"] .pl-act
 @media (max-width: 40rem) { .sp-big { width: 100%; } .sp-wave { max-width: none; } }
 @media (prefers-reduced-motion: reduce) { .sp-card .sp-wave i, .sp-card .sp-mic .ic { animation: none !important; } .sp-card[data-state="listening"] .sp-wave i, .sp-card[data-state="speaking"] .sp-wave i { height: 60%; } }
 
-/* ===== Settings: four equal cards, 2x2 on desktop, one column on small screens ===== */
-#view-settings .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1.25rem; align-items: stretch; }
-#view-settings .settings-grid > .panel { box-sizing: border-box; height: 100%; padding: 1.4rem; border-radius: 18px; gap: .9rem; align-content: start; justify-items: stretch; text-align: start; }
-#view-settings .settings-grid > .panel > h2 { font-size: calc(1.25rem * var(--fs)); padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
-@media (max-width: 52rem) { #view-settings .settings-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 1rem; } #view-settings .settings-grid > .panel { height: auto; padding: 1.1rem; } }
+/* ===== Settings: four equal, compact cards (2x2 on desktop, one column on small screens) ===== */
+#view-settings .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1.1rem; align-items: stretch; }
+#view-settings .settings-grid > .panel.set-card { box-sizing: border-box; height: 100%; padding: 1.1rem 1.25rem; border-radius: 18px; gap: .5rem .9rem; align-content: start; text-align: start;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+#view-settings .set-card > * { grid-column: 1 / -1; min-width: 0; }
+#view-settings .set-card > h2 { font-size: calc(1.2rem * var(--fs)); padding-bottom: .5rem; margin-bottom: .1rem; border-bottom: 1px solid var(--line); }
+#view-settings .set-card > label.switch { grid-column: auto; }
+#view-settings .set-card .row { gap: .4rem; }
+#view-settings .set-card .field { gap: .25rem; }
+#view-settings .set-card .fieldset legend { margin-bottom: .3rem; }
+#view-settings .set-card .hint { font-size: .9rem; }
+/* Reading and sound: switch + note stay together, speed and voice share a row */
+#view-settings .set-snd > label.switch { grid-column: 1 / -1; }
+#view-settings .set-snd > .field { grid-column: auto; }
+#view-settings .set-snd > .hint { margin-top: -.25rem; }
+@media (max-width: 52rem) { #view-settings .settings-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 1rem; } #view-settings .settings-grid > .panel.set-card { height: auto; padding: 1rem; } }

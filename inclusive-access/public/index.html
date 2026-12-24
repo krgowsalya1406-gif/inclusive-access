@@ -951,13 +951,31 @@
 
     <!-- ================= ACTIVITY ================= -->
     <div class="view" id="view-activity" data-view="activity" hidden>
-      <header class="page-head"><h1 id="h-activity" tabindex="-1" data-i18n="nav_activity">My activity</h1>
-        <p class="lead small" data-i18n="act_lead">A private list of which tools you used and when. It never holds your documents, photos or text.</p></header>
+      <header class="page-head act-head"><span class="act-head-ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-history"/></svg></span>
+        <div><h1 id="h-activity" tabindex="-1" data-i18n="act2_title">My Activity</h1>
+        <p class="lead small" data-i18n="act2_lead">A private record of the tools you have used and when. It never holds your documents, photos or text.</p></div></header>
       <section class="section" id="actGuest" hidden><p data-i18n="act_guest">Log in to keep a history of the tools you use.</p><button type="button" class="btn solid" id="actLogin" data-i18n="login">Log in</button></section>
-      <section class="section" id="actUser" hidden>
-        <div class="btn-row"><button type="button" class="btn ghost" id="actClear" data-i18n="act_clear">Clear my history</button></div>
-        <ul id="actList" class="act-list"></ul>
-      </section>
+      <div id="actUser" class="act-wrap" hidden>
+        <h2 class="sr" data-i18n="act2_summary">Activity summary</h2>
+        <ul class="act-stats">
+          <li class="act-stat"><span class="act-stat-ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-pulse"/></svg></span><div><span class="act-stat-n" id="actTotal">-</span><span class="act-stat-l" data-i18n="act2_total">Total activities</span><span class="act-stat-s" id="actKeep"></span></div></li>
+          <li class="act-stat"><span class="act-stat-ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg></span><div><span class="act-stat-n" id="actToday">-</span><span class="act-stat-l" data-i18n="act2_today">Today's activities</span><span class="act-stat-s" id="actTodayD"></span></div></li>
+          <li class="act-stat act-recent"><span class="act-stat-ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-tools"/></svg></span><div><span class="act-stat-l" data-i18n="act2_recent">Recently used tools</span><ul id="actRecent" class="act-chips"></ul><span class="act-stat-s" id="actRecentE"></span></div></li>
+        </ul>
+        <section class="act-card" aria-labelledby="actFiltT">
+          <h2 id="actFiltT" class="sr" data-i18n="act2_filters">Search and filter</h2>
+          <div class="act-bar">
+            <div class="field act-search"><label for="actQ" data-i18n="act2_search">Search activity</label><input id="actQ" type="search" maxlength="80" autocomplete="off" /></div>
+            <div class="act-period" role="group" aria-label="Time period" data-i18n-aria="act2_period">
+              <button type="button" class="act-pill" data-period="today" aria-pressed="false" data-i18n="act2_p_today">Today</button><button type="button" class="act-pill" data-period="7" aria-pressed="false" data-i18n="act2_p_7">Last 7 days</button><button type="button" class="act-pill" data-period="30" aria-pressed="false" data-i18n="act2_p_30">Last 30 days</button><button type="button" class="act-pill" data-period="all" aria-pressed="true" data-i18n="act2_p_all">All time</button></div>
+            <button type="button" class="btn ghost sm act-clear" id="actClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-trash"/></svg><span data-i18n="act_clear">Clear my history</span></button>
+          </div>
+          <div class="act-cats" role="group" aria-label="Category" data-i18n-aria="act2_category" id="actCats"></div>
+        </section>
+        <p id="actStatus" class="hint" role="status" aria-live="polite"></p>
+        <div id="actList" class="act-tl"></div>
+        <div id="actEmpty" class="act-empty" hidden><span class="act-empty-ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-history"/></svg></span><h3 id="actEmptyH"></h3><p id="actEmptyP"></p><div class="btn-row"><button type="button" class="btn ghost" id="actReset" hidden data-i18n="act2_reset">Clear filters</button><a class="btn solid" id="actGo" href="#/tools" data-i18n="act2_go">Browse the tools</a></div></div>
+      </div>
     </div>
 
     <!-- ================= EDUCATION HUB ================= -->
@@ -1532,6 +1550,7 @@
   <script src="i18n-routes.js"></script>
   <script src="i18n-speech.js"></script>
   <script src="i18n-notify.js"></script>
+  <script src="i18n-activity.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>
@@ -1542,6 +1561,7 @@
   <script src="modules.js"></script>
   <script src="more-tools.js" defer></script>
   <script src="life.js"></script>
+  <script src="activity.js"></script>
   <script src="planner.js"></script>
   <script src="routes.js"></script>
   <script src="alerts.js"></script>

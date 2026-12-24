@@ -486,14 +486,7 @@
   /* Accessible Routes now lives in routes.js. */
   const catLabel = (c) => t('bar_' + c);
 
-  const ACT_ICON = { form: 'nav_forms', reader: 'nav_reader', checker: 'nav_checker', image: 'nav_image', simplify: 'nav_smart', steps: 'nav_smart', communicate: 'nav_bridge', route: 'nav_routes', passport: 'nav_passport' };
-  async function renderActivity() {
-    $('#actGuest').hidden = !!IA.user; $('#actUser').hidden = !IA.user; if (!IA.user) return;
-    try { const r = await api('/activity'); $('#actList').innerHTML = r.activity.length ? r.activity.map((a) => `<li><span><strong>${esc(t(ACT_ICON[a.kind] || 'nav_tools'))}</strong> - ${esc(a.title)}</span><span class="meta">${esc(when(a.created_at))}</span></li>`).join('') : `<li>${esc(t('act_empty'))}</li>`; }
-    catch (e) { $('#actList').innerHTML = `<li>${esc(e.message)}</li>`; }
-  }
-  $('#actClear').onclick = async () => { try { await api('/activity', { method: 'DELETE' }); toast(t('act_cleared')); renderActivity(); } catch (e) { toast(e.message); } };
-  $('#actLogin').onclick = () => IA.openAuth();
+  /* The My Activity page itself lives in activity.js. */
   async function renderAdmin() {
     const ok = !!(IA.user && IA.user.isAdmin);
     $('#admDenied').hidden = ok; $('#admBody').hidden = !ok; if (!ok) return;
@@ -524,14 +517,12 @@
     if (v === 'tools') renderTools();
     if (v === 'passport') syncPassport();
     if (v === 'smart') syncPassport();
-    if (v === 'activity') renderActivity();
     if (v === 'admin') renderAdmin();
   };
   document.addEventListener('ia:view', (e) => onView(e.detail));
   document.addEventListener('ia:auth', () => {
     $('#navAdmin').hidden = !(IA.user && IA.user.isAdmin);
     if (IA.view === 'admin') renderAdmin();
-    if (IA.view === 'activity') renderActivity();
     if (IA.view === 'passport' || IA.view === 'smart') syncPassport();
     if (IA.view === 'tools') renderTools();
   });

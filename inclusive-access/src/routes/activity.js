@@ -8,7 +8,7 @@ const KINDS = ['form', 'reader', 'checker', 'image', 'simplify', 'steps', 'commu
 const KEEP = 200;
 
 router.get('/', wrap(async (req, res) => {
-  res.json({ activity: await db.query('SELECT id, kind, title, created_at FROM activity WHERE user_id = $1 ORDER BY id DESC LIMIT 60', [req.userId]) });
+  res.json({ activity: await db.query('SELECT id, kind, title, created_at FROM activity WHERE user_id = $1 ORDER BY id DESC LIMIT ' + KEEP, [req.userId]), keep: KEEP });
 }));
 router.post('/', wrap(async (req, res) => {
   const kind = String(req.body.kind || ''), title = String(req.body.title || '').trim().slice(0, 120);

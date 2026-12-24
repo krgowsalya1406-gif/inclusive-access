@@ -103,6 +103,8 @@ const PREF_RULES = {
   state: (v) => typeof v === 'string' && v.length <= 60,
   ttsRate: (v) => typeof v === 'number' && v >= 0.5 && v <= 2,
   ttsVoice: (v) => typeof v === 'string' && v.length <= 200,
+  autoRead: (v) => typeof v === 'boolean',
+  muteSounds: (v) => typeof v === 'boolean',
   // Accessibility Passport
   simpleMode: (v) => typeof v === 'boolean',
   needs: (v) => Array.isArray(v) && v.length <= 5 && v.every((x) => ['visual', 'hearing', 'speech', 'cognitive', 'physical'].includes(x)),

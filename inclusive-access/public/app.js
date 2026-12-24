@@ -25,7 +25,7 @@
     const l = (navigator.language || 'en').slice(0, 2).toLowerCase();
     return I18N[l] && l !== 'langs' && l !== 'speech' ? l : 'en';
   };
-  const defaults = { fontScale: 1, lineHeight: 1.6, contrast: false, dyslexia: false, spacing: false, reduceMotion: false, theme: 'system', cb: 'none', ttsRate: 1, ttsVoice: '', simpleMode: false, readingMode: 'normal', needs: [] };
+  const defaults = { fontScale: 1, lineHeight: 1.6, contrast: false, dyslexia: false, spacing: false, reduceMotion: false, theme: 'system', cb: 'none', ttsRate: 1, ttsVoice: '', autoRead: false, muteSounds: false, simpleMode: false, readingMode: 'normal', needs: [] };
   const storedPrefs = store.get('ia_prefs', {});
   let prefs = { ...defaults, lang: detectLang(), state: '', ...storedPrefs };
   if (storedPrefs.lineHeight === undefined && storedPrefs.spacing) prefs.lineHeight = 2; // older versions used one 'wide spacing' switch
@@ -66,6 +66,7 @@
     $('#optDyslexia').checked = prefs.dyslexia;
     $('#optSpacing').checked = prefs.spacing;
     $('#optMotion').checked = prefs.reduceMotion;
+    $('#optAutoRead').checked = !!prefs.autoRead; $('#optMute').checked = !!prefs.muteSounds;
     $('#lhRange').value = prefs.lineHeight; $('#lhOut').textContent = Number(prefs.lineHeight).toFixed(1);
     $$('input[name=theme]').forEach((r) => { r.checked = r.value === prefs.theme; });
     $('#cbSel').value = prefs.cb || 'none';
@@ -84,6 +85,8 @@
   const setSize = (delta) => { prefs.fontScale = Math.min(2, Math.max(0.8, +(prefs.fontScale + delta).toFixed(2))); savePrefs(); };
   $('#sizeUp').onclick = () => setSize(0.1);
   $('#sizeDown').onclick = () => setSize(-0.1);
+  $('#optAutoRead').addEventListener('change', (e) => { prefs.autoRead = e.target.checked; savePrefs(); });
+  $('#optMute').addEventListener('change', (e) => { prefs.muteSounds = e.target.checked; if (prefs.muteSounds) stopSpeaking(); savePrefs(); });
   [['#optContrast', 'contrast'], ['#optDyslexia', 'dyslexia'], ['#optSpacing', 'spacing'], ['#optMotion', 'reduceMotion']]
     .forEach(([sel, key]) => $(sel).addEventListener('change', (e) => { prefs[key] = e.target.checked; savePrefs(); }));
   $('#lhRange').addEventListener('input', (e) => { prefs.lineHeight = +e.target.value; savePrefs(); });
@@ -130,7 +133,8 @@
     synth.speak(u);
   }
   // lang (optional): 'en' | 'ta' | 'hi' reads the text in that language instead of the page language
-  function speak(text, label = '', lang = '') {
+  function speak(text, label = '', lang = '', quiet = false) {
+    if (prefs.muteSounds) { if (!quiet) toast(t('toast_muted')); return; }
     if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return toast(t('toast_no_tts'));
     const chunks = (String(text).replace(/\s+/g, ' ').trim().match(/.{1,220}(\s|$)/g) || []).map((c) => c.trim()).filter(Boolean);
     if (!chunks.length) return;
@@ -387,6 +391,7 @@
     document.title = viewTitle(name);
     closeMenu();
     if (changed) document.dispatchEvent(new CustomEvent('ia:view', { detail: name }));
+    if (changed && prefs.autoRead && !prefs.muteSounds) setTimeout(() => { if (currentView !== name) return; const v = $(`#view-${name}`); if (v) speak(v.innerText, viewTitle(name), '', true); }, 600);
   }
   const go = (id) => {
     const el = document.getElementById(id); if (!el) return;

@@ -1,5 +1,11 @@
 /* Speech Tools page strings. Tamil and Hindi were written with AI help and need a native speaker's review. */
 Object.assign(I18N.en, {
+ "set_sound": "Reading and sound",
+ "auto_read": "Read aloud automatically",
+ "auto_read_hint": "When on, each page is read aloud when you open it. Your browser may need one tap on the page first.",
+ "mute_sounds": "Mute sounds",
+ "mute_hint": "Silences all website audio, including reading aloud. Turn it off to hear the site again.",
+ "toast_muted": "Sounds are muted. Turn off \"Mute sounds\" in Settings to hear this.",
  "sp2_jump": "Speech tools sections",
  "sp2_tts_lead": "Type or paste text, then press the big speaker button to hear it read aloud.",
  "sp2_count": "{n} characters",
@@ -36,6 +42,12 @@ Object.assign(I18N.en, {
  "sp2_stop_listening": "(turns voice commands off)"
 });
 Object.assign(I18N.ta, {
+ "set_sound": "வாசிப்பும் ஒலியும்",
+ "auto_read": "தானாகவே சத்தமாகப் படி",
+ "auto_read_hint": "இயக்கினால், ஒவ்வொரு பக்கத்தையும் திறக்கும்போது சத்தமாகப் படிக்கப்படும். உங்கள் உலாவிக்குப் பக்கத்தில் ஒருமுறை தட்ட வேண்டியிருக்கலாம்.",
+ "mute_sounds": "ஒலிகளை அமைதியாக்கு",
+ "mute_hint": "சத்தமாகப் படிப்பது உட்பட தளத்தின் அனைத்து ஒலியையும் நிறுத்தும். மீண்டும் கேட்க இதை அணையுங்கள்.",
+ "toast_muted": "ஒலிகள் அமைதியாக்கப்பட்டுள்ளன. இதைக் கேட்க அமைப்புகளில் \"ஒலிகளை அமைதியாக்கு\" என்பதை அணையுங்கள்.",
  "sp2_jump": "பேச்சுக் கருவிகளின் பிரிவுகள்",
  "sp2_tts_lead": "உரையை எழுதுங்கள் அல்லது ஒட்டுங்கள், பிறகு பெரிய ஒலிபெருக்கி பொத்தானை அழுத்திக் கேளுங்கள்.",
  "sp2_count": "{n} எழுத்துகள்",
@@ -72,6 +84,12 @@ Object.assign(I18N.ta, {
  "sp2_stop_listening": "(குரல் கட்டளைகளை நிறுத்தும்)"
 });
 if (I18N.hi) Object.assign(I18N.hi, {
+ "set_sound": "पढ़ना और आवाज़",
+ "auto_read": "अपने आप ज़ोर से पढ़ें",
+ "auto_read_hint": "चालू होने पर हर पेज खुलते ही ज़ोर से पढ़ा जाएगा। आपके ब्राउज़र को पेज पर एक बार टैप करना पड़ सकता है।",
+ "mute_sounds": "आवाज़ें बंद करें",
+ "mute_hint": "ज़ोर से पढ़ने सहित साइट की सारी आवाज़ बंद कर देता है। फिर से सुनने के लिए इसे बंद करें।",
+ "toast_muted": "आवाज़ें बंद हैं। यह सुनने के लिए सेटिंग में \"आवाज़ें बंद करें\" बंद करें।",
  "sp2_jump": "भाषण टूल के खंड",
  "sp2_tts_lead": "पाठ लिखें या चिपकाएँ, फिर बड़े स्पीकर बटन को दबाकर उसे सुनें।",
  "sp2_count": "{n} अक्षर",

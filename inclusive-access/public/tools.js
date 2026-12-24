@@ -25,10 +25,15 @@
     voiceSel.value = mine.some((v) => v.voiceURI === cur) || all.some((v) => v.voiceURI === cur) ? cur : '';
     $('#voiceNote').textContent = !window.speechSynthesis ? t('toast_no_tts')
       : mine.length ? '' : t('voice_missing', { lang: langName });
+    mirrorVoices();
   }
-  voiceSel.addEventListener('change', () => { IA.prefs.ttsVoice = voiceSel.value; IA.savePrefs(); });
+  const setVoice = $('#setVoice');
+  const mirrorVoices = () => { setVoice.innerHTML = voiceSel.innerHTML; setVoice.value = voiceSel.value; };
+  voiceSel.addEventListener('change', () => { IA.prefs.ttsVoice = voiceSel.value; IA.savePrefs(); mirrorVoices(); });
+  setVoice.addEventListener('change', () => { IA.prefs.ttsVoice = setVoice.value; IA.savePrefs(); voiceSel.value = setVoice.value; });
+  $('#setRate').addEventListener('input', (e) => { IA.prefs.ttsRate = +e.target.value; IA.savePrefs(); });
   $('#rateRange').addEventListener('input', (e) => { IA.prefs.ttsRate = +e.target.value; $('#rateOut').textContent = (+e.target.value).toFixed(1) + 'x'; IA.savePrefs(); });
-  function syncRate() { $('#rateRange').value = IA.prefs.ttsRate; $('#rateOut').textContent = Number(IA.prefs.ttsRate).toFixed(1) + 'x'; }
+  function syncRate() { const r = Number(IA.prefs.ttsRate); $('#rateRange').value = r; $('#rateOut').textContent = r.toFixed(1) + 'x'; $('#setRate').value = r; $('#setRateOut').textContent = r.toFixed(1) + 'x'; }
   $('#voiceTest').onclick = () => IA.speak(t('voice_sample'), t('voice_test'));
   $('#ttsPlay').onclick = () => { const v = $('#readText').value.trim(); if (!v) { $('#ttsStatus').textContent = t('tts_empty'); $('#readText').focus(); return; } IA.speak(v, t('tts_text')); };
   $('#ttsPause').onclick = IA.pauseSpeaking;

@@ -1497,22 +1497,76 @@
     </div>
 
     <div class="view" id="view-feedback" data-view="feedback" hidden>
-      <header class="page-head"><h1 id="h-feedback" tabindex="-1" data-i18n="nav_feedback2">Feedback and support</h1>
-        <p class="lead small" data-i18n="fb2_lead">Tell us about a barrier, a broken feature or an idea. We read every message.</p></header>
-      <section class="section">
-        <form id="fb2Form" class="stack">
-          <div class="field"><label for="fb2Cat" data-i18n="fb2_cat">What is this about?</label><select id="fb2Cat"><option value="accessibility" data-i18n="fb2_c_acc">An accessibility problem</option><option value="broken" data-i18n="fb2_c_brk">Something is broken</option><option value="suggestion" selected data-i18n="fb2_c_sug">An idea or suggestion</option><option value="other" data-i18n="fb2_c_oth">Something else</option></select></div>
-          <div class="field"><label for="fb2Msg" data-i18n="fb_msg">Your message</label><textarea id="fb2Msg" rows="5" maxlength="2000" required></textarea></div>
-          <fieldset class="langseg"><legend data-i18n="fb2_rate">How easy was this site to use? (optional)</legend>
-            <label><input type="radio" name="fb2Rate" value="" checked /> <span data-i18n="fb2_norate">No rating</span></label>
-            <label><input type="radio" name="fb2Rate" value="1" /> 1</label><label><input type="radio" name="fb2Rate" value="2" /> 2</label><label><input type="radio" name="fb2Rate" value="3" /> 3</label><label><input type="radio" name="fb2Rate" value="4" /> 4</label><label><input type="radio" name="fb2Rate" value="5" /> 5</label></fieldset>
-          <div class="field"><label for="fb2Shot" data-i18n="fb2_shot">Screenshot (optional, PNG, JPEG or WebP)</label><input id="fb2Shot" type="file" accept="image/png,image/jpeg,image/webp" /></div>
-          <div class="field"><label for="fb2Contact" data-i18n="fb_contact">Email or phone (optional)</label><input id="fb2Contact" maxlength="120" /></div>
-          <div class="field"><label class="check"><input type="checkbox" id="fb2Anon" /> <span data-i18n="fb2_anon">Send anonymously (my account and contact are not saved with it)</span></label></div>
-          <button class="btn solid" type="submit" id="fb2Send" data-i18n="fb_send">Send feedback</button>
-          <p id="fb2Status" role="status" aria-live="polite"></p>
-        </form>
+      <header class="page-head fbx-head"><span class="fbx-head-ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-msg"/></svg></span>
+        <div><h1 id="h-feedback" tabindex="-1" data-i18n="nav_feedback2">Feedback and support</h1>
+        <p class="lead small" data-i18n="fbx_lead">Share a barrier, a broken feature or an idea, or find quick help. We read every message.</p></div></header>
+      <div class="fbx-grid">
+        <section class="fbx-card" id="fbxSubmit" aria-labelledby="fbxSubT">
+          <h2 id="fbxSubT" class="fbx-h"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-send"/></svg><span data-i18n="fbx_submit">Submit feedback</span></h2>
+          <form id="fb2Form" class="stack" novalidate>
+            <div class="field"><label for="fb2Cat" data-i18n="fb2_cat">What is this about?</label><select id="fb2Cat"><option value="accessibility" data-i18n="fb2_c_acc">An accessibility problem</option><option value="broken" data-i18n="fb2_c_brk">Something is broken</option><option value="suggestion" selected data-i18n="fb2_c_sug">An idea or suggestion</option><option value="other" data-i18n="fb2_c_oth">Something else</option></select></div>
+            <div class="field"><label for="fb2Msg" data-i18n="fb_msg">Your message</label><textarea id="fb2Msg" rows="5" maxlength="2000" aria-describedby="fbxMsgHint fbxCount"></textarea>
+              <p class="hint fbx-row"><span id="fbxMsgHint" data-i18n="fbx_msg_hint">Describe what happened, where, and what you expected.</span><span id="fbxCount" aria-live="off"></span></p></div>
+            <fieldset class="fbx-rate"><legend data-i18n="fb2_rate">How easy was this site to use? (optional)</legend>
+              <div class="fbx-pills" aria-describedby="fbxRateHint">
+                <label class="fbx-pill"><input type="radio" name="fb2Rate" value="" checked /><span data-i18n="fb2_norate">No rating</span></label>
+                <label class="fbx-pill"><input type="radio" name="fb2Rate" value="1" /><span>1</span></label><label class="fbx-pill"><input type="radio" name="fb2Rate" value="2" /><span>2</span></label><label class="fbx-pill"><input type="radio" name="fb2Rate" value="3" /><span>3</span></label><label class="fbx-pill"><input type="radio" name="fb2Rate" value="4" /><span>4</span></label><label class="fbx-pill"><input type="radio" name="fb2Rate" value="5" /><span>5</span></label></div>
+              <p class="hint" id="fbxRateHint" data-i18n="fbx_rate_hint">1 is very hard, 5 is very easy</p></fieldset>
+            <div class="field"><label for="fb2Shot" data-i18n="fb2_shot">Screenshot (optional, PNG, JPEG or WebP)</label><input id="fb2Shot" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="fbxShotHint fbxShotErr" />
+              <p class="hint" id="fbxShotHint" data-i18n="fbx_shot_hint">PNG, JPEG or WebP. Large pictures are made smaller automatically.</p>
+              <p class="fbx-err" id="fbxShotErr" role="alert"></p>
+              <div class="fbx-prev" id="fbxPrev" hidden><img id="fbxPrevImg" alt="" /><button type="button" class="btn ghost sm" id="fbxShotX"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-x"/></svg><span data-i18n="fbx_shot_remove">Remove screenshot</span></button></div></div>
+            <div class="field"><label for="fb2Contact" data-i18n="fb_contact">Email or phone (optional)</label><input id="fb2Contact" maxlength="120" autocomplete="off" aria-describedby="fbxContactHint fbxContactErr" />
+              <p class="hint" id="fbxContactHint" data-i18n="fbx_contact_hint">Only if you want a reply. Not saved when you send anonymously.</p><p class="fbx-err" id="fbxContactErr" role="alert"></p></div>
+            <div class="field"><label class="switch"><input type="checkbox" id="fb2Anon" aria-describedby="fbxAnonHint" /> <span data-i18n="fb2_anon">Send anonymously (my account and contact are not saved with it)</span></label>
+              <p class="hint" id="fbxAnonHint" data-i18n="fbx_anon_hint" hidden>Your account and contact details are not saved with this feedback. You will get a reference number but it will not appear in My feedback.</p></div>
+            <button class="btn solid" type="submit" id="fb2Send"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-send"/></svg><span data-i18n="fb_send">Send feedback</span></button>
+            <p id="fb2Status" class="fbx-err" role="status" aria-live="polite"></p>
+          </form>
+          <div class="fbx-done" id="fbxDone" hidden tabindex="-1" role="status">
+            <span class="fbx-done-ico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-check"/></svg></span>
+            <h3 data-i18n="fbx_done_t">Thank you, we have your feedback</h3>
+            <p class="fbx-refl" data-i18n="fbx_done_ref">Your reference number</p>
+            <p class="fbx-ref"><strong id="fbxRef"></strong><button type="button" class="btn ghost sm" id="fbxCopy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-copy"/></svg><span data-i18n="fbx_copy">Copy number</span></button></p>
+            <p><span class="fbx-badge s-new" data-i18n="fbx_s_new">Received</span> <span data-i18n="fbx_done_status">Status: Received. We will update it as we work on it.</span></p>
+            <p id="fbxDoneNote"></p>
+            <div class="btn-row"><button type="button" class="btn solid" id="fbxAgain" data-i18n="fbx_again">Send more feedback</button><button type="button" class="btn ghost" id="fbxToMine" hidden data-i18n="fbx_view_mine">View my feedback</button></div>
+          </div>
+        </section>
+        <section class="fbx-card" id="fbxSupport" aria-labelledby="fbxSupT">
+          <h2 id="fbxSupT" class="fbx-h"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-shield"/></svg><span data-i18n="fbx_support">Get support</span></h2>
+          <h3 data-i18n="fbx_faq_t">Common questions</h3>
+          <div class="fbx-faq">
+<details class="fbx-q"><summary><span data-i18n="fbx_f1_q"></span></summary><p data-i18n="fbx_f1_a"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_f2_q"></span></summary><p data-i18n="fbx_f2_a"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_f3_q"></span></summary><p data-i18n="fbx_f3_a"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_f4_q"></span></summary><p data-i18n="fbx_f4_a"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_f5_q"></span></summary><p data-i18n="fbx_f5_a"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_f6_q"></span></summary><p data-i18n="fbx_f6_a"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_f7_q"></span></summary><p data-i18n="fbx_f7_a"></p></details>
+          </div>
+          <h3 data-i18n="fbx_fix_t">Quick fixes</h3>
+          <div class="fbx-faq">
+<details class="fbx-q"><summary><span data-i18n="fbx_x1_t"></span></summary><p data-i18n="fbx_x1_p"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_x2_t"></span></summary><p data-i18n="fbx_x2_p"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_x3_t"></span></summary><p data-i18n="fbx_x3_p"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_x4_t"></span></summary><p data-i18n="fbx_x4_p"></p></details>
+<details class="fbx-q"><summary><span data-i18n="fbx_x5_t"></span></summary><p data-i18n="fbx_x5_p"></p></details>
+</div>
+          <div class="fbx-still"><div><strong data-i18n="fbx_still">Still stuck?</strong><span data-i18n="fbx_still_p">Tell us what happened and we will look into it.</span></div><button type="button" class="btn ghost" id="fbxReport" data-i18n="fbx_still_btn">Report a problem</button></div>
+          <form id="fbxLook" class="fbx-look" novalidate><h3 data-i18n="fbx_look_t">Check a status by reference number</h3>
+            <div class="fbx-look-row"><div class="field"><label for="fbxLookRef" data-i18n="fbx_look_l">Reference number</label><input id="fbxLookRef" maxlength="14" placeholder="IA-FB-ABCD2345" autocomplete="off" spellcheck="false" /></div><button type="submit" class="btn ghost" data-i18n="fbx_look_btn">Check status</button></div>
+            <p id="fbxLookOut" class="fbx-err" role="status" aria-live="polite"></p></form>
+        </section>
+      </div>
+      <section class="fbx-card fbx-mine" id="fbxMine" aria-labelledby="fbxMineT">
+        <h2 id="fbxMineT" class="fbx-h"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-history"/></svg><span data-i18n="fbx_mine">My feedback</span></h2>
+        <p class="hint" data-i18n="fbx_mine_lead">Everything you sent while logged in, visible only to you.</p>
+        <div id="fbxMineGuest" hidden><p data-i18n="fbx_mine_guest">Log in to see the feedback you have sent.</p><button type="button" class="btn solid" id="fbxLogin" data-i18n="login">Log in</button></div>
+        <p id="fbxMineStatus" class="hint" role="status" aria-live="polite"></p>
+        <ul id="fbxList" class="fbx-list"></ul>
       </section>
+      <dialog id="fbxDlg" class="dlg wide fbx-dlg" aria-labelledby="fbxDlgT"><div id="fbxDlgBody"></div></dialog>
     </div>
 
     <div class="view" id="view-schemes" data-view="schemes" hidden>
@@ -1578,6 +1632,7 @@
   <script src="i18n-routes.js"></script>
   <script src="i18n-speech.js"></script>
   <script src="i18n-notify.js"></script>
+  <script src="i18n-support.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>
@@ -1588,6 +1643,7 @@
   <script src="modules.js"></script>
   <script src="more-tools.js" defer></script>
   <script src="life.js"></script>
+  <script src="support.js"></script>
   <script src="planner.js"></script>
   <script src="routes.js"></script>
   <script src="alerts.js"></script>

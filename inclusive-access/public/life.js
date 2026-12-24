@@ -138,38 +138,16 @@
   $('#cpSaved').onclick = (e) => { const b = e.target.closest('[data-delcp]'); if (b) { update((s) => { s.saved = s.saved.filter((x) => x.id !== b.dataset.delcp); }); renderCaptions(); } };
 
   /* ================= feedback ================= */
-  function fileToDataUrl(file) {
-    return new Promise((ok, bad) => {
-      const fr = new FileReader(); fr.onerror = () => bad(new Error(t('fb2_type')));
-      fr.onload = () => {
-        if (file.size <= 900 * 1024) return ok(fr.result);
-        const img = new Image(); img.onerror = () => bad(new Error(t('fb2_type')));
-        img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', 0.8); u.length * 0.75 > 1.1 * 1024 * 1024 ? bad(new Error(t('fb2_big'))) : ok(u); };
-        img.src = fr.result;
-      };
-      fr.readAsDataURL(file);
-    });
-  }
-  $('#fb2Form').onsubmit = async (e) => {
-    e.preventDefault(); const btn = $('#fb2Send'); busy(btn, true); $('#fb2Status').textContent = t('fb2_sending');
-    try {
-      const f = $('#fb2Shot').files[0]; let screenshot;
-      if (f) { if (!/^image\/(png|jpeg|webp)$/.test(f.type)) throw new Error(t('fb2_type')); screenshot = await fileToDataUrl(f); }
-      const rate = ($('input[name=fb2Rate]:checked') || {}).value;
-      await api('/feedback', { method: 'POST', body: { category: $('#fb2Cat').value, message: $('#fb2Msg').value, contact: $('#fb2Contact').value, anonymous: $('#fb2Anon').checked, rating: rate ? Number(rate) : null, screenshot } });
-      $('#fb2Status').textContent = t('fb2_thanks'); $('#fb2Form').reset();
-    } catch (err) { $('#fb2Status').textContent = err.message; }
-    finally { busy(btn, false); }
-  };
+  /* the Feedback and Support page itself lives in support.js */
 
   /* ================= admin: feedback, users, directory content ================= */
   async function renderAdminExtra() {
     if (!(IA.user && IA.user.isAdmin)) return;
     try {
       const f = await api('/feedback/admin/list');
-      $('#admFeedback').innerHTML = f.feedback.length ? f.feedback.map((x) => `<li><p><strong>${esc(t('adm_cat_' + x.category))}</strong>${x.rating ? ' - ' + esc(t('adm_rating', { n: x.rating })) : ''} <span class="meta">${esc(when(x.created_at))} - ${esc(x.contact || t('adm_anon'))}</span></p><p class="pre">${esc(x.message)}</p>
+      $('#admFeedback').innerHTML = f.feedback.length ? f.feedback.map((x) => `<li><p><strong>${esc(t('adm_cat_' + x.category))}</strong>${x.rating ? ' - ' + esc(t('adm_rating', { n: x.rating })) : ''} <span class="meta">${esc(when(x.created_at))} - ${esc(x.contact || t('adm_anon'))}${x.reference ? ' - ' + esc(x.reference) : ''}</span></p><p class="pre">${esc(x.message)}</p>${(x.notes || []).map((n) => `<p class="pre meta">+ ${esc(n.body)}</p>`).join('')}
         ${x.has_shot ? `<button type="button" class="btn ghost" data-shot="${x.id}">${esc(t('adm_shot'))}</button>` : ''}
-        <div class="field"><label for="afb${x.id}">${esc(t('adm_fb_status'))}</label><select id="afb${x.id}" data-fbid="${x.id}">${['new', 'in_progress', 'resolved', 'dismissed'].map((v) => `<option value="${v}" ${x.status === v ? 'selected' : ''}>${esc(t('adm_fb_s_' + v))}</option>`).join('')}</select></div></li>`).join('') : `<li>${esc(t('adm_fb_none'))}</li>`;
+        <div class="field"><label for="afb${x.id}">${esc(t('adm_fb_status'))}</label><select id="afb${x.id}" data-fbid="${x.id}">${['new', 'under_review', 'in_progress', 'resolved', 'dismissed'].map((v) => `<option value="${v}" ${x.status === v ? 'selected' : ''}>${esc(t('adm_fb_s_' + v))}</option>`).join('')}</select></div></li>`).join('') : `<li>${esc(t('adm_fb_none'))}</li>`;
       const u = await api('/admin/users');
       $('#admUsers').innerHTML = u.users.length ? u.users.map((x) => `<li><span><strong>${esc(x.name)}</strong> ${esc(x.email)} <span class="meta">${esc(when(x.created_at))}${x.isAdmin ? ' - ' + esc(t('adm_admin_tag')) : ''}</span></span> ${x.isAdmin || (IA.user && IA.user.id === x.id) ? '' : `<button type="button" class="btn ghost" data-deluser="${x.id}">${esc(t('adm_u_del'))}<span class="sr"> ${esc(x.email)}</span></button>`}</li>`).join('') : `<li>${esc(t('adm_u_none'))}</li>`;
       const r = await api('/admin/resources'); admRes = r.resources; drawRes();

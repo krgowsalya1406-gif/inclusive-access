@@ -220,6 +220,16 @@ CREATE TABLE IF NOT EXISTS employment_profiles (
 );
 CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications (user_id, is_read, id DESC);
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS screenshot TEXT;
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reference TEXT;
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT now();
+CREATE UNIQUE INDEX IF NOT EXISTS feedback_reference_uq ON feedback (reference);
+CREATE TABLE IF NOT EXISTS feedback_notes (
+  id          SERIAL PRIMARY KEY,
+  feedback_id INTEGER NOT NULL REFERENCES feedback(id) ON DELETE CASCADE,
+  body        TEXT NOT NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS feedback_notes_fb ON feedback_notes (feedback_id);
 `;
 
 async function init() {

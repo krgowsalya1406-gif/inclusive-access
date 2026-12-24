@@ -90,7 +90,6 @@
   $$('input[name=theme]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { prefs.theme = r.value; savePrefs(); } }));
   $('#cbSel').addEventListener('change', (e) => { prefs.cb = e.target.value; savePrefs(); });
   $('#themeBtn').onclick = () => { prefs.theme = resolvedTheme() === 'dark' ? 'light' : 'dark'; savePrefs(); };
-  $('#resetA11y').onclick = () => { prefs = { ...defaults, lang: prefs.lang, state: prefs.state }; savePrefs(); toast(t('settings_reset')); };
   if (window.matchMedia('(prefers-contrast: more)').matches && !store.get('ia_prefs', null)) prefs.contrast = true;
   applyPrefs();
 

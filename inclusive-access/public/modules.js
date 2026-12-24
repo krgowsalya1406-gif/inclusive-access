@@ -213,58 +213,103 @@
 
   /* ================= World Reader ================= */
   const rd = { blob: null, stream: null };
-  function setReaderImage(blob) { rd.blob = blob; preview($('#rdPrevBox'), $('#rdPrev'), blob); $('#rdStatus').textContent = t('forms_ready'); }
-  const pickReader = (e) => { const f = e.target.files[0]; if (!f) return; if (!imgOk.test(f.type)) { $('#rdStatus').textContent = t('forms_type'); return; } setReaderImage(f); (e.target.id === 'rdFile' ? $('#rdCam') : $('#rdFile')).value = ''; };
+  const RD_MAX = 15 * 1024 * 1024;
+  const rdSay = (msg, kind = 'info', html = false) => { const s = $('#rdStatus'); s.dataset.kind = kind; if (html) s.innerHTML = msg; else s.textContent = msg; };
+  const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+  function rdShowPhoto(blob, name) {
+    preview($('#rdPrevBox'), $('#rdPrev'), blob);
+    $('#rdDrop').dataset.has = '1';
+    $('#rdPrevCap').textContent = `${name || t('rd2_camera_photo')} · ${fmtSize(blob.size)}`;
+  }
+  function setReaderImage(blob, name) { rd.blob = blob; rdShowPhoto(blob, name); rdSay(t('forms_ready'), 'ok'); }
+  function rdTakeFile(f) {
+    if (!f) return false;
+    if (!imgOk.test(f.type)) { rdSay(t('forms_type'), 'err'); return false; }
+    if (f.size > RD_MAX) { rdSay(t('rd2_too_big'), 'err'); return false; }
+    closeCamera(); setReaderImage(f, f.name); return true;
+  }
+  const pickReader = (e) => { const f = e.target.files[0]; if (!f) return; const ok = rdTakeFile(f); (e.target.id === 'rdFile' ? $('#rdCam') : $('#rdFile')).value = ''; if (!ok) e.target.value = ''; };
   $('#rdFile').addEventListener('change', pickReader); $('#rdCam').addEventListener('change', pickReader);
-  function closeCamera() { if (rd.stream) { rd.stream.getTracks().forEach((x) => x.stop()); rd.stream = null; } $('#rdVideo').srcObject = null; $('#rdLiveBox').hidden = true; }
+  $('#rdChoose').onclick = () => $('#rdFile').click();
+  $('#rdReplace').onclick = () => $('#rdFile').click();
+  $('#rdTake').onclick = () => $('#rdCam').click();
+  $('#rdRemove').onclick = () => {
+    rd.blob = null; closeCamera();
+    const img = $('#rdPrev'); if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); delete img.dataset.url; } img.removeAttribute('src');
+    $('#rdPrevBox').hidden = true; $('#rdDrop').dataset.has = '0'; $('#rdFile').value = ''; $('#rdCam').value = '';
+    rdSay(t('rd2_removed'), 'info'); $('#rdChoose').focus();
+  };
+  // drag and drop (the buttons above remain the keyboard route)
+  const drop = $('#rdDrop');
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('is-over'); $('#rdDropH').textContent = t('rd2_drop_over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); if (ev === 'dragleave' && drop.contains(e.relatedTarget)) return; drop.classList.remove('is-over'); $('#rdDropH').textContent = t('rd2_drop_h'); }));
+  drop.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) rdTakeFile(f); });
+  // language
+  $$('input[name="rdLangR"]').forEach((r) => r.addEventListener('change', () => { $('#rdLang').value = r.value; }));
+  function closeCamera() { if (rd.stream) { rd.stream.getTracks().forEach((x) => x.stop()); rd.stream = null; } $('#rdVideo').srcObject = null; $('#rdLiveBox').hidden = true; $('#rdLive').setAttribute('aria-expanded', 'false'); }
   $('#rdLive').onclick = async () => {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('#rdStatus').textContent = t('cam_none'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { rdSay(t('cam_none'), 'err'); return; }
     try {
       rd.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-      const v = $('#rdVideo'); v.srcObject = rd.stream; $('#rdLiveBox').hidden = false; await v.play().catch(() => {}); $('#rdSnap').focus();
-    } catch (e) { $('#rdStatus').textContent = e && e.name === 'NotAllowedError' ? t('cam_denied') : t('cam_none'); }
+      const v = $('#rdVideo'); v.srcObject = rd.stream; $('#rdLiveBox').hidden = false; $('#rdLive').setAttribute('aria-expanded', 'true'); await v.play().catch(() => {}); $('#rdSnap').focus(); rdSay(t('rd2_cam_on'), 'info');
+    } catch (e) { rdSay(e && e.name === 'NotAllowedError' ? t('cam_denied') : t('cam_none'), 'err'); }
   };
   $('#rdLiveClose').onclick = () => { closeCamera(); $('#rdLive').focus(); };
   $('#rdSnap').onclick = () => {
-    const v = $('#rdVideo'); if (!v.videoWidth) { $('#rdStatus').textContent = t('cam_wait'); return; }
+    const v = $('#rdVideo'); if (!v.videoWidth) { rdSay(t('cam_wait'), 'err'); return; }
     const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
     c.toBlob((b) => { if (b) { setReaderImage(b); closeCamera(); $('#rdGo').focus(); } }, 'image/jpeg', 0.92);
   };
   document.addEventListener('ia:view', (e) => { if (e.detail !== 'reader') closeCamera(); });
+  const langName = (code) => t(code === 'ta' ? 'rd2_lang_ta' : 'rd2_lang_en');
+  function clearTranslation() { const tr = $('#rdTrans'); tr.value = ''; delete tr.dataset.lang; delete $('#rdFromLang').dataset.code; delete $('#rdToLang').dataset.code; $('#rdFromLang').textContent = $('#rdToLang').textContent = t('rd2_none_yet'); }
   $('#rdGo').onclick = async () => {
-    if (!rd.blob) { $('#rdStatus').textContent = t('forms_need_file'); $('#rdFile').focus(); return; }
-    const btn = $('#rdGo'); busy(btn, true); $('#rdStatus').textContent = ''; $('#rdTrans').value = '';
+    if (!rd.blob) { rdSay(t('forms_need_file'), 'err'); $('#rdChoose').focus(); return; }
+    const btn = $('#rdGo'); busy(btn, true); rdSay(spinner(t('rd2_reading')), 'busy', true); clearTranslation();
     try {
       const r = await runOcr(rd.blob, $('#rdLang').value, progUi('#rdProg', '#rdProgBar', '#rdProgTxt'));
-      $('#rdText').value = r.text;
-      $('#rdStatus').textContent = !r.text ? t('ocr_none') : r.confidence < 60 ? t('ocr_low') : t('reader_done');
+      $('#rdText').value = r.text; $('#rdText').lang = r.text ? scriptLang(r.text) : '';
+      rdSay(!r.text ? t('ocr_none') : r.confidence < 60 ? t('ocr_low') : t('reader_done'), !r.text || r.confidence < 60 ? 'err' : 'ok');
       if (r.text) { logActivity('reader', t('act_reader')); $('#rdText').focus(); if (IA.prefs.readingMode === 'focus') openFocus(sentences(r.text), t('nav_reader')); }
-    } catch (e) { console.error(e); $('#rdStatus').textContent = ocrError(e); }
+    } catch (e) { console.error(e); rdSay(ocrError(e), 'err'); }
     finally { busy(btn, false); }
   };
+  $('#rdText').addEventListener('input', () => { const v = $('#rdText').value; $('#rdText').lang = v ? scriptLang(v) : ''; });
   $('#rdListen').onclick = () => { const v = $('#rdText').value.trim(); v ? IA.speak(v, t('nav_reader'), scriptLang(v, IA.prefs.lang)) : toast(t('nothing_copy')); };
+  $('#rdCopy').onclick = async () => { const v = $('#rdText').value; if (!v.trim()) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('copied')); } catch { toast(t('copy_failed')); } };
+  $('#rdDownload').onclick = () => {
+    const v = $('#rdText').value; if (!v.trim()) return toast(t('nothing_copy'));
+    const u = URL.createObjectURL(new Blob([v], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = u; a.download = 'world-reader-text.txt'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 1000); rdSay(t('rd2_downloaded'), 'ok');
+  };
+  $('#rdClear').onclick = () => { $('#rdText').value = ''; $('#rdText').lang = ''; clearTranslation(); rdSay(t('rd2_cleared'), 'info'); $('#rdText').focus(); };
   async function translate(to) {
-    const text = $('#rdText').value.trim(); if (!text) { $('#rdStatus').textContent = t('reader_need_text'); $('#rdText').focus(); return; }
-    const btn = to === 'ta' ? $('#rdToTa') : $('#rdToEn'); busy(btn, true); $('#rdStatus').innerHTML = spinner(t('reader_translating'));
+    const text = $('#rdText').value.trim(); if (!text) { rdSay(t('reader_need_text'), 'err'); $('#rdText').focus(); return; }
+    const btn = to === 'ta' ? $('#rdToTa') : $('#rdToEn'); busy(btn, true); rdSay(spinner(t('reader_translating')), 'busy', true);
     try {
       const r = await api('/ai/chat', { method: 'POST', body: { mode: 'translate', message: text, to } });
-      $('#rdTrans').value = r.translation; $('#rdTrans').dataset.lang = r.to; $('#rdStatus').textContent = t('reader_translated');
-    } catch (e) { $('#rdStatus').textContent = e.message; }
+      $('#rdTrans').value = r.translation; $('#rdTrans').dataset.lang = r.to; $('#rdTrans').lang = r.to;
+      const from = scriptLang(text); $('#rdFromLang').dataset.code = from; $('#rdToLang').dataset.code = r.to;
+      $('#rdFromLang').textContent = langName(from); $('#rdToLang').textContent = langName(r.to);
+      rdSay(t('reader_translated'), 'ok');
+    } catch (e) { rdSay(e.message, 'err'); }
     finally { busy(btn, false); }
   }
   $('#rdToTa').onclick = () => translate('ta'); $('#rdToEn').onclick = () => translate('en');
-  $('#rdListenTrans').onclick = () => { const v = $('#rdTrans').value.trim(); v ? IA.speak(v, t('reader_trans'), $('#rdTrans').dataset.lang || scriptLang(v)) : toast(t('nothing_copy')); };
+  document.addEventListener('ia:lang', () => { ['#rdFromLang', '#rdToLang'].forEach((s) => { const el = $(s); el.textContent = el.dataset.code ? langName(el.dataset.code) : t('rd2_none_yet'); }); });
+  $('#rdListenTrans').onclick = () => { const v = $('#rdTrans').value.trim(); v ? IA.speak(v, t('rd2_tr_h'), $('#rdTrans').dataset.lang || scriptLang(v)) : toast(t('nothing_copy')); };
   $('#rdCopyTrans').onclick = async () => { const v = $('#rdTrans').value; if (!v) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('copied')); } catch { toast(t('copy_failed')); } };
-  $('#rdListenDesc').onclick = () => { const v = $('#rdDesc').value.trim(); v ? IA.speak(v, t('reader_desc')) : toast(t('nothing_copy')); };
+  $('#rdListenDesc').onclick = () => { const v = $('#rdDesc').value.trim(); v ? IA.speak(v, t('rd2_desc_h')) : toast(t('nothing_copy')); };
   $('#rdDescribe').onclick = async () => {
-    if (!rd.blob) { $('#rdStatus').textContent = t('forms_need_file'); $('#rdFile').focus(); return; }
-    const btn = $('#rdDescribe'); busy(btn, true); $('#rdStatus').innerHTML = spinner(t('img_working'));
+    if (!rd.blob) { rdSay(t('forms_need_file'), 'err'); $('#rdChoose').focus(); return; }
+    const btn = $('#rdDescribe'); busy(btn, true); rdSay(spinner(t('img_working')), 'busy', true);
     try {
       const c = await toCanvas(rd.blob, 1600);
       const dataUrl = c.toDataURL('image/jpeg', 0.85);
       const r = await api('/vision', { method: 'POST', body: { image: dataUrl.split(',')[1], mime: 'image/jpeg', lang: IA.prefs.lang, detail: 'full' } });
-      $('#rdDesc').value = r.description; $('#rdStatus').textContent = t('img_done'); logActivity('reader', t('act_reader'));
-    } catch (e) { $('#rdStatus').textContent = e.message; }
+      $('#rdDesc').value = r.description; rdSay(t('img_done'), 'ok'); logActivity('reader', t('act_reader')); $('#rdDesc').focus();
+    } catch (e) { rdSay(e.message, 'err'); }
     finally { busy(btn, false); }
   };
 

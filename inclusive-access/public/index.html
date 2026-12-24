@@ -82,6 +82,12 @@
 <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-translate" viewBox="0 0 24 24"><path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5.5 7M12 6c-.5 3-3 6-7 8M13 20l4-9 4 9M14.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M19 16v4M17 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 </defs></svg>
   <a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
   <div id="offlineBanner" class="offline" role="status" hidden data-i18n="offline">You are offline.</div>
@@ -583,42 +589,102 @@
 
     <!-- ================= WORLD READER ================= -->
     <div class="view" id="view-reader" data-view="reader" hidden>
-      <header class="page-head"><h1 id="h-reader" tabindex="-1" data-i18n="nav_reader">World Reader</h1>
-        <p class="lead small" data-i18n="reader_lead">Take or choose a photo of a sign, notice or label. The text is read on your device, then you can listen to it or translate it between Tamil and English.</p></header>
-      <section class="section" aria-labelledby="rdTitle">
-        <h2 id="rdTitle" class="sr" data-i18n="reader_input">Photo</h2>
-        <div class="two-col">
-          <div class="stack">
-            <div class="field"><label for="rdFile" data-i18n="reader_file">Choose a photo</label><input id="rdFile" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" /></div>
-            <div class="field"><label for="rdCam" data-i18n="forms_cam">Or take a photo now (on a phone)</label><input id="rdCam" type="file" accept="image/*" capture="environment" /></div>
-            <div class="btn-row"><button type="button" class="btn ghost" id="rdLive" data-i18n="reader_live">Use the camera on this device</button></div>
-            <div id="rdLiveBox" class="live-box" hidden>
-              <video id="rdVideo" playsinline muted aria-label="Camera view" data-i18n-aria="reader_video"></video>
-              <div class="btn-row"><button type="button" class="btn solid" id="rdSnap" data-i18n="reader_snap">Take the photo</button><button type="button" class="btn ghost" id="rdLiveClose" data-i18n="reader_live_close">Close camera</button></div>
+      <header class="page-head rd-head">
+        <span class="rd-hico" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-scan"/></svg></span>
+        <div><h1 id="h-reader" tabindex="-1" data-i18n="nav_reader">World Reader</h1>
+          <p class="lead small" data-i18n="rd2_lead">Turn the world around you into readable, understandable and listenable information.</p></div>
+      </header>
+
+      <div class="rd-grid">
+        <!-- 1. Smart photo scanner -->
+        <section class="rd-card" id="rdScan" aria-labelledby="rdScanH">
+          <div class="rd-ch"><span class="rd-ci" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-camera"/></svg></span><h2 id="rdScanH" data-i18n="rd2_scan">Smart photo scanner</h2></div>
+          <input id="rdFile" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden />
+          <input id="rdCam" type="file" accept="image/*" capture="environment" hidden />
+          <div class="rd-drop" id="rdDrop" data-has="0">
+            <div class="rd-empty" id="rdEmpty">
+              <span class="rd-dico" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-upload"/></svg></span>
+              <p class="rd-drop-h" id="rdDropH" data-i18n="rd2_drop_h">Drag and drop a photo here</p>
+              <p class="rd-drop-p" data-i18n="rd2_drop_p">Signs, notices, labels, menus, medicine strips</p>
             </div>
-            <div class="field"><label for="rdLang" data-i18n="ocr_lang">Language written on the form</label>
-              <select id="rdLang"><option value="eng+tam" data-i18n="ocr_both">English and Tamil</option><option value="eng" data-i18n="ocr_eng">English</option><option value="tam" data-i18n="ocr_tam">Tamil</option></select></div>
-            <div class="btn-row"><button type="button" class="btn solid" id="rdGo" data-i18n="reader_go">Read the text</button><button type="button" class="btn ghost" id="rdDescribe" data-i18n="reader_describe">Describe the surroundings</button></div>
-            <div class="prog" id="rdProg" hidden><progress id="rdProgBar" max="100" value="0" aria-label="Reading progress" data-i18n-aria="ocr_progress"></progress><span id="rdProgTxt"></span></div>
-            <p id="rdStatus" class="hint" role="status" aria-live="polite"></p>
-            <p class="hint" data-i18n="reader_privacy">Reading text happens on your device. A photo is only sent to the AI service if you press "Describe the surroundings", and it is not stored.</p>
+            <figure class="rd-prevbox img-prev" id="rdPrevBox" hidden>
+              <img id="rdPrev" alt="Preview of your photo" data-i18n-alt="reader_prev_alt" />
+              <figcaption id="rdPrevCap"></figcaption>
+              <div class="btn-row"><button type="button" class="btn ghost" id="rdReplace"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-upload"/></svg><span data-i18n="rd2_replace">Replace Photo</span></button><button type="button" class="btn ghost danger" id="rdRemove"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="rd2_remove">Remove Photo</span></button></div>
+            </figure>
           </div>
-          <div class="stack">
-            <figure class="img-prev" id="rdPrevBox" hidden><img id="rdPrev" alt="Preview of your photo" data-i18n-alt="reader_prev_alt" /></figure>
+          <div id="rdLiveBox" class="live-box" hidden>
+            <video id="rdVideo" playsinline muted aria-label="Camera view" data-i18n-aria="reader_video"></video>
+            <div class="btn-row"><button type="button" class="btn solid large" id="rdSnap" data-i18n="reader_snap">Take the photo</button><button type="button" class="btn ghost large" id="rdLiveClose" data-i18n="reader_live_close">Close camera</button></div>
           </div>
-        </div>
-      </section>
-      <section class="section tinted" aria-labelledby="rdOutTitle">
-        <h2 id="rdOutTitle" data-i18n="reader_out">What it says</h2>
-        <div class="two-col">
-          <div class="field"><label for="rdText" data-i18n="reader_text">Text found in the photo (you can fix mistakes)</label><textarea id="rdText" rows="7"></textarea>
-            <div class="btn-row"><button type="button" class="btn ghost" id="rdListen" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="rdToTa" data-i18n="reader_to_ta">Translate to Tamil</button><button type="button" class="btn ghost" id="rdToEn" data-i18n="reader_to_en">Translate to English</button></div></div>
-          <div class="field"><label for="rdTrans" data-i18n="reader_trans">Translation</label><textarea id="rdTrans" rows="7" readonly></textarea>
-            <div class="btn-row"><button type="button" class="btn ghost" id="rdListenTrans" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="rdCopyTrans" data-i18n="copy">Copy</button></div></div>
-        </div>
-        <div class="field"><label for="rdDesc" data-i18n="reader_desc">Description of the surroundings</label><textarea id="rdDesc" rows="5" readonly></textarea>
-          <div class="btn-row"><button type="button" class="btn ghost" id="rdListenDesc" data-i18n="listen">Listen</button></div></div>
-      </section>
+          <div class="rd-src btn-row">
+            <button type="button" class="btn solid large" id="rdChoose"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-image"/></svg><span data-i18n="rd2_choose">Choose Photo</span></button>
+            <button type="button" class="btn ghost large" id="rdTake" aria-describedby="rdFormats"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg><span data-i18n="rd2_take">Take Photo</span></button>
+            <button type="button" class="btn ghost large" id="rdLive" aria-expanded="false" aria-controls="rdLiveBox"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-scan"/></svg><span data-i18n="rd2_camera">Use Camera</span></button>
+          </div>
+          <p class="hint" id="rdFormats" data-i18n="rd2_formats">JPG, PNG, WebP or BMP, up to 15 MB. Hold the camera steady and make sure the text is well lit.</p>
+        </section>
+
+        <!-- 2 + 3. Language and reading actions -->
+        <section class="rd-card" id="rdOpts" aria-labelledby="rdOptsH">
+          <div class="rd-ch"><span class="rd-ci" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-globe"/></svg></span><h2 id="rdOptsH" data-i18n="rd2_lang_h">Reading language</h2></div>
+          <input type="hidden" id="rdLang" value="eng+tam" />
+          <div class="rd-seg" role="radiogroup" aria-labelledby="rdOptsH" id="rdLangSeg">
+            <label class="rd-opt"><input type="radio" name="rdLangR" value="eng+tam" checked /><span data-i18n="rd2_lang_auto">Automatic Detection</span></label>
+            <label class="rd-opt"><input type="radio" name="rdLangR" value="eng" /><span data-i18n="rd2_lang_en">English</span></label>
+            <label class="rd-opt"><input type="radio" name="rdLangR" value="tam" /><span data-i18n="rd2_lang_ta">Tamil</span></label>
+          </div>
+          <p class="hint" data-i18n="rd2_lang_auto_h">Automatic reads English and Tamil together.</p>
+
+          <h3 class="rd-sub" data-i18n="rd2_actions_h">What would you like to do?</h3>
+          <div class="rd-acts">
+            <button type="button" class="rd-act rd-act-read" id="rdGo"><span class="rd-aico" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-scan"/></svg></span><span class="rd-atxt"><strong data-i18n="rd2_read">Read Text (OCR)</strong><small data-i18n="rd2_read_h">Reads the words on your device. The photo is not sent anywhere.</small></span></button>
+            <button type="button" class="rd-act rd-act-ai" id="rdDescribe"><span class="rd-aico" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-sparkle"/></svg></span><span class="rd-atxt"><strong data-i18n="rd2_describe">Describe Surroundings (AI)</strong><small data-i18n="rd2_describe_h">Sends the photo to the AI service to describe what is in it.</small></span></button>
+          </div>
+          <div class="prog" id="rdProg" hidden><progress id="rdProgBar" max="100" value="0" aria-label="Reading progress" data-i18n-aria="ocr_progress"></progress><span id="rdProgTxt"></span></div>
+          <p id="rdStatus" class="rd-status" role="status" aria-live="polite" data-kind="info" data-i18n="rd2_ready_hint">Add a photo to begin.</p>
+          <p class="hint rd-privacy" data-i18n="rd2_privacy">Privacy: reading text happens on your device. A photo is sent to the AI service only if you press Describe Surroundings, and it is not stored. Translation sends only the text, never the photo.</p>
+        </section>
+
+        <!-- 4. Recognised text -->
+        <section class="rd-card" id="rdTextCard" aria-labelledby="rdTextH">
+          <div class="rd-ch"><span class="rd-ci" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-form"/></svg></span><div><h2 id="rdTextH" data-i18n="rd2_text_h">Recognised Text</h2><p class="rd-sub2" data-i18n="rd2_text_lead">Fix any mistakes here. Everything below uses this text.</p></div></div>
+          <div class="field"><label for="rdText" data-i18n="rd2_text_label">Text found in the photo (you can edit it)</label>
+            <textarea id="rdText" class="rd-ta" rows="8" maxlength="20000" data-i18n-ph="rd2_text_ph" placeholder="The text from your photo will appear here. You can also type or paste text."></textarea></div>
+          <div class="rd-tools">
+            <button type="button" class="btn solid large" id="rdListen"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="listen">Listen</span></button>
+            <button type="button" class="btn ghost large" id="rdToTa"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-translate"/></svg><span data-i18n="reader_to_ta">Translate to Tamil</span></button>
+            <button type="button" class="btn ghost large" id="rdToEn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-translate"/></svg><span data-i18n="reader_to_en">Translate to English</span></button>
+            <button type="button" class="btn ghost large" id="rdCopy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span data-i18n="rd2_copy_text">Copy Text</span></button>
+            <button type="button" class="btn ghost large" id="rdDownload"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="rd2_download">Download Text</span></button>
+            <button type="button" class="btn ghost large danger" id="rdClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="rd2_clear">Clear Text</span></button>
+          </div>
+        </section>
+
+        <!-- 5. Translation -->
+        <section class="rd-card" id="rdTransCard" aria-labelledby="rdTransH">
+          <div class="rd-ch"><span class="rd-ci" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-translate"/></svg></span><h2 id="rdTransH" data-i18n="rd2_tr_h">Translation</h2></div>
+          <dl class="rd-langs">
+            <div><dt data-i18n="rd2_tr_from">Original language</dt><dd id="rdFromLang" data-i18n="rd2_none_yet">Not yet translated</dd></div>
+            <div><dt data-i18n="rd2_tr_to">Translated language</dt><dd id="rdToLang" data-i18n="rd2_none_yet">Not yet translated</dd></div>
+          </dl>
+          <div class="field"><label for="rdTrans" data-i18n="rd2_tr_text">Translated text</label>
+            <textarea id="rdTrans" class="rd-ta" rows="7" readonly data-i18n-ph="rd2_tr_ph" placeholder="Press Translate to Tamil or Translate to English. The result appears here."></textarea></div>
+          <p class="hint" data-i18n="rd2_tr_ai">Translation uses the AI service. Only the text is sent.</p>
+          <div class="rd-tools">
+            <button type="button" class="btn solid large" id="rdListenTrans"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="listen">Listen</span></button>
+            <button type="button" class="btn ghost large" id="rdCopyTrans"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span data-i18n="copy">Copy</span></button>
+          </div>
+        </section>
+
+        <!-- 6. AI image description -->
+        <section class="rd-card rd-wide" id="rdDescCard" aria-labelledby="rdDescH">
+          <div class="rd-ch"><span class="rd-ci" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-sparkle"/></svg></span><div><h2 id="rdDescH" data-i18n="rd2_desc_h">Image Description</h2><p class="rd-sub2"><span class="rd-ai-badge">AI</span> <span data-i18n="rd2_desc_ai">This feature needs AI processing. The photo is sent to the AI service only when you press Describe Surroundings, and it is not stored.</span></p></div></div>
+          <div class="field"><label for="rdDesc" data-i18n="rd2_desc_label">Description generated by AI</label>
+            <textarea id="rdDesc" class="rd-ta rd-desc" rows="6" readonly data-i18n-ph="rd2_desc_ph" placeholder="Add a photo and press Describe Surroundings (AI). The description appears here."></textarea></div>
+          <div class="rd-tools"><button type="button" class="btn solid large" id="rdListenDesc"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="listen">Listen</span></button></div>
+        </section>
+      </div>
     </div>
 
     <!-- ================= SMART MODE ================= -->
@@ -1539,6 +1605,7 @@
   <script src="i18n-speech.js"></script>
   <script src="i18n-notify.js"></script>
   <script src="i18n-activity.js"></script>
+  <script src="i18n-reader.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>

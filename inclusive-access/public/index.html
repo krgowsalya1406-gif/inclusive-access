@@ -88,6 +88,8 @@
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-translate" viewBox="0 0 24 24"><path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5.5 7M12 6c-.5 3-3 6-7 8M13 20l4-9 4 9M14.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M19 16v4M17 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12L20 4l-4 16-4-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13l8-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8V5M10 4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="13.5" r="1.4" fill="currentColor"/><circle cx="15" cy="13.5" r="1.4" fill="currentColor"/><path d="M9.5 16.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 </defs></svg>
   <a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
   <div id="offlineBanner" class="offline" role="status" hidden data-i18n="offline">You are offline.</div>
@@ -207,37 +209,86 @@
 
     <!-- ================= AI ASSISTANT ================= -->
     <div class="view" id="view-assistant" data-view="assistant" hidden>
-      <header class="page-head"><h1 id="h-assistant" tabindex="-1" data-i18n="nav_assistant">AI assistant</h1>
-        <p class="lead small" data-i18n="ai_page_lead">Ask about courses, jobs and schemes, learn how to use this site, or turn complicated text into simple words.</p></header>
-      <section class="section" id="assistant" aria-labelledby="aiTitle">
-        <h2 id="aiTitle" data-i18n="ai_title">Ask the assistant</h2>
-        <p class="lead small" data-i18n="ai_lead">Ask in plain words, for example: "How do I get a disability certificate?" Answers use our directory. Always confirm details with the official office.</p>
-        <div class="chips" role="group" aria-label="Suggested questions" data-i18n-aria="chips_label">
-          <button type="button" class="chip" data-q="What can this website do?" data-i18n="chip_site">What can this site do?</button>
-          <button type="button" class="chip" data-q="How do I change the text size or turn on dark mode?" data-i18n="chip_settings">Change text size or theme</button>
-          <button type="button" class="chip" data-q="How do I get a disability certificate?" data-i18n="chip_cert">Disability certificate</button>
-          <button type="button" class="chip" data-q="Which scholarships can I find here?" data-i18n="chip_schol">Scholarships</button>
+      <header class="page-head ast-head">
+        <span class="ast-hico" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
+        <div><h1 id="h-assistant" tabindex="-1" data-i18n="nav_assistant">AI assistant</h1>
+          <p class="lead small" data-i18n="ast_lead">Ask about schemes, jobs, scholarships and rights, learn how to use this site, or turn difficult text into simple words.</p></div>
+      </header>
+      <div class="ast-wrap" id="assistant">
+        <div class="ast-tabs" role="tablist" aria-label="Assistant sections" data-i18n-aria="ast_tabs">
+          <button type="button" role="tab" class="ast-tab" id="astTabChat" aria-selected="true" aria-controls="astChatPanel"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="ast_tab_chat">Chat</span></button>
+          <button type="button" role="tab" class="ast-tab" id="astTabSimp" aria-selected="false" aria-controls="astSimpPanel" tabindex="-1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="ast_tab_simp">Simplify Difficult Text</span></button>
         </div>
-        <div class="chat">
-          <div id="chatLog" class="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
-          <form id="chatForm" class="chat-form">
-            <label for="chatInput" class="sr" data-i18n="chat_label">Your question</label>
-            <input id="chatInput" type="text" maxlength="1000" data-i18n-ph="chat_ph" placeholder="Type or use voice commands, then press Send" autocomplete="off" />
-            <button class="btn solid" type="submit" id="chatSend" data-i18n="send">Send</button>
+
+        <!-- ===== Chat ===== -->
+        <section class="ast-card ast-chat" id="astChatPanel" role="tabpanel" aria-labelledby="astTabChat">
+          <div class="ast-bar">
+            <span class="ast-av" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
+            <div class="ast-bar-t"><h2 id="aiTitle" data-i18n="ast_name">Inclusive Access Assistant</h2><p class="ast-state" id="astState" data-i18n="ast_ready">Ready to help. Answers use our directory.</p></div>
+            <div class="ast-bar-b">
+              <button type="button" class="btn ghost" id="astNew"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span data-i18n="ast_new">New conversation</span></button>
+              <button type="button" class="btn ghost danger" id="astClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="ast_clear">Clear conversation</span></button>
+            </div>
+          </div>
+          <div id="chatLog" class="ast-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabindex="0">
+            <div class="ast-welcome" id="astWelcome">
+              <span class="ast-av ast-av-big" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
+              <h3 data-i18n="ast_hello_h">Hello! How can I help you today?</h3>
+              <p data-i18n="ast_hello_p">I am the Inclusive Access assistant. Choose a question below or type your own. Answers use our directory, so always confirm details with the official office.</p>
+              <div class="ast-sugs" role="group" aria-label="Suggested questions" data-i18n-aria="chips_label">
+                <button type="button" class="ast-sug" data-sug="ast_q1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-id"/></svg><span data-i18n="ast_q1">How do I get a disability certificate?</span></button>
+                <button type="button" class="ast-sug" data-sug="ast_q2"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="ast_q2">What scholarships are available?</span></button>
+                <button type="button" class="ast-sug" data-sug="ast_q3"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-tools"/></svg><span data-i18n="ast_q3">Find jobs for persons with disabilities.</span></button>
+                <button type="button" class="ast-sug" data-sug="ast_q4"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span data-i18n="ast_q4">What government schemes can I apply for?</span></button>
+                <button type="button" class="ast-sug" data-sug="ast_q5"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span data-i18n="ast_q5">How can I use Inclusive Access?</span></button>
+                <button type="button" class="ast-sug" data-sug="ast_q6"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg><span data-i18n="ast_q6">What rights do persons with disabilities have?</span></button>
+              </div>
+            </div>
+          </div>
+          <form id="chatForm" class="ast-composer" autocomplete="off">
+            <label for="chatInput" class="sr" data-i18n="ast_label">Your message</label>
+            <div class="ast-box">
+              <textarea id="chatInput" rows="1" maxlength="1000" data-i18n-ph="ast_ph" placeholder="Ask me anything about schemes, jobs, scholarships or this site…" aria-describedby="astKeys"></textarea>
+              <button type="button" class="ast-ib" id="chatMic" aria-pressed="false" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span class="sr" data-i18n="ast_mic">Speak your question</span></button>
+              <button type="submit" class="ast-send" id="chatSend" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-send"/></svg><span class="sr" data-i18n="ast_send">Send message</span></button>
+            </div>
+            <p class="ast-foot"><span id="astKeys" data-i18n="ast_keys">Enter to send, Shift+Enter for a new line.</span> <span id="astCount" aria-hidden="true"></span></p>
+            <p class="ast-foot ast-disc" data-i18n="ast_foot">Answers use our directory and may be incomplete. This is not an official decision about what you qualify for: always confirm with the official office.</p>
+            <p id="astMicStatus" class="sr" role="status" aria-live="polite"></p>
           </form>
-        </div>
-      </section>
-      <section class="section tinted" aria-labelledby="simpTitle">
-        <h2 id="simpTitle" data-i18n="simp_title">Simplify difficult text</h2>
-        <p class="lead small" data-i18n="simp_lead">Paste a letter, form or notice. The assistant rewrites it in short sentences and everyday words in your chosen language.</p>
-        <div class="two-col">
-          <div class="field"><label for="simpIn" data-i18n="simp_in">Text to simplify</label><textarea id="simpIn" rows="8" maxlength="4000"></textarea>
-            <div class="row"><button type="button" class="btn solid" id="simpGo" data-i18n="simp_go">Simplify</button><span id="simpCount" class="hint" aria-hidden="true"></span></div></div>
-          <div class="field"><label for="simpOut" data-i18n="simp_out">Simple version</label><textarea id="simpOut" rows="8" readonly aria-live="polite"></textarea>
-            <div class="row"><button type="button" class="btn ghost" id="simpListen" data-i18n="listen">Listen</button><button type="button" class="btn ghost" id="simpCopy" data-i18n="copy">Copy</button></div></div>
-        </div>
-        <p id="simpStatus" class="hint" role="status" aria-live="polite"></p>
-      </section>
+        </section>
+
+        <!-- ===== Simplify difficult text ===== -->
+        <section class="ast-card ast-simp" id="astSimpPanel" role="tabpanel" aria-labelledby="astTabSimp" hidden>
+          <div class="ast-bar">
+            <span class="ast-ci" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-book"/></svg></span>
+            <div class="ast-bar-t"><h2 id="simpTitle" data-i18n="as_simp_h">Simplify Difficult Text</h2><p class="ast-state" data-i18n="as_simp_lead">Paste a letter, form or notice. The assistant rewrites it in short sentences and everyday words, keeping the meaning.</p></div>
+          </div>
+          <div class="field"><label for="simpIn" data-i18n="as_in">Text to simplify</label>
+            <textarea id="simpIn" class="ast-ta" rows="8" maxlength="4000" data-i18n-ph="as_in_ph" placeholder="Paste or type the difficult text here…"></textarea></div>
+          <div class="ast-simp-row">
+            <button type="button" class="btn ghost large" id="simpPaste"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span data-i18n="as_paste">Paste text</span></button>
+            <button type="button" class="btn ghost large danger" id="simpClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="as_clear">Clear text</span></button>
+            <span id="simpCount" class="hint" aria-hidden="true"></span>
+          </div>
+          <fieldset class="ast-langs"><legend data-i18n="as_lang">Language of the simple version</legend>
+            <label class="rd-opt"><input type="radio" name="simpLang" value="en" /><span data-i18n="as_l_en">English</span></label>
+            <label class="rd-opt"><input type="radio" name="simpLang" value="ta" /><span data-i18n="as_l_ta">Tamil</span></label>
+            <label class="rd-opt"><input type="radio" name="simpLang" value="hi" /><span data-i18n="as_l_hi">Hindi</span></label>
+          </fieldset>
+          <button type="button" class="btn solid large ast-go" id="simpGo"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg><span data-i18n="as_go">Simplify Text</span></button>
+          <p id="simpStatus" class="rd-status" role="status" aria-live="polite" data-kind="info"></p>
+          <div class="ast-out" aria-labelledby="simpOutH">
+            <h3 id="simpOutH" data-i18n="as_out_h">Simple Version</h3>
+            <div class="ast-cmp" role="group" aria-label="Original and simple version side by side" data-i18n-aria="as_compare">
+              <div class="ast-cmp-c"><h4 id="simpOrigH" data-i18n="as_orig_h">Original text</h4><div id="simpOrig" class="ast-orig" tabindex="0" role="region" aria-labelledby="simpOrigH" data-ph="1" data-i18n="as_orig_ph">Your original text appears here after you press Simplify Text.</div></div>
+              <div class="ast-cmp-c ast-cmp-simple"><h4><label for="simpOut" data-i18n="as_out_h">Simple Version</label></h4><textarea id="simpOut" class="ast-ta" rows="8" readonly aria-live="polite" data-i18n-ph="as_out_ph" placeholder="The simple version appears here."></textarea></div>
+            </div>
+            <p class="hint" data-i18n="as_check">Check important dates, amounts and names against the original before you act.</p>
+            <div class="rd-tools"><button type="button" class="btn solid large" id="simpListen"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="listen">Listen</span></button><button type="button" class="btn ghost large" id="simpCopy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span data-i18n="copy">Copy</span></button></div>
+          </div>
+        </section>
+      </div>
     </div>
 
     <!-- ================= SPEECH TOOLS ================= -->
@@ -1606,6 +1657,7 @@
   <script src="i18n-notify.js"></script>
   <script src="i18n-activity.js"></script>
   <script src="i18n-reader.js"></script>
+  <script src="i18n-assistant.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>
@@ -1616,6 +1668,7 @@
   <script src="modules.js"></script>
   <script src="life.js"></script>
   <script src="activity.js"></script>
+  <script src="assistant.js"></script>
   <script src="planner.js"></script>
   <script src="routes.js"></script>
   <script src="alerts.js"></script>

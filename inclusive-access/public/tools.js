@@ -106,21 +106,6 @@
     try { vs.start(); } catch { vs = null; $('#vsHeard').textContent = t('stt_error'); vsState('error'); }
   };
 
-  /* ================= assistant: simplify text ================= */
-  $('#simpIn').addEventListener('input', () => { $('#simpCount').textContent = $('#simpIn').value.length + ' / 4000'; });
-  $('#simpGo').onclick = async () => {
-    const text = $('#simpIn').value.trim(), btn = $('#simpGo');
-    if (!text) { $('#simpStatus').textContent = t('simp_empty'); $('#simpIn').focus(); return; }
-    busy(btn, true); $('#simpStatus').innerHTML = spinner(t('simp_working')); $('#simpOut').value = '';
-    try {
-      const r = await api('/ai/chat', { method: 'POST', body: { mode: 'simplify', message: text, lang: IA.prefs.lang } });
-      $('#simpOut').value = r.reply; $('#simpStatus').textContent = r.note || t('simp_done');
-    } catch (e) { $('#simpStatus').textContent = e.message; }
-    finally { busy(btn, false); }
-  };
-  $('#simpListen').onclick = () => { const v = $('#simpOut').value.trim(); v ? IA.speak(v, t('simp_out')) : toast(t('nothing_copy')); };
-  $('#simpCopy').onclick = () => { const v = $('#simpOut').value; v ? copyText(v) : toast(t('nothing_copy')); };
-
   /* ================= image description ================= */
   let imgUrl = null, imgData = null, imgBusy = false;
   const IMG_OK = /^image\/(jpeg|png|webp|gif)$/, IMG_EXT = /\.(jpe?g|png|webp|gif)$/i, IMG_MAX = 15 * 1024 * 1024;

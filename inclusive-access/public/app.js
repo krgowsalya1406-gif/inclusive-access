@@ -271,36 +271,8 @@
     } catch (e) { toast(e.message); }
   }
 
-  /* ---------- assistant ---------- */
-  const history = [];
-  function addMsg(text, who) {
-    const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text;
-    $('#chatLog').appendChild(d); $('#chatLog').scrollTop = 1e6; return d;
-  }
-  const hello = addMsg(t('hello'), 'bot');
-  const PAGE_LABEL = { settings: 'nav_settings', speech: 'nav_speech', image: 'nav_image', checker: 'nav_checker', dashboard: 'nav_dashboard', assistant: 'nav_assistant' };
-  async function ask(text) {
-    addMsg(text, 'me'); history.push({ role: 'user', text });
-    const wait = addMsg(t('thinking'), 'bot');
-    $('#chatSend').disabled = true;
-    try {
-      const { reply, links = [], sources = [] } = await api('/ai/chat', { method: 'POST', body: { message: text, history: history.slice(0, -1), lang: prefs.lang } });
-      wait.textContent = reply; history.push({ role: 'model', text: reply });
-      const shown = links.filter((l) => PAGE_LABEL[l]);
-      if (shown.length) {
-        const box = document.createElement('div'); box.className = 'msg-links';
-        shown.forEach((l) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.dataset.go = l; b.textContent = t('open') + ': ' + t(PAGE_LABEL[l]); box.appendChild(b); });
-        wait.appendChild(box);
-      }
-      $('#chatLog').scrollTop = 1e6;
-    } catch (e) { wait.textContent = e.message; }
-    finally { $('#chatSend').disabled = false; }
-  }
-  $('#chatForm').addEventListener('submit', (e) => {
-    e.preventDefault(); const v = $('#chatInput').value.trim(); if (!v) return;
-    $('#chatInput').value = ''; ask(v);
-  });
-  $$('.chip[data-q]').forEach((c) => c.addEventListener('click', () => { ask(c.dataset.q); $('#chatInput').focus(); }));
+  /* ---------- assistant (the page itself lives in assistant.js) ---------- */
+  const ask = (text) => (window.IAAssistant ? window.IAAssistant.ask(text) : undefined);
   document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) navigate(g.dataset.go); });
 
   /* ---------- auth ---------- */
@@ -626,7 +598,6 @@
     sel.innerHTML = Object.entries(I18N.langs).map(([k, v]) => `<option value="${k}" lang="${k}">${esc(v)}</option>`).join('');
     sel.value = prefs.lang;
     const sel2 = $('#langSel2'); sel2.innerHTML = sel.innerHTML; sel2.value = prefs.lang;
-    if (!history.length) hello.textContent = t('hello');
     voiceLabel(); setMode(mode); renderAuth(); renderResults(); loadStates();
     if (wantListening && rec) { const r = rec; r.onend = () => { if (rec === r) rec = null; if (wantListening) beginVoice(); }; try { r.stop(); } catch { /* ignore */ } }
     document.title = viewTitle(currentView);

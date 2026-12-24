@@ -276,7 +276,7 @@
   };
   $('#rdText').addEventListener('input', () => { const v = $('#rdText').value; $('#rdText').lang = v ? scriptLang(v) : ''; });
   $('#rdListen').onclick = () => { const v = $('#rdText').value.trim(); v ? IA.speak(v, t('nav_reader'), scriptLang(v, IA.prefs.lang)) : toast(t('nothing_copy')); };
-  $('#rdCopy').onclick = async () => { const v = $('#rdText').value; if (!v.trim()) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('copied')); } catch { toast(t('copy_failed')); } };
+  $('#rdCopy').onclick = async () => { const v = $('#rdText').value; if (!v.trim()) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('ast_copied')); } catch { toast(t('copy_failed')); } };
   $('#rdDownload').onclick = () => {
     const v = $('#rdText').value; if (!v.trim()) return toast(t('nothing_copy'));
     const u = URL.createObjectURL(new Blob([v], { type: 'text/plain;charset=utf-8' }));
@@ -299,7 +299,7 @@
   $('#rdToTa').onclick = () => translate('ta'); $('#rdToEn').onclick = () => translate('en');
   document.addEventListener('ia:lang', () => { ['#rdFromLang', '#rdToLang'].forEach((s) => { const el = $(s); el.textContent = el.dataset.code ? langName(el.dataset.code) : t('rd2_none_yet'); }); });
   $('#rdListenTrans').onclick = () => { const v = $('#rdTrans').value.trim(); v ? IA.speak(v, t('rd2_tr_h'), $('#rdTrans').dataset.lang || scriptLang(v)) : toast(t('nothing_copy')); };
-  $('#rdCopyTrans').onclick = async () => { const v = $('#rdTrans').value; if (!v) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('copied')); } catch { toast(t('copy_failed')); } };
+  $('#rdCopyTrans').onclick = async () => { const v = $('#rdTrans').value; if (!v) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('ast_copied')); } catch { toast(t('copy_failed')); } };
   $('#rdListenDesc').onclick = () => { const v = $('#rdDesc').value.trim(); v ? IA.speak(v, t('rd2_desc_h')) : toast(t('nothing_copy')); };
   $('#rdDescribe').onclick = async () => {
     if (!rd.blob) { rdSay(t('forms_need_file'), 'err'); $('#rdChoose').focus(); return; }

@@ -240,68 +240,112 @@
     <div class="view" id="view-speech" data-view="speech" hidden>
       <header class="page-head"><h1 id="h-speech" tabindex="-1" data-i18n="nav_speech">Speech tools</h1>
         <p class="lead small" data-i18n="speech_lead">Listen to text, speak instead of typing, and search or move around the site with your voice. Works best in Chrome or Edge.</p></header>
+      <nav class="sp-jump" aria-label="Speech tools sections" data-i18n-aria="sp2_jump">
+        <a href="#spTts" class="sp-chip"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="tts_title">Text to speech</span></a>
+        <a href="#spStt" class="sp-chip"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span data-i18n="stt_title">Speech to text</span></a>
+        <a href="#spVs" class="sp-chip"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="vs_title">Voice search</span></a>
+        <a href="#spCmd" class="sp-chip"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg><span data-i18n="cmd_title">Voice commands</span></a>
+      </nav>
 
-      <section class="section" aria-labelledby="ttsTitle">
-        <h2 id="ttsTitle" data-i18n="tts_title">Text to speech</h2>
-        <div class="two-col">
-          <div class="field"><label for="readText" data-i18n="tts_text">Text to read aloud</label>
-            <textarea id="readText" rows="7" maxlength="20000" data-i18n-ph="tts_ph" placeholder="Type or paste text here"></textarea>
-            <div class="btn-row">
-              <button type="button" class="btn solid" id="ttsPlay"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-play"/></svg><span data-i18n="play">Play</span></button>
-              <button type="button" class="btn ghost" id="ttsPause"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg><span data-i18n="pause">Pause</span></button>
-              <button type="button" class="btn ghost" id="ttsResume"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-play"/></svg><span data-i18n="resume">Resume</span></button>
-              <button type="button" class="btn ghost" id="ttsStop"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg><span data-i18n="stop">Stop</span></button>
+      <div class="sp-grid">
+      <!-- 1. Text to speech -->
+      <section class="sp-card sp-wide" id="spTts" data-state="idle" aria-labelledby="ttsTitle">
+        <div class="sp-head"><span class="sp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg></span>
+          <div><h2 id="ttsTitle" data-i18n="tts_title">Text to speech</h2><p class="sp-sub" data-i18n="sp2_tts_lead">Type or paste text, then press the big speaker button to hear it read aloud.</p></div>
+          <span class="sp-pill" aria-hidden="true" id="spTtsPill"></span></div>
+        <div class="sp-two">
+          <div class="sp-main">
+            <div class="field"><label for="readText" data-i18n="tts_text">Text to read aloud</label>
+              <textarea id="readText" rows="7" maxlength="20000" data-i18n-ph="tts_ph" placeholder="Type or paste text here"></textarea>
+              <p class="sp-count meta" id="spTtsCount" aria-hidden="true"></p></div>
+            <div class="sp-controls">
+              <button type="button" class="sp-big" id="ttsPlay"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="play">Play</span></button>
+              <div class="sp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             </div>
-            <p id="ttsStatus" class="hint" role="status" aria-live="polite"></p></div>
-          <div class="panel">
+            <div class="btn-row sp-trio">
+              <button type="button" class="btn" id="ttsPause"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg><span data-i18n="pause">Pause</span></button>
+              <button type="button" class="btn" id="ttsResume"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-play"/></svg><span data-i18n="resume">Resume</span></button>
+              <button type="button" class="btn" id="ttsStop"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg><span data-i18n="stop">Stop</span></button>
+            </div>
+            <p id="ttsStatus" class="hint sp-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="sp-side">
             <h3 data-i18n="voice_settings">Voice and speed</h3>
             <div class="field"><label for="voiceSel" data-i18n="voice_label">Voice</label><select id="voiceSel"></select></div>
             <div class="field"><label for="rateRange"><span data-i18n="rate_label">Speed</span>: <output id="rateOut" for="rateRange">1.0x</output></label>
-              <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1" /></div>
-            <div class="btn-row"><button type="button" class="btn ghost" id="voiceTest" data-i18n="voice_test">Hear a sample</button></div>
+              <input type="range" id="rateRange" class="sp-range" min="0.5" max="2" step="0.1" value="1" />
+              <span class="sp-range-ends" aria-hidden="true"><span data-i18n="sp2_slower">Slower</span><span data-i18n="sp2_faster">Faster</span></span></div>
+            <div class="btn-row"><button type="button" class="btn ghost" id="voiceTest"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-play"/></svg><span data-i18n="voice_test">Hear a sample</span></button></div>
             <p id="voiceNote" class="hint" role="status"></p>
           </div>
         </div>
       </section>
 
-      <section class="section tinted" aria-labelledby="sttTitle">
-        <h2 id="sttTitle" data-i18n="stt_title">Speech to text</h2>
-        <p class="lead small" data-i18n="stt_lead">Press Start and speak. Your words appear below as you talk. Speech is recognised by your browser's speech service.</p>
-        <div class="two-col">
-          <div class="field"><label for="dictText" data-i18n="dict_label">Your words</label>
-            <textarea id="dictText" rows="7"></textarea>
-            <p id="dictInterim" class="interim" aria-hidden="true"></p>
-            <div class="btn-row">
-              <button type="button" class="btn solid" id="dictBtn" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span id="dictBtnText" data-i18n="dict_start">Start dictation</span></button>
-              <button type="button" class="btn ghost" id="dictCopy" data-i18n="copy">Copy</button>
-              <button type="button" class="btn ghost" id="dictRead" data-i18n="listen">Listen</button>
-              <button type="button" class="btn ghost" id="dictAsk" data-i18n="dict_ask">Ask the assistant</button>
-              <button type="button" class="btn ghost" id="dictClear" data-i18n="clear">Clear</button>
+      <!-- 2. Speech to text -->
+      <section class="sp-card sp-wide" id="spStt" data-state="idle" aria-labelledby="sttTitle">
+        <div class="sp-head"><span class="sp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg></span>
+          <div><h2 id="sttTitle" data-i18n="stt_title">Speech to text</h2><p class="sp-sub" data-i18n="stt_lead">Press Start and speak. Your words appear below as you talk. Speech is recognised by your browser's speech service.</p></div>
+          <span class="sp-pill" aria-hidden="true" id="spSttPill"></span></div>
+        <div class="sp-two">
+          <div class="sp-main">
+            <div class="sp-controls">
+              <button type="button" class="sp-big sp-mic" id="dictBtn" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span id="dictBtnText" data-i18n="dict_start">Start dictation</span></button>
+              <div class="sp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             </div>
-            <p id="dictStatus" class="hint" role="status" aria-live="polite"></p></div>
-          <div class="panel">
-            <h3 data-i18n="vs_title">Voice search</h3>
-            <p class="hint" data-i18n="vs_lead">Say what you need, such as "scholarship for blind students". We search the directory for you.</p>
-            <button type="button" class="btn solid" id="vsBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="vs_btn">Search by voice</span></button>
-            <p class="heard-line"><span data-i18n="heard_label">Heard:</span> <strong id="vsHeard">-</strong></p>
+            <p id="dictStatus" class="hint sp-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="sp-main">
+            <div class="field"><label for="dictText" data-i18n="dict_label">Your words</label>
+              <textarea id="dictText" rows="7"></textarea>
+              <p id="dictInterim" class="interim" aria-hidden="true"></p></div>
+            <div class="btn-row">
+              <button type="button" class="btn" id="dictCopy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-copy"/></svg><span data-i18n="copy">Copy</span></button>
+              <button type="button" class="btn" id="dictRead"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="listen">Listen</span></button>
+              <button type="button" class="btn" id="dictAsk"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="dict_ask">Ask the assistant</span></button>
+              <button type="button" class="btn ghost" id="dictClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="clear">Clear</span></button>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="cmdTitle">
-        <h2 id="cmdTitle" data-i18n="cmd_title">Voice commands</h2>
-        <p class="lead small" data-i18n="cmd_lead">Turn on Voice commands in the top bar, then say one of these. The words we heard appear at the top of the page.</p>
-        <ul class="cmd-list">
-          <li><q>go to settings</q>, <q>open emergency centre</q>, <q>show government schemes</q>, <q>open form guardian</q> (any page name from the menu), <q>go back</q></li>
-          <li><q>go to assistant</q>, <q>ask</q> + your question, <q>search for</q> + topic</li>
-          <li><q>read page</q>, <q>pause</q>, <q>resume</q>, <q>stop</q> (stops reading), <q>stop listening</q> (turns voice commands off), <q>scroll down</q>, <q>scroll up</q></li>
-          <li><q>bigger text</q>, <q>smaller text</q>, <q>high contrast</q>, <q>dark mode</q>, <q>light mode</q></li>
-        </ul>
+      <!-- 3. Voice search -->
+      <section class="sp-card" id="spVs" data-state="idle" aria-labelledby="vsTitle">
+        <div class="sp-head"><span class="sp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg></span>
+          <div><h2 id="vsTitle" data-i18n="vs_title">Voice search</h2><p class="sp-sub" data-i18n="vs_lead">Say what you need, such as "scholarship for blind students". We search the directory for you.</p></div>
+          <span class="sp-pill" aria-hidden="true" id="spVsPill"></span></div>
+        <div class="sp-controls">
+          <button type="button" class="sp-big sp-mic" id="vsBtn" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span id="vsBtnText" data-i18n="vs_btn">Search by voice</span></button>
+          <div class="sp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <p class="heard-line sp-heard"><span data-i18n="heard_label">Heard:</span> <strong id="vsHeard">-</strong></p>
+        <div id="vsResultsBox" hidden>
+          <p id="vsResultsMsg" class="sp-status" role="status" aria-live="polite"></p>
+          <ul id="vsResults" class="sp-results"></ul>
+          <div class="btn-row"><button type="button" class="btn ghost" id="vsAssistant"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="sp2_vs_assistant">Ask the assistant instead</span></button></div>
+        </div>
+      </section>
+
+      <!-- 4. Voice commands -->
+      <section class="sp-card" id="spCmd" data-state="idle" aria-labelledby="cmdTitle">
+        <div class="sp-head"><span class="sp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg></span>
+          <div><h2 id="cmdTitle" data-i18n="cmd_title">Voice commands</h2><p class="sp-sub" data-i18n="cmd_lead">Turn on Voice commands in the top bar, then say one of these. The words we heard appear at the top of the page.</p></div>
+          <span class="sp-pill" aria-hidden="true" id="spCmdPill"></span></div>
+        <div class="sp-controls">
+          <button type="button" class="sp-big sp-mic" id="spCmdBtn" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span id="spCmdBtnText" data-i18n="sp2_cmd_on">Turn voice commands on</span></button>
+          <div class="sp-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <p id="spCmdStatus" class="hint sp-status" role="status" aria-live="polite"></p>
+        <div class="sp-cmds">
+          <article class="sp-cmd"><h3 data-i18n="sp2_cg_nav">Move around</h3><ul><li><q>go to settings</q></li><li><q>open emergency centre</q></li><li><q>show government schemes</q></li><li><q>open form guardian</q></li><li><q>go back</q></li></ul><p class="hint" data-i18n="sp2_cg_nav_h">Any page name from the menu works.</p></article>
+          <article class="sp-cmd"><h3 data-i18n="sp2_cg_ask">Assistant and search</h3><ul><li><q>go to assistant</q></li><li><q>ask</q> + <span data-i18n="sp2_your_q">your question</span></li><li><q>search for</q> + <span data-i18n="sp2_topic">a topic</span></li></ul></article>
+          <article class="sp-cmd"><h3 data-i18n="sp2_cg_read">Reading and scrolling</h3><ul><li><q>read page</q></li><li><q>pause</q>, <q>resume</q></li><li><q>stop</q> <span class="hint" data-i18n="sp2_stop_reading">(stops reading)</span></li><li><q>scroll down</q>, <q>scroll up</q></li><li><q>stop listening</q> <span class="hint" data-i18n="sp2_stop_listening">(turns voice commands off)</span></li></ul></article>
+          <article class="sp-cmd"><h3 data-i18n="sp2_cg_view">Display</h3><ul><li><q>bigger text</q>, <q>smaller text</q></li><li><q>high contrast</q></li><li><q>dark mode</q>, <q>light mode</q></li></ul></article>
+        </div>
         <p class="hint" data-i18n="cmd_local">In Tamil or Hindi, short phrases such as "கல்வி" or "शिक्षा" also work. Longer sentences go to the assistant.</p>
       </section>
+      </div>
     </div>
 
-    <!-- ================= SETTINGS ================= -->
     <div class="view" id="view-settings" data-view="settings" hidden>
       <header class="page-head"><h1 id="h-settings" tabindex="-1" data-i18n="nav_settings">Settings</h1>
         <p class="lead small" data-i18n="a11y_hint">Changes apply instantly and are remembered on this device.</p></header>
@@ -1516,12 +1560,14 @@
   <script src="i18n-life.js"></script>
   <script src="i18n-planner.js"></script>
   <script src="i18n-routes.js"></script>
+  <script src="i18n-speech.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>
   <script src="i18n-auto.js"></script>
   <script src="app.js"></script>
   <script src="tools.js"></script>
+  <script src="speech-ui.js"></script>
   <script src="modules.js"></script>
   <script src="more-tools.js" defer></script>
   <script src="life.js"></script>

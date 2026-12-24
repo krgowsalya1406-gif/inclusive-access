@@ -142,11 +142,6 @@
   function resumeSpeaking() { if (tts.state !== 'paused') return; tts.state = 'speaking'; tts.id++; ttsUI(); playFrom(tts.i); }
   function stopSpeaking() { if (!synth) return; tts.id++; tts.state = 'idle'; tts.chunks = []; synth.cancel(); ttsUI(); }
   $('#readPageBtn').onclick = () => speak($('#main').innerText, t('read_page_label'));
-  $('#readSelBtn').onclick = () => {
-    const sel = String(window.getSelection()).trim();
-    sel ? speak(sel) : toast(t('toast_select'));
-  };
-  $('#stopBtn').onclick = stopSpeaking;
   $('#barStop').onclick = stopSpeaking;
   $('#barToggle').onclick = () => (tts.state === 'paused' ? resumeSpeaking() : pauseSpeaking());
 

@@ -114,7 +114,7 @@ router.patch('/admin/:id', requireAdmin, wrap(async (req, res) => {
   const id = Number.parseInt(req.params.id, 10), status = String(req.body.status || '');
   if (!Number.isInteger(id) || !STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid request.' });
   const row = await db.one('UPDATE feedback SET status = $1, updated_at = now() WHERE id = $2 RETURNING user_id', [status, id]);
-  if (row && row.user_id) await notify(row.user_id, 'feedback', 'Your feedback is now: ' + ({ new: 'received', dismissed: 'closed' }[status] || status.replace('_', ' ')), 'Thank you for helping us improve Inclusive Access.', '#/feedback');
+  if (row && row.user_id) await notify(row.user_id, 'feedback', 'Your feedback is now: ' + ({ new: 'received', dismissed: 'closed' }[status] || status.replace('_', ' ')), 'Thank you for helping us improve Inclusive Access.', '#/notifications');
   res.json({ ok: true });
 }));
 

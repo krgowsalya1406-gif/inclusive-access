@@ -258,18 +258,6 @@
 
   /* ================= dashboard + profile ================= */
   const fmtDate = (ms) => new Date(ms).toLocaleDateString(IA.prefs.lang === 'en' ? 'en-IN' : I18N.speech[IA.prefs.lang]);
-  function renderDash() {
-    const u = IA.user, p = IA.prefs;
-    $('#dashGuest').hidden = !!u; $('#dashUser').hidden = !u;
-    $('#dashLead').textContent = u ? t('dash_welcome', { name: u.name.split(' ')[0] }) : t('dash_guest_text');
-    if (!u) return;
-    $('#statSaved').textContent = IA.saved.length; $('#statLang').textContent = I18N.langs[p.lang];
-    $('#statSize').textContent = Math.round(p.fontScale * 100) + '%'; $('#statTheme').textContent = t('theme_' + p.theme);
-    const s = IA.saved.slice(0, 3);
-    $('#dashSaved').innerHTML = s.length ? s.map((r) => `<li><strong>${esc(r.title)}</strong><br><span class="meta">${esc(r.provider)}</span></li>`).join('') : `<li>${esc(t('saved_none'))}</li>`;
-    const c = store.get('ia_checks', []);
-    $('#dashChecks').innerHTML = c.length ? c.map((x) => `<li><strong>${x.score}/100</strong> - ${esc(x.target)}<br><span class="meta">${esc(fmtDate(x.at))}</span></li>`).join('') : `<li>${esc(t('dash_no_checks'))}</li>`;
-  }
   function renderProfile() {
     const u = IA.user, p = IA.prefs;
     $('#profGuest').hidden = !!u; $('#profUser').hidden = !u;
@@ -279,10 +267,9 @@
     const rows = [['language', I18N.langs[p.lang]], ['text_size', Math.round(p.fontScale * 100) + '%'], ['lh_label', Number(p.lineHeight).toFixed(1)], ['theme_label', t('theme_' + p.theme)], ['cb_label', t('cb_' + (p.cb || 'none'))], ['contrast', t(p.contrast ? 'on' : 'off')], ['dyslexia', t(p.dyslexia ? 'on' : 'off')], ['motion', t(p.reduceMotion ? 'on' : 'off')], ['rate_label', Number(p.ttsRate).toFixed(1) + 'x']];
     $('#profPrefs').innerHTML = rows.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('');
   }
-  const refresh = () => { if (IA.view === 'dashboard') renderDash(); if (IA.view === 'profile') renderProfile(); };
+  const refresh = () => { if (IA.view === 'profile') renderProfile(); };
   ['ia:view', 'ia:auth', 'ia:saved', 'ia:prefs', 'ia:lang'].forEach((ev) => document.addEventListener(ev, refresh));
-  $('#dashLogin').onclick = $('#profLogin').onclick = () => IA.openAuth();
-  $('#dashRegister').onclick = () => { IA.openAuth(); $('#authSwitch').click(); };
+  $('#profLogin').onclick = () => IA.openAuth();
   $('#profForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     try { const r = await api('/auth/profile', { method: 'PUT', body: { name: $('#pName').value, role: $('#pRole').value } }); IA.user = r.user; $('#pfStatus').textContent = t('prof_saved'); }

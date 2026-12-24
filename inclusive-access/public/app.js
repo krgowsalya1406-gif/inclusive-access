@@ -378,7 +378,7 @@
   const voiceBtn = $('#voiceBtn');
   let rec = null, listening = false, wantListening = false, quickEnds = 0, sessionStart = 0, voiceFatal = false;
   /* ---------- pages (hash routes like #/settings) and in-page anchors (#hub) ---------- */
-  const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'dashboard', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin', 'emergency', 'planner', 'living', 'alerts', 'captions', 'feedback', 'schemes', 'notifications', 'learning', 'jobs'];
+  const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin', 'emergency', 'planner', 'living', 'alerts', 'captions', 'schemes', 'notifications', 'learning', 'jobs'];
   let currentView = 'home';
   const viewTitle = (v) => (v === 'home' ? t('hero_title') : t('nav_' + v)) + ' - Inclusive Access';
   function showView(name) {
@@ -467,7 +467,6 @@
       [/सेटिंग/, () => navigate('settings')],
       [/चित्र|तस्वीर|फोटो/, () => navigate('image')],
       [/जाँच|जांच|चेकर/, () => navigate('checker')],
-      [/डैशबोर्ड/, () => navigate('dashboard')],
       [/आवाज़|आवाज|बोलने/, () => navigate('speech')],
       [/डार्क|अंधेरा/, () => { prefs.theme = 'dark'; savePrefs(); }]
     ],
@@ -487,7 +486,6 @@
       [/அமைப்பு|செட்டிங்/, () => navigate('settings')],
       [/படம்|புகைப்படம்/, () => navigate('image')],
       [/சரிபார்|செக்கர்/, () => navigate('checker')],
-      [/டாஷ்போர்டு|முகப்புப் பலகை/, () => navigate('dashboard')],
       [/குரல்|பேச்சு/, () => navigate('speech')],
       [/இருள்|டார்க்/, () => { prefs.theme = 'dark'; savePrefs(); }]
     ]
@@ -507,7 +505,7 @@
       const label = (card ? card.querySelector('h3') : a.querySelector('span') || a).textContent.trim().toLowerCase();
       if (label && said.includes(label) && (!best || label.length > best.len)) best = { route: a.dataset.route, len: label.length };
     });
-    const alias = { tools: 'tools', 'all tools': 'tools', 'ai tools': 'tools', guardian: 'forms', 'wordly reader': 'reader', 'virtual alert': 'alerts', 'accessible route': 'routes', 'live caption': 'captions', 'emergency center': 'emergency', jobs: 'jobs', courses: 'learning', education: null, emergency: 'emergency', sos: 'emergency', notifications: 'notifications', schemes: 'schemes', 'government schemes': 'schemes', planner: 'planner', passport: 'passport', routes: 'routes', captions: 'captions', alerts: 'alerts', feedback: 'feedback' };
+    const alias = { tools: 'tools', 'all tools': 'tools', 'ai tools': 'tools', guardian: 'forms', 'wordly reader': 'reader', 'virtual alert': 'alerts', 'accessible route': 'routes', 'live caption': 'captions', 'emergency center': 'emergency', jobs: 'jobs', courses: 'learning', education: null, emergency: 'emergency', sos: 'emergency', notifications: 'notifications', schemes: 'schemes', 'government schemes': 'schemes', planner: 'planner', passport: 'passport', routes: 'routes', captions: 'captions', alerts: 'alerts' };
     return best ? best.route : (alias[said] || null);
   }
   function handleVoice(text) {
@@ -520,7 +518,7 @@
       [/^scroll to (the )?(top|bottom)$/, (m) => window.scrollTo({ top: m[2] === 'top' ? 0 : document.documentElement.scrollHeight, behavior: 'smooth' })],
       [/^(go )?back$/, () => history.back()],
       [/(go to|open|show|take me to)\s+(the\s+)?(.+)/, (m) => { const r = routeByLabel(m[3]); if (!r) return false; navigate(r); }],
-      [/(go to|open|show)\s+(the\s+)?(settings|speech|image|picture|photo|checker|accessibility checker|dashboard|profile)/, (m) => navigate({ picture: 'image', photo: 'image', 'accessibility checker': 'checker' }[m[3]] || m[3])],
+      [/(go to|open|show)\s+(the\s+)?(settings|speech|image|picture|photo|checker|accessibility checker|profile)/, (m) => navigate({ picture: 'image', photo: 'image', 'accessibility checker': 'checker' }[m[3]] || m[3])],
       [/(dark|night) (mode|theme)/, () => { prefs.theme = 'dark'; savePrefs(); }],
       [/light (mode|theme)/, () => { prefs.theme = 'light'; savePrefs(); }],
       [/^(pause|pause reading)$/, pauseSpeaking],

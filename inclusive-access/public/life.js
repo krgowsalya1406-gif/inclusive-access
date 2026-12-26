@@ -43,19 +43,32 @@
   /* The Daily Planner now lives in planner.js. */
 
   /* ================= independent living ================= */
+  // Built-in guides: each step starts with a picture (emoji), then the words. Steps of the person's own guides are {t: text, p: picture}.
   const GUIDES = {
-    tea: { name: 'g_tea', safe: 'lv_safe_tea', steps: ['🧼 Wash your hands.', '🫖 Ask someone to help you heat water, or use a kettle that switches itself off.', '☕ Put one tea bag, or one spoon of tea leaves, in a cup.', '💧 Pour the hot water in slowly. Keep your hands away from the steam.', '⏱️ Wait 3 minutes.', '🥄 Take the tea bag out, or strain the leaves.', '🥛 Add milk or sugar if you like, and stir.', '✅ Let it cool for a minute before you drink.'] },
-    rice: { name: 'g_rice', safe: 'lv_safe_rice', steps: ['🧼 Wash your hands.', '🍚 Measure one cup of rice into a bowl.', '💧 Rinse the rice with clean water two or three times.', '🍲 Put the rice in a pot or rice cooker with two cups of water.', '🔥 Pot: cook on low heat with the lid on. Rice cooker: close the lid and press the cook button.', '⏱️ Cook for about 15 to 20 minutes, until the water is gone.', '⏹️ Switch off the heat. Keep the lid on for 5 minutes.', '🥄 Fluff the rice with a spoon and let it cool a little.'] },
-    hands: { name: 'g_hands', safe: 'lv_safe_hands', steps: ['🚰 Wet your hands with clean water.', '🧼 Put soap on your hands.', '👏 Rub your palms together.', '🤲 Rub the back of each hand.', '🙌 Rub between your fingers.', '👍 Rub your thumbs and nails.', '⏱️ Keep rubbing for 20 seconds.', '💧 Rinse the soap off.', '🧻 Dry with a clean towel.'] }
+    tea: { icon: '☕', name: 'g_tea', safe: 'lv_safe_tea', steps: ['🧼 Wash your hands.', '🫖 Ask someone to help you heat water, or use a kettle that switches itself off.', '☕ Put one tea bag, or one spoon of tea leaves, in a cup.', '💧 Pour the hot water in slowly. Keep your hands away from the steam.', '⏱️ Wait 3 minutes.', '🥄 Take the tea bag out, or strain the leaves.', '🥛 Add milk or sugar if you like, and stir.', '✅ Let it cool for a minute before you drink.'] },
+    rice: { icon: '🍚', name: 'g_rice', safe: 'lv_safe_rice', steps: ['🧼 Wash your hands.', '🍚 Measure one cup of rice into a bowl.', '💧 Rinse the rice with clean water two or three times.', '🍲 Put the rice in a pot or rice cooker with two cups of water.', '🔥 Pot: cook on low heat with the lid on. Rice cooker: close the lid and press the cook button.', '⏱️ Cook for about 15 to 20 minutes, until the water is gone.', '⏹️ Switch off the heat. Keep the lid on for 5 minutes.', '🥄 Fluff the rice with a spoon and let it cool a little.'] },
+    hands: { icon: '🧼', name: 'g_hands', safe: 'lv_safe_hands', steps: ['🚰 Wet your hands with clean water.', '🧼 Put soap on your hands.', '👏 Rub your palms together.', '🤲 Rub the back of each hand.', '🙌 Rub between your fingers.', '👍 Rub your thumbs and nails.', '⏱️ Keep rubbing for 20 seconds.', '💧 Rinse the soap off.', '🧻 Dry with a clean towel.'] },
+    teeth: { icon: '🪥', name: 'g_teeth', safe: 'lv_safe_none', steps: ['🪥 Pick up your toothbrush and wet it.', '🧴 Put a pea-sized amount of toothpaste on the brush.', '😁 Brush the front of your teeth in small circles.', '🦷 Brush the back of your teeth.', '↔️ Brush the tops of your teeth, where you chew.', '👅 Gently brush your tongue.', '⏱️ Keep brushing for 2 minutes in total.', '💧 Spit out the toothpaste. Do not swallow it.', '🥤 Rinse your mouth and your brush with water.'] },
+    bath: { icon: '🚿', name: 'g_bath', safe: 'lv_safe_bath', steps: ['🧺 Get a clean towel and clean clothes ready.', '🚿 Turn on the water. Test it with your hand so it is warm, not hot.', '🧴 Wet your body and your hair.', '🧼 Wash your hair with shampoo, then rinse.', '🧽 Wash your body with soap, from top to bottom.', '💧 Rinse all the soap off.', '🔒 Turn off the water.', '🧻 Dry yourself well with the towel.', '👕 Put on your clean clothes.'] },
+    dress: { icon: '👕', name: 'g_dress', safe: 'lv_safe_none', steps: ['🌦️ Look at the weather and choose what to wear.', '🧺 Lay your clothes out on the bed.', '🩲 Put on your underwear first.', '👕 Put on your shirt or top.', '👖 Put on your trousers or skirt.', '🧦 Put on your socks.', '👟 Put on your shoes and tie or fasten them.', '🪞 Check yourself in the mirror.'] },
+    room: { icon: '🧹', name: 'g_room', safe: 'lv_safe_none', steps: ['🪟 Open a window to let fresh air in.', '🗑️ Pick up rubbish and put it in the bin.', '🧺 Put dirty clothes in the laundry basket.', '🛏️ Make your bed.', '📚 Put things back where they belong.', '🧹 Sweep the floor.', '🧽 Wipe the table and shelves with a damp cloth.', '✅ Look around. Your room is clean.'] },
+    laundry: { icon: '👚', name: 'g_laundry', safe: 'lv_safe_laundry', steps: ['🧺 Sort dark clothes and light clothes into two piles.', '🧼 Put one pile in the washing machine, or in a bucket.', '🧴 Add the right amount of detergent.', '⚙️ Close the door and start the wash.', '⏱️ Wait until the wash has finished.', '👕 Take the clothes out and shake them.', '☀️ Hang them up to dry in the sun or on a rack.', '📦 When they are dry, fold them and put them away.'] },
+    meal: { icon: '🥗', name: 'g_meal', safe: 'lv_safe_meal', steps: ['🧼 Wash your hands.', '🥗 Choose what you will make, for example a sandwich or a salad.', '🧺 Put all the food and tools you need on the table.', '🥒 Wash the vegetables and fruit.', '🔪 Ask someone to help with cutting, or use a safe tool.', '🍞 Put the food together.', '🍽️ Put it on a plate and sit down to eat slowly.', '🧽 Wash your plate and clean the table.'] },
+    organize: { icon: '🗂️', name: 'g_organize', safe: 'lv_safe_none', steps: ['📍 Choose one place to tidy, such as a drawer or a shelf.', '📤 Take everything out.', '🗑️ Throw away what you do not need.', '🗂️ Put similar things together.', '🏷️ Give each group a box, a basket or a label.', '📥 Put the things back, with the ones you use most in front.', '🔑 Keep important things, like keys and papers, in one fixed place.', '✅ Check that you can find everything.'] }
   };
-  let guide = null; // {name, safe, steps, i}
+  const GORDER = ['tea', 'rice', 'hands', 'teeth', 'bath', 'dress', 'room', 'laundry', 'meal', 'organize'];
+  let guide = null; // {id, name, safe, steps: [{t, p?, icon}], i, done:Set}
+  const stepOf = (s) => {
+    if (typeof s === 'string') { const m = /^(\S+)\s+([\s\S]*)$/.exec(s); return m ? { icon: m[1], t: m[2] } : { icon: '👉', t: s }; }
+    return { icon: '📝', t: s.t || '', p: s.p || '' };
+  };
   function renderLiving() {
-    const s = ld();
-    $('#lvList').innerHTML = s.shop.length ? s.shop.map((x) => `<li><label class="check"><input type="checkbox" data-shop="${esc(x.id)}" ${x.done ? 'checked' : ''} /> <span class="${x.done ? 'is-done' : ''}">${esc(x.t)}${x.q ? ' (' + esc(x.q) + ')' : ''}</span></label> <button type="button" class="btn ghost" data-delshop="${esc(x.id)}">${esc(t('pl_del'))}<span class="sr"> ${esc(x.t)}</span></button></li>`).join('') : `<li>${esc(t('lv_empty'))}</li>`;
-    const sel = $('#lvPick'), cur = sel.value;
-    sel.innerHTML = '<option value="">-</option>' + Object.keys(GUIDES).map((k) => `<option value="b:${k}">${esc(t(GUIDES[k].name))}</option>`).join('') + s.guides.map((g) => `<option value="m:${esc(g.id)}">${esc(g.name)} (${esc(t('lv_mine'))})</option>`).join('');
-    sel.value = cur;
-    $('#lvMyGuides').innerHTML = s.guides.length ? s.guides.map((g) => `<li><span>${esc(g.name)} - ${g.steps.length}</span> <button type="button" class="btn ghost" data-delg="${esc(g.id)}">${esc(t('lv_g_del'))}<span class="sr"> ${esc(g.name)}</span></button></li>`).join('') : `<li>${esc(t('lv_none_g'))}</li>`;
+    const s = ld(), left = s.shop.filter((x) => !x.done).length;
+    $('#lvList').innerHTML = s.shop.length ? s.shop.map((x) => `<li><label class="check"><input type="checkbox" data-shop="${esc(x.id)}" ${x.done ? 'checked' : ''} /> <span class="${x.done ? 'is-done' : ''}">${esc(x.t)}${x.q ? ' (' + esc(x.q) + ')' : ''}</span><span class="sr"> - ${esc(t('lv2_bought'))}</span></label> <button type="button" class="btn ghost" data-delshop="${esc(x.id)}">${esc(t('lv2_remove'))}<span class="sr"> ${esc(x.t)}</span></button></li>`).join('') : `<li class="empty">${esc(t('lv_empty'))}</li>`;
+    $('#lvCount').textContent = s.shop.length ? t('lv2_count', { b: s.shop.length - left, n: s.shop.length }) : '';
+    $('#lvActs').innerHTML = GORDER.map((k) => `<li><button type="button" class="btn ghost lv-act" data-act="b:${k}" aria-pressed="${guide && guide.id === 'b:' + k}"><span class="lv-act-ic" aria-hidden="true">${GUIDES[k].icon}</span><span>${esc(t(GUIDES[k].name))}</span></button></li>`).join('')
+      + s.guides.map((g) => `<li><button type="button" class="btn ghost lv-act" data-act="m:${esc(g.id)}" aria-pressed="${guide && guide.id === 'm:' + g.id}"><span class="lv-act-ic" aria-hidden="true">📝</span><span>${esc(g.name)} <small>(${esc(t('lv_mine'))})</small></span></button></li>`).join('');
+    $('#lvMyGuides').innerHTML = s.guides.length ? s.guides.map((g) => `<li><span>${esc(g.name)} - ${esc(t('lv2_n_steps', { n: g.steps.length }))}</span> <span class="btn-row"><button type="button" class="btn ghost" data-opg="${esc(g.id)}">${esc(t('lv_open'))}<span class="sr"> ${esc(g.name)}</span></button><button type="button" class="btn ghost" data-editg="${esc(g.id)}">${esc(t('lv2_edit'))}<span class="sr"> ${esc(g.name)}</span></button><button type="button" class="btn ghost" data-delg="${esc(g.id)}">${esc(t('lv_g_del'))}<span class="sr"> ${esc(g.name)}</span></button></span></li>`).join('') : `<li class="empty">${esc(t('lv_none_g'))}</li>`;
   }
   $('#lvForm').onsubmit = (e) => {
     e.preventDefault(); const v = $('#lvItem').value.trim(); if (!v) return;
@@ -64,10 +77,16 @@
   };
   $('#lvList').onchange = (e) => { const c = e.target.closest('[data-shop]'); if (c) { update((s) => { const x = s.shop.find((y) => y.id === c.dataset.shop); if (x) x.done = c.checked; }); renderLiving(); $(`[data-shop="${c.dataset.shop}"]`).focus(); } };
   $('#lvList').onclick = (e) => { const b = e.target.closest('[data-delshop]'); if (b) { update((s) => { s.shop = s.shop.filter((y) => y.id !== b.dataset.delshop); }); renderLiving(); $('#lvItem').focus(); } };
-  $('#lvClear').onclick = () => { update((s) => { s.shop = s.shop.filter((y) => !y.done); }); renderLiving(); $('#lvStatus').textContent = t('lv_cleared'); };
+  $('#lvClear').onclick = () => { if (!ld().shop.some((y) => y.done)) { $('#lvStatus').textContent = t('lv2_none_done'); return; } update((s) => { s.shop = s.shop.filter((y) => !y.done); }); renderLiving(); $('#lvStatus').textContent = t('lv_cleared'); };
   const shopText = () => ld().shop.filter((x) => !x.done).map((x) => x.t + (x.q ? ' ' + x.q : '')).join(', ');
+  const listText = () => ld().shop.map((y) => `${y.done ? '[x]' : '[ ]'} ${y.t}${y.q ? ' ' + y.q : ''}`).join('\n');
   $('#lvRead').onclick = () => { const x = shopText(); x ? IA.speak(t('lv_list_say', { t: x }), t('nav_living')) : ($('#lvStatus').textContent = t('lv_read_none')); };
-  $('#lvShare').onclick = async () => { const x = ld().shop.map((y) => `${y.done ? '[x]' : '[ ]'} ${y.t}${y.q ? ' ' + y.q : ''}`).join('\n'); if (!x) { $('#lvStatus').textContent = t('lv_read_none'); return; } try { await navigator.clipboard.writeText(x); $('#lvStatus').textContent = t('lv_copied'); } catch { $('#lvStatus').textContent = x; } };
+  $('#lvCopy').onclick = async () => { const x = listText(); if (!x) { $('#lvStatus').textContent = t('lv_read_none'); return; } try { await navigator.clipboard.writeText(x); $('#lvStatus').textContent = t('lv_copied'); } catch { $('#lvStatus').textContent = t('copy_failed'); } };
+  $('#lvShare').onclick = async () => {
+    const x = listText(); if (!x) { $('#lvStatus').textContent = t('lv_read_none'); return; }
+    if (navigator.share) { try { await navigator.share({ title: t('lv2_shop'), text: x }); $('#lvStatus').textContent = t('lv2_shared'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    $('#lvCopy').click(); // browsers without sharing: copy instead
+  };
   $('#lvMic').onclick = () => {
     if (!SR) { $('#lvStatus').textContent = t('lv_stt_na'); $('#lvItem').focus(); return; }
     IA.stopCommands();
@@ -75,29 +94,100 @@
     r.onresult = (ev) => { const v = ev.results[0][0].transcript.trim(); $('#lvItem').value = v.slice(0, 60); $('#lvStatus').textContent = t('lv_heard', { t: v }); $('#lvItem').focus(); };
     r.onerror = () => { $('#lvStatus').textContent = t('cp_denied'); }; r.onend = () => {}; try { r.start(); } catch { /* already started */ }
   };
+
+  /* ---- guides ---- */
+  const stepSay = (g, i) => g.steps[i].t;
   function showStep() {
-    const g = guide; if (!g) return; const n = g.steps.length;
+    const g = guide; if (!g) return; const n = g.steps.length, fin = g.i >= n;
+    $('#lvGTitle').textContent = g.name; $('#lvSafe').textContent = g.safe;
     $('#lvBar').style.width = Math.round(Math.min(g.i, n) / n * 100) + '%';
-    if (g.i >= n) { $('#lvStepN').textContent = ''; $('#lvStep').textContent = '🎉 ' + t('lv_done'); $('#lvNext').disabled = true; }
-    else { $('#lvStepN').textContent = t('lv_step_of', { n: g.i + 1, m: n }); $('#lvStep').textContent = g.steps[g.i]; $('#lvNext').disabled = false; if ($('#lvAuto') && $('#lvAuto').checked) IA.speak(g.steps[g.i].replace(/^\S+\s/, ''), '', 'en'); }
+    $('#lvOverview').innerHTML = g.steps.map((s, i) => `<li class="${g.done.has(i) ? 'done' : ''}${i === g.i ? ' current' : ''}"><input type="checkbox" id="lvo${i}" data-oi="${i}" ${g.done.has(i) ? 'checked' : ''} /><label for="lvo${i}">${s.icon ? `<span aria-hidden="true">${esc(s.icon)}</span> ` : ''}${esc(s.t)}</label></li>`).join('');
+    $('#lvOvN').textContent = t('lv2_completed', { d: g.done.size, n });
+    if (fin) {
+      $('#lvStepN').textContent = ''; $('#lvPic').innerHTML = '<span class="lv-emoji" aria-hidden="true">🎉</span>'; $('#lvStep').textContent = t('lv_done'); $('#lvNext').disabled = true; $('#lvDone').closest('label').hidden = true;
+    } else {
+      const s = g.steps[g.i]; $('#lvDone').closest('label').hidden = false; $('#lvDone').checked = g.done.has(g.i);
+      $('#lvStepN').textContent = t('lv_step_of', { n: g.i + 1, m: n });
+      $('#lvPic').innerHTML = s.p ? `<img src="${esc(s.p)}" alt="${esc(t('lv2_pic_alt', { n: g.i + 1 }))}" />` : `<span class="lv-emoji" aria-hidden="true">${esc(s.icon)}</span>`;
+      $('#lvStep').textContent = s.t; $('#lvNext').disabled = false;
+      if ($('#lvAuto').checked) IA.speak(stepSay(g, g.i), '', 'en');
+    }
     $('#lvPrev').disabled = g.i === 0;
   }
-  $('#lvPick').onchange = () => {
-    const v = $('#lvPick').value; if (!v) { guide = null; $('#lvGuide').hidden = true; return; }
+  function openGuide(v, focus = true) {
     const [k, id] = v.split(':'); let g;
-    if (k === 'b') g = { ...GUIDES[id], name: t(GUIDES[id].name), safe: t(GUIDES[id].safe) }; else { const m = ld().guides.find((x) => x.id === id); g = m && { name: m.name, safe: t('lv_safe_mine'), steps: m.steps }; }
-    if (!g) return; guide = { ...g, i: 0 }; $('#lvGuide').hidden = false; $('#lvSafe').textContent = g.safe; showStep();
-  };
-  $('#lvNext').onclick = () => { if (guide && guide.i < guide.steps.length) { guide.i++; showStep(); $('#lvStep').focus(); } };
+    if (k === 'b' && GUIDES[id]) g = { name: t(GUIDES[id].name), safe: t(GUIDES[id].safe), steps: GUIDES[id].steps.map(stepOf) };
+    else { const m = ld().guides.find((x) => x.id === id); g = m && { name: m.name, safe: t('lv_safe_mine'), steps: m.steps.map(stepOf) }; }
+    if (!g) return;
+    guide = { ...g, id: v, i: 0, done: new Set() }; $('#lvGuide').hidden = false; renderLiving(); showStep();
+    if (focus) { $('#lvGuide').scrollIntoView({ block: 'nearest' }); $('#lvGTitle').focus({ preventScroll: true }); }
+  }
+  const closeGuide = () => { IA.stopSpeaking(); guide = null; $('#lvGuide').hidden = true; renderLiving(); };
+  $('#lvActs').onclick = (e) => { const b = e.target.closest('[data-act]'); if (b) openGuide(b.dataset.act); };
+  $('#lvNext').onclick = () => { if (guide && guide.i < guide.steps.length) { guide.done.add(guide.i); guide.i++; showStep(); $('#lvStep').focus(); } };
   $('#lvPrev').onclick = () => { if (guide && guide.i > 0) { guide.i--; showStep(); } };
-  $('#lvAgain').onclick = () => { if (guide && guide.i < guide.steps.length) IA.speak(guide.steps[guide.i].replace(/^\S+\s/, ''), '', 'en'); };
-  $('#lvGForm').onsubmit = (e) => {
-    e.preventDefault(); const name = $('#lvGName').value.trim(), steps = $('#lvGSteps').value.split('\n').map((x) => x.trim().slice(0, 200)).filter(Boolean).slice(0, 30);
-    if (!name || !steps.length) { toast(t('lv_g_need')); return; }
-    if (ld().guides.length >= 20) { toast(t('em_max')); return; }
-    update((s) => s.guides.push({ id: uid(), name: name.slice(0, 60), steps })); $('#lvGForm').reset(); renderLiving(); toast(t('lv_g_saved'));
+  $('#lvAgain').onclick = () => { if (guide && guide.i < guide.steps.length) IA.speak(stepSay(guide, guide.i), '', 'en'); };
+  $('#lvDone').onchange = (e) => { if (!guide) return; e.target.checked ? guide.done.add(guide.i) : guide.done.delete(guide.i); const keep = guide.i; showStep(); $('#lvDone').focus(); guide.i = keep; };
+  $('#lvOverview').onchange = (e) => { const c = e.target.closest('[data-oi]'); if (!c || !guide) return; const i = +c.dataset.oi; c.checked ? guide.done.add(i) : guide.done.delete(i); showStep(); $('#lvo' + i).focus(); };
+  $('#lvAll').onclick = () => { if (guide) IA.speak(guide.steps.map((s, i) => `${t('lv_step_of', { n: i + 1, m: guide.steps.length })}. ${s.t}`).join(' '), guide.name, 'en'); };
+  $('#lvRestart').onclick = () => { if (guide) { IA.stopSpeaking(); guide.i = 0; guide.done = new Set(); showStep(); $('#lvStep').focus(); } };
+  $('#lvCloseG').onclick = closeGuide;
+
+  /* ---- my own guide: a title and steps, each with words and an optional picture (shrunk and kept on this device) ---- */
+  let editing = null; // id of the guide being edited, or null
+  const rowHtml = (s = {}) => {
+    const n = $$('#lvGRows > li').length + 1;
+    return `<li class="lv-row"><div class="field"><label>${esc(t('lv2_step_n', { n }))}<textarea rows="2" maxlength="200" class="lv-rt">${esc(s.t || '')}</textarea></label></div>
+      <div class="field"><label>${esc(t('lv2_step_pic'))}<input type="file" accept="image/*" class="lv-rf" /></label>
+        <div class="lv-prev" ${s.p ? '' : 'hidden'}><img alt="" src="${esc(s.p || '')}" class="lv-pimg" /><button type="button" class="btn ghost" data-rmpic>${esc(t('lv2_rm_pic'))}</button></div></div>
+      <button type="button" class="btn ghost" data-rmstep>${esc(t('lv2_rm_step'))}</button></li>`;
   };
-  $('#lvMyGuides').onclick = (e) => { const b = e.target.closest('[data-delg]'); if (b) { update((s) => { s.guides = s.guides.filter((g) => g.id !== b.dataset.delg); }); guide = null; $('#lvGuide').hidden = true; $('#lvPick').value = ''; renderLiving(); } };
+  function renumberRows() { $$('#lvGRows > li').forEach((li, i) => { const l = li.querySelector('.lv-rt').closest('label'); l.firstChild.textContent = t('lv2_step_n', { n: i + 1 }); }); }
+  function resetForm(rows = [{}, {}, {}]) { editing = null; $('#lvGName').value = ''; $('#lvGRows').innerHTML = ''; rows.forEach((s) => $('#lvGRows').insertAdjacentHTML('beforeend', rowHtml(s))); renumberRows(); $('#lvGCancel').hidden = true; $('#lvGSave').textContent = t('lv2_save_guide'); }
+  $('#lvAddStep').onclick = () => { if ($$('#lvGRows > li').length >= 30) { toast(t('em_max')); return; } $('#lvGRows').insertAdjacentHTML('beforeend', rowHtml()); renumberRows(); $$('#lvGRows .lv-rt').pop().focus(); };
+  $('#lvGRows').onclick = (e) => {
+    const rs = e.target.closest('[data-rmstep]'), rp = e.target.closest('[data-rmpic]');
+    if (rs) { const li = rs.closest('li'); if ($$('#lvGRows > li').length <= 1) { li.querySelector('.lv-rt').value = ''; return; } li.remove(); renumberRows(); $('#lvAddStep').focus(); }
+    if (rp) { const pv = rp.closest('.lv-prev'); pv.hidden = true; pv.querySelector('img').removeAttribute('src'); pv.closest('li').querySelector('.lv-rf').value = ''; }
+  };
+  function shrink(file) { // picture -> small JPEG data URL
+    return new Promise((res, rej) => {
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { const k = Math.min(1, 360 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.7)); };
+      im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('image')); }; im.src = u;
+    });
+  }
+  $('#lvGRows').addEventListener('change', async (e) => {
+    const f = e.target.closest('.lv-rf'); if (!f || !f.files[0]) return;
+    if (!/^image\//.test(f.files[0].type)) { $('#lvGStatus').textContent = t('lv2_pic_bad'); f.value = ''; return; }
+    try { const url = await shrink(f.files[0]), pv = f.closest('li').querySelector('.lv-prev'); pv.querySelector('img').src = url; pv.hidden = false; $('#lvGStatus').textContent = t('lv2_pic_ok'); } catch { $('#lvGStatus').textContent = t('lv2_pic_bad'); f.value = ''; }
+  });
+  $('#lvGForm').onsubmit = (e) => {
+    e.preventDefault(); const name = $('#lvGName').value.trim().slice(0, 60);
+    const steps = $$('#lvGRows > li').map((li) => { const tx = li.querySelector('.lv-rt').value.trim().slice(0, 200), img = li.querySelector('.lv-pimg'), pv = li.querySelector('.lv-prev'); return { t: tx, p: !pv.hidden && img.getAttribute('src') ? img.getAttribute('src') : '' }; }).filter((s) => s.t || s.p).map((s) => ({ ...s, t: s.t || '...' }));
+    if (!name) { $('#lvGStatus').textContent = t('lv2_need_title'); $('#lvGName').focus(); return; }
+    if (!steps.length) { $('#lvGStatus').textContent = t('lv_g_need'); $$('#lvGRows .lv-rt')[0].focus(); return; }
+    if (!editing && ld().guides.length >= 20) { toast(t('em_max')); return; }
+    const before = JSON.stringify(ld().guides);
+    update((s) => { if (editing) { const g = s.guides.find((x) => x.id === editing); if (g) { g.name = name; g.steps = steps; } } else s.guides.push({ id: uid(), name, steps }); });
+    if (JSON.stringify(ld().guides) === before) { $('#lvGStatus').textContent = t('lv2_store_full'); return; } // the device refused to store it (too many pictures)
+    const wasEdit = !!editing; resetForm(); renderLiving(); $('#lvGStatus').textContent = t(wasEdit ? 'lv2_updated' : 'lv_g_saved'); toast(t(wasEdit ? 'lv2_updated' : 'lv_g_saved'));
+  };
+  $('#lvGCancel').onclick = () => { resetForm(); $('#lvGStatus').textContent = ''; };
+  $('#lvMyGuides').onclick = async (e) => {
+    const d = e.target.closest('[data-delg]'), o = e.target.closest('[data-opg]'), ed = e.target.closest('[data-editg]');
+    if (o) openGuide('m:' + o.dataset.opg);
+    if (ed) {
+      const g = ld().guides.find((x) => x.id === ed.dataset.editg); if (!g) return;
+      resetForm(g.steps.map((s) => (typeof s === 'string' ? { t: s } : s))); editing = g.id; $('#lvGName').value = g.name; $('#lvGCancel').hidden = false; $('#lvGSave').textContent = t('lv2_save_changes'); $('#lvGName').focus(); $('#lvGForm').scrollIntoView({ block: 'nearest' });
+    }
+    if (d) {
+      if (!(await confirmDlg(t('lv2_del_q')))) return;
+      update((s) => { s.guides = s.guides.filter((g) => g.id !== d.dataset.delg); });
+      if (guide && guide.id === 'm:' + d.dataset.delg) closeGuide(); if (editing === d.dataset.delg) resetForm(); renderLiving();
+    }
+  };
+  resetForm();
 
   /* ================= live captions ================= */
   // Uses the browser's own Web Speech API. The audio never reaches this website's server.
@@ -243,6 +333,6 @@
   };
   document.addEventListener('ia:view', (e) => onView(e.detail));
   document.addEventListener('ia:auth', () => { if (IA.view === 'admin') renderAdminExtra(); });
-  document.addEventListener('ia:lang', () => { onView(IA.view); if (guide) showStep(); });
+  document.addEventListener('ia:lang', () => { onView(IA.view); if (guide) { const k = { i: guide.i, done: guide.done }; openGuide(guide.id, false); guide.i = k.i; guide.done = k.done; showStep(); } });
   onView(IA.view);
 })();

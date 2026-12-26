@@ -1500,44 +1500,86 @@
 
     <div class="view" id="view-living" data-view="living" hidden>
       <header class="page-head"><h1 id="h-living" tabindex="-1" data-i18n="nav_living">Independent Living</h1>
-        <p class="lead small" data-i18n="lv_lead">Shopping lists and step-by-step guides for everyday jobs. Saved on this device.</p></header>
+        <p class="lead small" data-i18n="lv2_lead">Manage everyday tasks with simple shopping lists, visual instructions and easy-to-follow daily activity guides.</p></header>
+
       <section class="section" aria-labelledby="lvShopT">
-        <h2 id="lvShopT" data-i18n="lv_shop">Shopping list</h2>
+        <h2 id="lvShopT" data-i18n="lv2_shop">Shopping List</h2>
+        <p data-i18n="lv2_shop_p">Add items you need to buy and keep track of your shopping.</p>
         <form id="lvForm" class="inline-form">
-          <div class="field"><label for="lvItem" data-i18n="lv_item">Item to buy</label><input id="lvItem" maxlength="60" required autocomplete="off" /></div>
-          <div class="field"><label for="lvQty" data-i18n="lv_qty">How many (optional)</label><input id="lvQty" maxlength="20" autocomplete="off" /></div>
-          <button class="btn solid" type="submit" data-i18n="add">Add</button>
+          <div class="field"><label for="lvItem" data-i18n="lv2_item">Item name</label><input id="lvItem" maxlength="60" required autocomplete="off" /></div>
+          <div class="field"><label for="lvQty" data-i18n="lv2_qty">Quantity (optional)</label><input id="lvQty" maxlength="20" autocomplete="off" /></div>
+          <button class="btn solid" type="submit" data-i18n="lv2_add">Add Item</button>
           <button type="button" class="btn ghost" id="lvMic" data-i18n="lv_mic">Say an item</button>
         </form>
-        <ul id="lvList" class="check-list"></ul>
-        <div class="btn-row"><button type="button" class="btn ghost" id="lvRead" data-i18n="lv_read">Read the list aloud</button>
-          <button type="button" class="btn ghost" id="lvClear" data-i18n="lv_clear">Remove ticked items</button>
-          <button type="button" class="btn ghost" id="lvShare" data-i18n="lv_share">Copy list</button></div>
-        <p id="lvStatus" role="status" aria-live="polite"></p>
+        <h3 id="lvListT" data-i18n="lv2_list">Your shopping list</h3>
+        <p id="lvCount" class="meta"></p>
+        <ul id="lvList" class="check-list" aria-labelledby="lvListT"></ul>
+        <div class="btn-row">
+          <button type="button" class="btn ghost" id="lvRead"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg> <span data-i18n="lv2_read">Read aloud</span></button>
+          <button type="button" class="btn ghost" id="lvClear" data-i18n="lv2_clear">Remove completed items</button>
+          <button type="button" class="btn ghost" id="lvCopy" data-i18n="lv2_copy">Copy list</button>
+          <button type="button" class="btn ghost" id="lvShare" data-i18n="lv2_share">Share list</button>
+        </div>
+        <p id="lvStatus" class="hint" role="status" aria-live="polite"></p>
       </section>
-      <section class="section" aria-labelledby="lvGuideT">
-        <h2 id="lvGuideT" data-i18n="lv_guides">Step-by-step guides</h2>
-        <div class="field"><label for="lvPick" data-i18n="lv_pick">Choose a guide</label><select id="lvPick"></select></div>
-        <div id="lvGuide" class="guide" hidden>
-          <label class="check"><input type="checkbox" id="lvAuto" /> <span data-i18n="lv_auto">Read each step aloud</span></label>
+
+      <section class="section tinted" aria-labelledby="lvGuideT">
+        <h2 id="lvGuideT" data-i18n="lv2_guides">Daily Living Guides</h2>
+        <p data-i18n="lv2_guides_p">Follow simple, step-by-step instructions for common everyday activities.</p>
+        <h3 id="lvActsT" data-i18n="lv2_choose">Choose an activity</h3>
+        <ul id="lvActs" class="lv-acts" aria-labelledby="lvActsT"></ul>
+        <div id="lvGuide" class="guide lv-guide" hidden>
+          <h3 id="lvGTitle" tabindex="-1"></h3>
           <p class="meta" id="lvSafe"></p>
+          <label class="check"><input type="checkbox" id="lvAuto" /> <span data-i18n="lv_auto">Read each step aloud</span></label>
           <div class="progress" aria-hidden="true"><div class="bar" id="lvBar"></div></div>
           <p id="lvStepN" class="meta"></p>
+          <div id="lvPic" class="lv-pic"></div>
           <p id="lvStep" class="guide-step" role="status" aria-live="polite" tabindex="-1"></p>
+          <label class="check lv-donebox"><input type="checkbox" id="lvDone" /> <span data-i18n="lv2_mark">Mark this step as completed</span></label>
           <div class="btn-row big-btns">
-            <button type="button" class="btn ghost large" id="lvPrev" data-i18n="lv_prev">Back</button>
-            <button type="button" class="btn ghost large" id="lvAgain"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg> <span data-i18n="lv_again">Say it again</span></button>
-            <button type="button" class="btn solid large" id="lvNext" data-i18n="lv_next">Next step</button>
+            <button type="button" class="btn ghost large" id="lvPrev"><span aria-hidden="true">&larr;</span> <span data-i18n="lv_prev">Back</span></button>
+            <button type="button" class="btn ghost large" id="lvAgain"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg> <span data-i18n="lv2_repeat">Repeat step</span></button>
+            <button type="button" class="btn solid large" id="lvNext"><span data-i18n="lv_next">Next step</span> <span aria-hidden="true">&rarr;</span></button>
+          </div>
+          <h4 id="lvOvT" data-i18n="lv2_all_steps">All steps</h4>
+          <p id="lvOvN" class="meta"></p>
+          <ol id="lvOverview" class="steps-list checks" aria-labelledby="lvOvT"></ol>
+          <div class="btn-row">
+            <button type="button" class="btn ghost" id="lvAll" data-i18n="lv2_read_all">Read all steps</button>
+            <button type="button" class="btn ghost" id="lvRestart" data-i18n="lv2_restart">Start again</button>
+            <button type="button" class="btn ghost" id="lvCloseG" data-i18n="lv2_close_guide">Close guide</button>
           </div>
         </div>
-        <details class="mt"><summary data-i18n="lv_make">Write my own guide</summary>
-          <form id="lvGForm" class="stack">
-            <div class="field"><label for="lvGName" data-i18n="lv_gname">Guide name</label><input id="lvGName" maxlength="60" required /></div>
-            <div class="field"><label for="lvGSteps" data-i18n="lv_gsteps">Steps, one on each line</label><textarea id="lvGSteps" rows="5" maxlength="1500" required></textarea></div>
-            <button class="btn solid" type="submit" data-i18n="save">Save</button>
-          </form>
-          <ul id="lvMyGuides" class="adm-list"></ul>
-        </details>
+      </section>
+
+      <section class="section" aria-labelledby="lvOwnT">
+        <h2 id="lvOwnT" data-i18n="lv2_own">My Own Guide</h2>
+        <p data-i18n="lv2_own_p">Create your own guide by adding a title, instructions and pictures for each step.</p>
+        <form id="lvGForm" class="stack" novalidate>
+          <div class="field"><label for="lvGName" data-i18n="lv2_gtitle">Guide title</label><input id="lvGName" maxlength="60" autocomplete="off" /></div>
+          <ol id="lvGRows" class="lv-rows"></ol>
+          <div class="btn-row">
+            <button type="button" class="btn ghost" id="lvAddStep" data-i18n="lv2_add_step">Add a step</button>
+            <button class="btn solid" type="submit" id="lvGSave" data-i18n="lv2_save_guide">Save guide</button>
+            <button type="button" class="btn ghost" id="lvGCancel" hidden data-i18n="lv2_cancel_edit">Cancel changes</button>
+          </div>
+          <p id="lvGStatus" class="hint" role="status" aria-live="polite"></p>
+        </form>
+        <h3 id="lvMineT" data-i18n="lv2_saved_guides">My saved guides</h3>
+        <ul id="lvMyGuides" class="adm-list" aria-labelledby="lvMineT"></ul>
+      </section>
+
+      <section class="section" aria-labelledby="lvFeatT">
+        <h2 id="lvFeatT" data-i18n="lv2_feat">Helpful Features</h2>
+        <ul class="lv-feat">
+          <li data-i18n="lv2_f1">Visual step-by-step instructions</li>
+          <li data-i18n="lv2_f2">Read instructions aloud using text-to-speech</li>
+          <li data-i18n="lv2_f3">Large buttons and easy navigation</li>
+          <li data-i18n="lv2_f4">Mark each step as completed</li>
+          <li data-i18n="lv2_f5">Repeat or go back to previous steps</li>
+          <li data-i18n="lv2_f6">Save custom guides on your device</li>
+        </ul>
       </section>
     </div>
 

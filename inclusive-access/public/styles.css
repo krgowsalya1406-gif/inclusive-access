@@ -1900,3 +1900,26 @@ html[data-contrast="high"] .cx-stack.st span { background: #fff; } html[data-con
 @media (max-width: 640px) { #view-smart .big-btns .btn { flex: 1 1 100%; } }
 #view-smart .section { padding-block: 1.1rem; margin-block: 0; }
 #view-smart .page-head { margin-bottom: .4rem; }
+
+/* Independent Living */
+.lv-acts { list-style: none; margin: .4rem 0 1rem; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.lv-act { width: 100%; min-height: 4.2rem; justify-content: flex-start; gap: .7rem; text-align: left; }
+.lv-act[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.lv-act-ic { font-size: 1.8em; line-height: 1; }
+.lv-guide { margin-top: .6rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.lv-guide h3 { margin-top: 0; }
+.lv-guide h3:focus { outline: none; }
+.lv-pic { display: flex; justify-content: center; margin: .6rem 0; }
+.lv-emoji { font-size: 5rem; line-height: 1.1; }
+.lv-pic img { max-width: min(100%, 22rem); max-height: 16rem; border-radius: 12px; border: 1px solid var(--line); }
+.lv-donebox { margin: .4rem 0 .6rem; }
+.lv-rows { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .8rem; }
+.lv-row { display: grid; gap: .5rem; padding: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.lv-row textarea { width: 100%; }
+.lv-prev { display: flex; align-items: center; gap: .8rem; margin-top: .4rem; }
+.lv-prev[hidden] { display: none; }
+.lv-pimg { max-width: 8rem; max-height: 6rem; border-radius: 8px; border: 1px solid var(--line); }
+.lv-feat { margin: .3rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+@media (max-width: 640px) { .lv-act { min-height: 3.6rem; } .lv-emoji { font-size: 4rem; } }
+#view-living .check { display: flex; align-items: center; gap: .6rem; min-height: 44px; margin: 0; }
+#view-living .check input { width: 1.4rem; height: 1.4rem; min-height: 0; accent-color: var(--brand); flex: none; }

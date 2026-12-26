@@ -236,7 +236,7 @@
         <button type="button" class="btn ghost" data-act="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="${esc(t('br2_down', { name: c.label }))}">↓</button>
         <button type="button" class="btn ghost emc-del" data-del="${i}" aria-label="${esc(t('bridge_delete', { name: c.label }))}">${ic('trash')}</button></span></li>`;
     }).join('') : `<li class="small">${esc(t('bridge_none'))}</li>`;
-    $('#brMineNote').textContent = t(IA.user ? 'bridge_note_acct' : 'bridge_note_dev');
+    $('#brMineNote').textContent = IA.user ? '' : t('bridge_note_dev');
     $('#brMove').hidden = !(IA.user && br.local.length);
   }
   $('#brMineCats').addEventListener('click', (e) => { const x = e.target.closest('[data-mc]'); if (x) { br.mFilter = x.dataset.mc; renderMine(); } });

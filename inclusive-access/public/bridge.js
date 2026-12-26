@@ -469,7 +469,6 @@
     else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = TABS.length - 1;
     if (n < 0) return; e.preventDefault(); showTab(TABS[n], { focus: true, scroll: false });
   });
-  $$('.br-back').forEach((x) => { x.onclick = () => { const to = br.prevTab && br.prevTab !== br.tab ? br.prevTab : 'quick'; showTab(to, { focus: true }); }; });
   $('#brMiniOpen').onclick = () => { showTab('build'); text$().focus(); };
   $('#brMiniSpeak').onclick = () => { const v = text$().value.trim(); if (v) speak(v, scriptOf(v, lang()), '#brMiniStatus'); };
   text$().addEventListener('input', updateMini);

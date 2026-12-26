@@ -242,50 +242,74 @@
   $('#focusDlg').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') fdMove(1); else if (e.key === 'ArrowLeft') fdMove(-1); });
 
   /* ================= Smart Mode ================= */
-  const sm = { steps: [], done: new Set() };
-  function renderSteps() {
-    const list = $('#smStepList'), n = sm.steps.length;
-    const cur = sm.steps.findIndex((_, i) => !sm.done.has(i));
-    list.innerHTML = sm.steps.map((s, i) => `<li class="${sm.done.has(i) ? 'done' : ''}${i === cur ? ' current' : ''}"><input type="checkbox" id="st${i}" data-i="${i}" ${sm.done.has(i) ? 'checked' : ''} /><label for="st${i}">${esc(s)}</label></li>`).join('');
-    $('#smBar').max = Math.max(1, n); $('#smBar').value = sm.done.size; $('#smBarTxt').textContent = t('smart_done_n', { d: sm.done.size, n });
-    $('#smStepsBox').hidden = !n;
+  // One result at a time (simple sentences or steps). With the one-piece-at-a-time reader on, the result is shown as one piece
+  // with Previous / Next; otherwise all of it is shown. The reader choice is the same preference as the Accessibility Passport's.
+  const sm = { view: null, simple: '', steps: [], done: new Set(), i: 0 };
+  const smLangNow = () => $('#smLang').value || IA.prefs.lang;
+  const smReaderOn = () => IA.prefs.readingMode === 'focus';
+  const smPieces = () => (sm.view === 'steps' ? sm.steps : sm.view === 'simple' ? sentences(sm.simple) : []);
+  const smResultText = () => (sm.view === 'steps' ? sm.steps.map((s, i) => `${i + 1}. ${s}`).join('\n') : sm.view === 'simple' ? sm.simple : '');
+  function renderSmart() {
+    const pieces = smPieces(), n = pieces.length, rd = smReaderOn();
+    $('#smResult').hidden = !n;
+    if (!n) return;
+    $('#smResTitle').textContent = t(sm.view === 'steps' ? 'smart_steps_title' : 'smart_simple_out');
+    $('#smSimpleBox').hidden = sm.view !== 'simple' || rd;
+    $('#smStepsBox').hidden = sm.view !== 'steps' || rd;
+    $('#smReader').hidden = !rd;
+    if (sm.view === 'simple') $('#smSimpleOut').value = sm.simple;
+    if (sm.view === 'steps') {
+      const cur = sm.steps.findIndex((_, i) => !sm.done.has(i));
+      $('#smStepList').innerHTML = sm.steps.map((s, i) => `<li class="${sm.done.has(i) ? 'done' : ''}${i === cur ? ' current' : ''}"><input type="checkbox" id="st${i}" data-i="${i}" ${sm.done.has(i) ? 'checked' : ''} /><label for="st${i}">${esc(s)}</label></li>`).join('');
+      $('#smBar').max = Math.max(1, n); $('#smBar').value = sm.done.size; $('#smBarTxt').textContent = t('smart_done_n', { d: sm.done.size, n });
+    }
+    if (rd) {
+      sm.i = Math.min(n - 1, Math.max(0, sm.i));
+      $('#smRdText').textContent = (sm.view === 'steps' ? `${sm.i + 1}. ` : '') + pieces[sm.i];
+      $('#smRdBar').max = n; $('#smRdBar').value = sm.i + 1; $('#smRdTxt').textContent = t(sm.view === 'steps' ? 'smart_step_n' : 'smart_piece_n', { i: sm.i + 1, n });
+      $('#smPrev').disabled = sm.i === 0; $('#smNext').disabled = sm.i >= n - 1;
+    }
   }
-  $('#smStepList').addEventListener('change', (e) => { const i = +e.target.dataset.i; e.target.checked ? sm.done.add(i) : sm.done.delete(i); renderSteps(); $('#st' + i)?.focus(); });
+  const smShow = (view) => { sm.view = view; sm.i = 0; renderSmart(); $('#smResTitle').focus({ preventScroll: true }); $('#smResult').scrollIntoView({ block: 'nearest' }); };
+  $('#smStepList').addEventListener('change', (e) => { const i = +e.target.dataset.i; e.target.checked ? sm.done.add(i) : sm.done.delete(i); renderSmart(); $('#st' + i)?.focus(); });
+  const smMove = (d) => { sm.i += d; IA.stopSpeaking(); renderSmart(); $('#smRdText').focus({ preventScroll: true }); };
+  $('#smNext').onclick = () => smMove(1); $('#smPrev').onclick = () => smMove(-1);
+  $('#smReader').addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && !$('#smNext').disabled) smMove(1); else if (e.key === 'ArrowLeft' && !$('#smPrev').disabled) smMove(-1); });
   const smText = () => $('#smText').value.trim();
+  const smNeed = () => { $('#smStatus').textContent = t('simp_need'); $('#smText').focus(); };
   $('#smSimplify').onclick = async () => {
-    const text = smText(); if (!text) { $('#smStatus').textContent = t('simp_need'); $('#smText').focus(); return; }
+    const text = smText(); if (!text) return smNeed();
     const btn = $('#smSimplify'); busy(btn, true); $('#smStatus').innerHTML = spinner(t('simp_working'));
     try {
-      const r = await api('/ai/chat', { method: 'POST', body: { mode: 'simplify', message: text, lang: IA.prefs.lang } });
-      $('#smSimpleOut').value = r.reply; $('#smSimpleBox').hidden = false; $('#smStatus').textContent = r.note || t('simp_done'); logActivity('simplify', t('act_simplify'));
-      if (IA.prefs.readingMode === 'focus') openFocus(sentences(r.reply), t('smart_simple_out'));
+      const r = await api('/ai/chat', { method: 'POST', body: { mode: 'simplify', message: text, lang: smLangNow() } });
+      sm.simple = String(r.reply || '').trim(); $('#smStatus').textContent = r.note || t('simp_done'); logActivity('simplify', t('act_simplify'));
+      smShow('simple');
     } catch (e) { $('#smStatus').textContent = e.message; }
     finally { busy(btn, false); }
   };
-  $('#smListen').onclick = () => { const v = $('#smSimpleOut').value.trim(); v ? IA.speak(v, t('smart_simple_out'), scriptLang(v, IA.prefs.lang)) : toast(t('nothing_copy')); };
   $('#smSteps').onclick = async () => {
-    const text = smText(); if (!text) { $('#smStatus').textContent = t('simp_need'); $('#smText').focus(); return; }
+    const text = smText(); if (!text) return smNeed();
     const btn = $('#smSteps'); busy(btn, true); $('#smStatus').innerHTML = spinner(t('smart_steps_working'));
     try {
-      const r = await api('/ai/chat', { method: 'POST', body: { mode: 'steps', message: text, lang: IA.prefs.lang } });
-      sm.steps = r.steps || []; sm.done = new Set(); renderSteps();
+      const r = await api('/ai/chat', { method: 'POST', body: { mode: 'steps', message: text, lang: smLangNow() } });
+      sm.steps = (r.steps || []).map((s) => String(s).trim()).filter(Boolean); sm.done = new Set();
       $('#smStatus').textContent = r.ai ? t('smart_steps_ready', { n: sm.steps.length }) : t('smart_steps_basic', { n: sm.steps.length });
-      logActivity('steps', t('act_steps'));
-      if (IA.prefs.readingMode === 'focus') openFocus(sm.steps, t('smart_steps_title'));
-      else $('#smStepsBox').scrollIntoView({ block: 'nearest' });
+      logActivity('steps', t('act_steps')); smShow('steps');
     } catch (e) { $('#smStatus').textContent = e.message; }
     finally { busy(btn, false); }
   };
-  $('#smFocus').onclick = () => {
-    const out = $('#smSimpleOut').value.trim(), text = smText();
-    if (sm.steps.length) return openFocus(sm.steps, t('smart_steps_title'));
-    const src = out || text; if (!src) { $('#smStatus').textContent = t('simp_need'); $('#smText').focus(); return; }
-    openFocus(sentences(src), t('nav_smart'));
+  $('#smRead').onclick = () => { const v = smText(); if (!v) return smNeed(); $('#smStatus').textContent = ''; IA.speak(v, t('nav_smart'), scriptLang(v, smLangNow())); };
+  $('#smListen').onclick = () => {
+    const pieces = smPieces(); if (!pieces.length) return toast(t('nothing_copy'));
+    const v = smReaderOn() ? pieces[sm.i] : smResultText().replace(/\n/g, ' ');
+    IA.speak(v, t(sm.view === 'steps' ? 'smart_steps_title' : 'smart_simple_out'), scriptLang(v, smLangNow()));
   };
-  $('#smStepsFocus').onclick = () => openFocus(sm.steps, t('smart_steps_title'));
-  $('#smStepsListen').onclick = () => sm.steps.length && IA.speak(sm.steps.map((s, i) => `${i + 1}. ${s}`).join(' '), t('smart_steps_title'), scriptLang(sm.steps.join(' '), IA.prefs.lang));
+  $('#smCopy').onclick = async () => { const v = smResultText(); if (!v) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('ast_copied')); } catch { toast(t('copy_failed')); } };
   $('#smSimple').onchange = (e) => setPref('simpleMode', e.target.checked);
   $('#smFocusPref').onchange = (e) => setPref('readingMode', e.target.checked ? 'focus' : 'normal');
+  document.addEventListener('ia:prefs', () => { if (IA.view === 'smart') renderSmart(); });
+  document.addEventListener('ia:lang', () => { $('#smLang').value = IA.prefs.lang; renderSmart(); });
+  $('#smLang').value = IA.prefs.lang;
 
   /* The Communication Bridge now lives in bridge.js (cards in bridge-data.js). */
   IA.logActivity = logActivity;

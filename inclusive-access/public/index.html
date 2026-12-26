@@ -796,25 +796,40 @@
       <section class="section" aria-labelledby="smModeTitle">
         <h2 id="smModeTitle" data-i18n="smart_mode">Simple interface</h2>
         <p data-i18n="smart_mode_text">Shows only the main tools, with bigger buttons and clear icons. Your choice is saved in your Accessibility Passport.</p>
-        <label class="switch big"><input type="checkbox" id="smSimple" /> <span data-i18n="smart_mode_on">Use the simple interface</span></label>
-        <label class="switch big"><input type="checkbox" id="smFocusPref" /> <span data-i18n="smart_focus_pref">Prefer the one-piece-at-a-time reader</span></label>
+        <div class="sm-toggles">
+          <label class="switch big"><input type="checkbox" id="smSimple" /> <span data-i18n="smart_mode_on">Use the simple interface</span></label>
+          <label class="switch big"><input type="checkbox" id="smFocusPref" /> <span data-i18n="smart_focus_pref">Prefer the one-piece-at-a-time reader</span></label>
+        </div>
       </section>
       <section class="section tinted" aria-labelledby="smTextTitle">
         <h2 id="smTextTitle" data-i18n="smart_text_title">Make text easy</h2>
-        <div class="field"><label for="smText" data-i18n="smart_text">Paste a long text or instructions</label><textarea id="smText" rows="8" maxlength="4000"></textarea></div>
+        <div class="field"><label for="smText" data-i18n="smart_text">Paste a long text or instructions</label><textarea id="smText" rows="7" maxlength="4000"></textarea></div>
+        <div class="field sm-lang"><label for="smLang" data-i18n="smart_lang">Language of the result</label><select id="smLang"><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option></select></div>
         <div class="btn-row big-btns">
-          <button type="button" class="btn solid" id="smSimplify"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-brain"/></svg> <span data-i18n="smart_simplify">Use simple sentences</span></button>
-          <button type="button" class="btn solid" id="smSteps"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> <span data-i18n="smart_steps">Break into small steps</span></button>
-          <button type="button" class="btn ghost" id="smFocus"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg> <span data-i18n="smart_focus">Read without distractions</span></button>
+          <button type="button" class="btn solid" id="smSimplify"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-brain"/></svg> <span data-i18n="smart_simplify">Simplify Text</span></button>
+          <button type="button" class="btn solid" id="smSteps"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> <span data-i18n="smart_steps">Break into Steps</span></button>
+          <button type="button" class="btn ghost" id="smRead"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg> <span data-i18n="smart_read">Read Text</span></button>
         </div>
         <p id="smStatus" class="hint" role="status" aria-live="polite"></p>
-        <div class="field" id="smSimpleBox" hidden><label for="smSimpleOut" data-i18n="smart_simple_out">Simple version</label><textarea id="smSimpleOut" rows="6" readonly></textarea>
-          <div class="btn-row"><button type="button" class="btn ghost" id="smListen" data-i18n="listen">Listen</button></div></div>
+      </section>
+      <section class="section" id="smResult" aria-labelledby="smResTitle" hidden>
+        <h2 id="smResTitle" tabindex="-1"></h2>
+        <div id="smSimpleBox" class="field" hidden><label for="smSimpleOut" class="sr" data-i18n="smart_simple_out">Simple version</label><textarea id="smSimpleOut" rows="7" readonly></textarea></div>
         <div id="smStepsBox" hidden>
-          <h3 data-i18n="smart_steps_title">Your steps</h3>
           <div class="prog"><progress id="smBar" max="1" value="0" aria-label="Steps done" data-i18n-aria="smart_done"></progress><span id="smBarTxt"></span></div>
           <ol id="smStepList" class="steps-list checks"></ol>
-          <div class="btn-row"><button type="button" class="btn ghost" id="smStepsFocus" data-i18n="smart_steps_focus">Do them one at a time</button><button type="button" class="btn ghost" id="smStepsListen" data-i18n="smart_steps_listen">Listen to all steps</button></div>
+        </div>
+        <div id="smReader" class="sm-reader" hidden>
+          <p id="smRdText" class="sm-rd-text" tabindex="-1" aria-live="polite"></p>
+          <div class="prog"><progress id="smRdBar" max="1" value="1" aria-hidden="true"></progress><span id="smRdTxt"></span></div>
+          <div class="btn-row big-btns">
+            <button type="button" class="btn ghost" id="smPrev"><span aria-hidden="true">&larr;</span> <span data-i18n="smart_prev">Previous</span></button>
+            <button type="button" class="btn solid" id="smNext"><span data-i18n="smart_next">Next</span> <span aria-hidden="true">&rarr;</span></button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn ghost" id="smListen" data-i18n="listen">Listen</button>
+          <button type="button" class="btn ghost" id="smCopy" data-i18n="smart_copy">Copy</button>
         </div>
       </section>
     </div>

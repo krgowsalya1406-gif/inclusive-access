@@ -1886,3 +1886,17 @@ html[data-contrast="high"] .cx-stack.st span { background: #fff; } html[data-con
 #view-bridge[data-hc="on"] .br-tab { background: #000; color: #fff; border-color: #fff; }
 #view-bridge[data-hc="on"] .br-tab[aria-selected="true"] { background: #ffe600; color: #000; border-color: #ffe600; }
 #view-bridge[data-hc="on"] .br-mini { background: #111; }
+
+/* Smart Mode */
+.sm-toggles { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.sm-lang { max-width: 18rem; }
+#view-smart .section { margin-block: 1rem; }
+#view-smart .btn-row { margin-top: .8rem; }
+.sm-reader { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 1rem 1.1rem; }
+.sm-rd-text { margin: 0 0 .8rem; font-size: 1.5em; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.sm-rd-text:focus { outline: 3px solid var(--focus); outline-offset: 3px; }
+#smResTitle:focus { outline: none; }
+#smRdBar { width: 100%; }
+@media (max-width: 640px) { #view-smart .big-btns .btn { flex: 1 1 100%; } }
+#view-smart .section { padding-block: 1.1rem; margin-block: 0; }
+#view-smart .page-head { margin-bottom: .4rem; }

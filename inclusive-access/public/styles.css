@@ -1871,3 +1871,18 @@ html[data-contrast="high"] .cx-stack.st span { background: #fff; } html[data-con
 #view-bridge[data-hc="on"] .section.tinted, #view-bridge[data-hc="on"] .notice { background: #111; }
 @media (max-width: 640px) { .br-tools { gap: .8rem; } .br-size { flex: 1 1 4rem; } }
 .br-tools .switch.br-tool { display: flex; align-items: center; gap: .6rem; min-height: 2.9rem; }
+
+/* Communication Bridge tabs */
+.br-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 1rem; }
+.br-tab { min-height: 3rem; padding: .5rem 1.1rem; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.br-tab:hover { border-color: var(--brand); }
+.br-tab[aria-selected="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.br-tab:focus-visible, .br-back:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.br-panel[hidden] { display: none; }
+.br-back { margin-bottom: .6rem; }
+.br-mini { display: grid; gap: .5rem; padding: .8rem 1rem; margin: .6rem 0 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--tint); }
+.br-mini-t { margin: 0; font-size: calc(1.3rem * var(--brs, 1)); font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .br-tab { flex: 1 1 calc(50% - .5rem); } }
+#view-bridge[data-hc="on"] .br-tab { background: #000; color: #fff; border-color: #fff; }
+#view-bridge[data-hc="on"] .br-tab[aria-selected="true"] { background: #ffe600; color: #000; border-color: #ffe600; }
+#view-bridge[data-hc="on"] .br-mini { background: #111; }

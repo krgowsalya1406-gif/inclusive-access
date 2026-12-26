@@ -35,7 +35,7 @@
   const lang = () => S.lang, li = () => IDX[S.lang];
 
   /* ---------- cards: built-in and the person's own ---------- */
-  const br = { mine: [], local: [], editing: null, tokens: [], rejected: new Set(), pic: '', q: '', sFilter: 'all', mFilter: 'all', sEditing: null, logged: false };
+  const br = { mine: [], local: [], editing: null, tokens: [], rejected: new Set(), pic: '', q: '', sFilter: 'all', mFilter: 'all', sEditing: null, logged: false, tab: 'quick', prevTab: 'quick' };
   const ensureLocal = () => {
     const raw = store.get('ia_cards', []); br.local = Array.isArray(raw) ? raw : [];
     let ch = false; br.local.forEach((c) => { if (!c.lid) { c.lid = uid(); ch = true; } if (!c.category) { c.category = 'needs'; ch = true; } else if (D.legacyCats[c.category]) { c.category = D.legacyCats[c.category]; ch = true; } });
@@ -71,7 +71,10 @@
     if (!voices.length) return 'ok'; // some browsers fill the list late: try anyway
     const pre = l; return voices.some((v) => String(v.lang || '').toLowerCase().startsWith(pre)) ? 'ok' : 'novoice';
   }
-  function say(el, key, vars) { const n = typeof el === 'string' ? $(el) : el; if (n) n.textContent = key ? t(key, vars) : ''; }
+  function say(el, key, vars) {
+    const n = typeof el === 'string' ? $(el) : el; const msg = key ? t(key, vars) : ''; if (n) n.textContent = msg;
+    if (n && n.id === 'brStatus') ['#brMiniStatus', '#brFavStatus'].forEach((s) => { const m = $(s); if (m) m.textContent = msg; }); // the same message where the person is working
+  }
   // speak text in language l. Never reads Tamil or Hindi with an English voice.
   function speak(text, l, statusSel) {
     text = String(text || '').trim();
@@ -100,7 +103,7 @@
   }
   function renderStrip() {
     $('#brStrip').innerHTML = br.tokens.map((k, i) => `<li><span class="em" aria-hidden="true">${k.picture ? `<img src="${esc(k.picture)}" alt="" width="28" height="28" />` : esc(k.icon || '💬')}</span><span>${esc(k.label)}</span><button type="button" class="br-x" data-rm="${i}" aria-label="${esc(t('br2_remove', { name: k.label }))}">×</button></li>`).join('');
-    $('#brStrip').hidden = !br.tokens.length;
+    $('#brStrip').hidden = !br.tokens.length; updateMini();
   }
   $('#brStrip').addEventListener('click', (e) => {
     const b = e.target.closest('[data-rm]'); if (!b) return; const k = br.tokens[+b.dataset.rm]; if (!k) return;
@@ -138,7 +141,7 @@
   $('#brBack').onclick = () => { text$().value = text$().value.trim().split(/\s+/).slice(0, -1).join(' '); syncTokens(); text$().focus(); };
   $('#brSave').onclick = () => {
     const v = text$().value.trim(); if (!v) { say('#brStatus', 'bridge_empty'); return; }
-    startEdit(null); const l = lang();
+    showTab('mine', { scroll: false }); startEdit(null); const l = lang();
     $('#brf' + { en: 'En', ta: 'Ta', hi: 'Hi' }[l]).value = v; $('#brfLabel').value = v.split(/\s+/).slice(0, 3).join(' ').slice(0, 40); $('#brfCat').value = 'needs';
     $('#brfLabel').scrollIntoView({ block: 'center' }); $('#brfLabel').focus(); $('#brfLabel').select(); say('#brfStatus', 'bridge_save_hint');
   };
@@ -153,7 +156,7 @@
 
   /* ---------- categories, search, grid ---------- */
   const catLabel = (c) => t(c === 'general' ? 'br2_general' : 'bg_' + c);
-  const groups = () => ['favs', 'words'].concat(CATS, ['mine']);
+  const groups = () => ['words'].concat(CATS, ['mine']);
   const groupLabel = (g) => (g === 'favs' ? t('br2_favs') : g === 'words' ? t('br2_words') : g === 'mine' ? t('br2_mine_tab') : t('bg_' + g));
   function cardsFor(g) {
     const A = all();
@@ -167,33 +170,41 @@
     q = norm(q).trim(); if (!q) return null;
     return all().filter((c) => LANGS.some((l) => norm(labelOf(c, l)).includes(q) || norm(textOf(c, l)).includes(q)) || norm(c.label).includes(q));
   }
-  let shown = [];
-  function renderCards() {
-    if (!groups().includes(S.group)) S.group = 'needs';
-    $('#brTabs').innerHTML = groups().map((g) => `<button type="button" data-g="${g}" aria-pressed="${g === S.group && br.q === ''}">${esc(groupLabel(g))}</button>`).join('');
-    const sr = searchCards(br.q); shown = sr || cardsFor(S.group); const l = lang();
-    $('#brGrid').classList.toggle('big', !!S.big);
-    $('#brGrid').innerHTML = shown.map((c) => {
+  const cardHtml = (c) => {
+    const l = lang();
       const k = keyOf(c), fav = isFav(c), lab = labelOf(c, l), sent = textOf(c, c.builtin ? l : textLang(c, l)), tl = textLang(c, l);
       return `<li class="aac-item"><button type="button" class="aac-card" data-c="${esc(k)}" lang="${tl}"><span class="em" aria-hidden="true">${pic(c)}</span><span class="aac-l">${esc(lab)}</span>${c.cat === 'words' ? '' : `<span class="aac-s">${esc(sent)}</span>`}</button>
         <span class="aac-tools"><button type="button" class="aac-say" data-say="${esc(k)}" aria-label="${esc(t('br2_say_card', { name: lab }))}">${ic('volume')}</button><button type="button" class="aac-fav" data-fav="${esc(k)}" aria-pressed="${fav}" aria-label="${esc(t('br2_fav_card', { name: lab }))}">${ic('star')}</button></span></li>`;
-    }).join('');
+  };
+  function renderFavCards() {
+    const f = all().filter(isFav); $('#brFavGrid').classList.toggle('big', !!S.big);
+    $('#brFavGrid').innerHTML = f.map(cardHtml).join(''); $('#brFavNote').textContent = f.length ? t('br2_count', { n: f.length, name: t('br4_fav_cards') }) : t('br2_no_favs');
+  }
+  let shown = [];
+  function renderCards() {
+    if (!groups().includes(S.group)) S.group = 'needs'; // older saved choice 'favs' now lives in the Favourites tab
+    $('#brTabs').innerHTML = groups().map((g) => `<button type="button" data-g="${g}" aria-pressed="${g === S.group && br.q === ''}">${esc(groupLabel(g))}</button>`).join('');
+    const sr = searchCards(br.q); shown = sr || cardsFor(S.group); const l = lang();
+    $('#brGrid').classList.toggle('big', !!S.big);
+    $('#brGrid').innerHTML = shown.map(cardHtml).join('');
+    renderFavCards();
     $('#brGridNote').textContent = sr ? t('br2_results', { n: shown.length, q: br.q }) : (shown.length ? t('br2_count', { n: shown.length, name: groupLabel(S.group) }) : t(S.group === 'favs' ? 'br2_no_favs' : S.group === 'mine' ? 'bridge_none' : 'br2_no_cards'));
   }
   const findCard = (k) => all().find((c) => keyOf(c) === k);
   $('#brTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b) { S.group = b.dataset.g; br.q = ''; $('#brSearch').value = ''; persist(); renderCards(); } });
-  $('#brGrid').addEventListener('click', (e) => {
+  const gridClick = (e) => {
     const card = e.target.closest('[data-c]'), sy = e.target.closest('[data-say]'), fv = e.target.closest('[data-fav]');
     if (card) { const c = findCard(card.dataset.c); if (c) append(c); }
     if (sy) { const c = findCard(sy.dataset.say); if (c) { const l = lang(); speak(textOf(c, c.builtin ? l : textLang(c, l)), c.builtin ? l : textLang(c, l), '#brStatus'); } }
     if (fv) toggleFav(fv.dataset.fav, fv);
-  });
+  };
+  $('#brGrid').addEventListener('click', gridClick); $('#brFavGrid').addEventListener('click', gridClick);
   async function toggleFav(k, btn) {
     const c = findCard(k); if (!c) return;
     if (c.builtin) { S.favs = S.favs.includes(k) ? S.favs.filter((x) => x !== k) : S.favs.concat(k); persist(); }
     else { const m = br.mine.find((x) => mineKey(x) === k); if (!m) return; m.favourite = !m.favourite; await saveMine(m); }
-    renderCards(); renderMine(); const nb = $(`[data-fav="${CSS.escape(k)}"]`); if (nb) nb.focus();
-    if (shown.length) say('#brGridNote', isFav(findCard(k)) ? 'br2_fav_on' : 'br2_fav_off', { name: labelOf(findCard(k), lang()) });
+    renderCards(); renderMine(); const nb = $(`#view-bridge [data-fav="${CSS.escape(k)}"]:not([hidden])`); const vis = [...$$(`#view-bridge [data-fav="${CSS.escape(k)}"]`)].find((x) => x.offsetParent); if (vis) vis.focus(); else if (nb && nb.offsetParent) nb.focus();
+    if (shown.length || $('#brFavGrid').children.length) say(br.tab === 'favs' ? '#brFavNote' : '#brGridNote', isFav(findCard(k)) ? 'br2_fav_on' : 'br2_fav_off', { name: labelOf(findCard(k), lang()) });
   }
   let st = 0; $('#brSearch').addEventListener('input', (e) => { clearTimeout(st); st = setTimeout(() => { br.q = e.target.value.trim(); renderCards(); }, 120); });
   $('#brBig').checked = !!S.big; $('#brBig').onchange = (e) => { S.big = e.target.checked; persist(); renderCards(); };
@@ -326,7 +337,7 @@
     const b = e.target.closest('[data-sa]'); if (!b) return; const s = S.sentences.find((x) => x.id === b.dataset.id); if (!s) return;
     const a = b.dataset.sa;
     if (a === 'speak') speak(sText(s), sLang(s), '#brsStatus');
-    if (a === 'use') { text$().value = sText(s); br.tokens = []; renderStrip(); renderSugg(); $('#brSay').scrollIntoView({ block: 'start' }); text$().focus(); say('#brStatus', 'br2_s_used'); }
+    if (a === 'use') { text$().value = sText(s); br.tokens = []; renderStrip(); renderSugg(); showTab('build'); text$().focus(); say('#brStatus', 'br2_s_used'); }
     if (a === 'show') { const list = S.sentences.filter((x) => br.sFilter === 'all' || x.cat === br.sFilter); openFull(list.map((x) => ({ text: sText(x), lang: sLang(x), label: catLabel(x.cat), icon: '💬' })), list.indexOf(s)); }
     if (a === 'edit') { sEdit(s); $('#brsText').focus(); }
     if (a === 'del') { if (!(await IA.confirmDlg(t('br2_s_del_q', { text: sText(s) })))) return; S.sentences = S.sentences.filter((x) => x !== s); persist(); if (br.sEditing === s) sEdit(null); renderSentences(); say('#brsStatus', 'br2_s_deleted'); $('#brsText').focus(); }
@@ -436,14 +447,40 @@
   $$('.br-size').forEach((b) => { b.onclick = () => { S.bsize = b.dataset.bs; persist(); applyLook(); }; });
   $('#brHc').onchange = () => { S.hc = $('#brHc').checked; persist(); applyLook(); };
 
+  /* ---------- six tabs: one feature at a time ---------- */
+  const TABS = ['quick', 'build', 'cards', 'mine', 'favs', 'listen'];
+  function updateMini() { const v = text$().value.trim(); $('#brMiniText').textContent = v || t('br4_mini_empty'); $('#brMiniSpeak').disabled = !v; }
+  function showTab(id, opts = {}) {
+    if (!TABS.includes(id)) id = 'quick';
+    if (id !== br.tab) { br.prevTab = br.tab; if (br.tab === 'listen') stopHearing(); }
+    br.tab = id;
+    TABS.forEach((x) => {
+      const on = x === id, tb = $('#brTab_' + x), p = $('#brP_' + x);
+      tb.setAttribute('aria-selected', String(on)); tb.tabIndex = on ? 0 : -1; p.hidden = !on;
+    });
+    if (id === 'build' || id === 'cards') updateMini();
+    if (opts.focus) { const tb = $('#brTab_' + id); tb.focus(); }
+    if (opts.scroll !== false) { const top = $('#view-bridge .br-tabs'); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' }); }
+  }
+  $$('.br-tab').forEach((tb) => { tb.onclick = () => showTab(tb.dataset.bt); });
+  $('#view-bridge .br-tabs').addEventListener('keydown', (e) => {
+    const i = TABS.indexOf(br.tab); let n = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % TABS.length; else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i + TABS.length - 1) % TABS.length;
+    else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = TABS.length - 1;
+    if (n < 0) return; e.preventDefault(); showTab(TABS[n], { focus: true, scroll: false });
+  });
+  $$('.br-back').forEach((x) => { x.onclick = () => { const to = br.prevTab && br.prevTab !== br.tab ? br.prevTab : 'quick'; showTab(to, { focus: true }); }; });
+  $('#brMiniOpen').onclick = () => { showTab('build'); text$().focus(); };
+  $('#brMiniSpeak').onclick = () => { const v = text$().value.trim(); if (v) speak(v, scriptOf(v, lang()), '#brMiniStatus'); };
+  text$().addEventListener('input', updateMini);
+
   /* ---------- page wiring ---------- */
-  $$('[data-jump]').forEach((b) => b.addEventListener('click', () => { const el = document.getElementById(b.dataset.jump); if (!el) return; el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); }));
   function renderStatic() {
     applyLook(); renderQuick(); fillCats($('#brfCat'), false); fillCats($('#brsCat'), true); renderCards(); renderMine(); renderSentences(); renderStrip(); renderSugg();
     $('#brBig').checked = !!S.big; const r = $(`input[name=brLang][value=${lang()}]`); if (r) r.checked = true; const h = $(`input[name=brHearLang][value=${S.hearLang}]`); if (h) h.checked = true;
   }
-  function enter() { renderStatic(); loadMine(); }
-  document.addEventListener('ia:view', (e) => { if (e.detail === 'bridge') enter(); else { stopHearing(); if (fs) closeFull(); } });
+  function enter() { renderStatic(); loadMine(); showTab(br.tab, { scroll: false }); }
+  document.addEventListener('ia:view', (e) => { if (e.detail === 'bridge') enter(); else { stopHearing(); if (fs) closeFull(); br.tab = 'quick'; br.prevTab = 'quick'; } });
   document.addEventListener('ia:auth', () => { if (IA.view === 'bridge') loadMine(); });
   document.addEventListener('ia:lang', () => { if (IA.view === 'bridge') { const a = $('#brfCat').value, b = $('#brsCat').value; renderStatic(); $('#brfCat').value = a; $('#brsCat').value = b; } });
   document.addEventListener('ia:voices', () => { if (IA.view === 'bridge') renderSugg(); });

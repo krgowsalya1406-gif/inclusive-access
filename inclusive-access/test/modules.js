@@ -143,6 +143,15 @@ const call = async (path, { method = 'GET', body, token } = {}) => {
   r = await call('/api/ai/chat', { method: 'POST', body: { mode: 'form', message: FORM, lang: 'en' } });
   const names = r.data.questions.map((q) => q.question); assert.deepStrictEqual(names, ['Full name', 'Date of birth', 'Mobile number', 'Parent occupation', 'Signature']);
   assert.deepStrictEqual(r.data.questions.map((q) => q.required), [true, true, false, false, false]); assert.strictEqual(r.data.ai, false); assert.ok(r.data.warnings[0].includes('not switched on'));
+  assert.deepStrictEqual(r.data.questions.map((q) => q.type), ['name', 'date', 'phone', 'text', 'signature'], 'field types are guessed from the labels');
+  assert.ok(r.data.questions.every((q) => q.simple === '' && q.detailed === '' && 'info' in q && 'section' in q), 'plain reader adds no made-up explanations');
+  const { guessType } = require('../src/lib/formParse');
+  assert.strictEqual(guessType('Annual family income'), 'income'); assert.strictEqual(guessType('E-mail address'), 'email'); assert.strictEqual(guessType('முகவரி'), 'address'); assert.strictEqual(guessType('Residential address'), 'address');
+  // the libraries Form Guardian needs are served from this site (PDF reader and worker, PDF writer, fonts for Tamil, Hindi, Malayalam and Telugu answers)
+  for (const u of ['/vendor/pdfjs/build/pdf.min.js', '/vendor/pdfjs/build/pdf.worker.min.js', '/vendor/pdfjs/cmaps/78-EUC-H.bcmap', '/vendor/pdfjs/standard_fonts/FoxitFixed.pfb', '/vendor/pdflib/pdf-lib.min.js', '/vendor/fontkit/fontkit.umd.min.js', '/vendor/regenerator/runtime.js',
+    '/vendor/fonts/tamil/NotoSansTamil_400Regular.ttf', '/vendor/fonts/devanagari/NotoSansDevanagari_400Regular.ttf', '/vendor/fonts/malayalam/NotoSansMalayalam_400Regular.ttf', '/vendor/fonts/telugu/NotoSansTelugu_400Regular.ttf']) {
+    const res = await fetch(B + u); assert.strictEqual(res.status, 200, u + ' is served'); await res.arrayBuffer();
+  }
   r = await call('/api/ai/chat', { method: 'POST', body: { mode: 'steps', message: 'Open the file. Check the name. Sign at the bottom.' } }); assert.deepStrictEqual(r.data.steps, ['Open the file.', 'Check the name.', 'Sign at the bottom.']);
   r = await call('/api/ai/chat', { method: 'POST', body: { mode: 'translate', message: 'EXIT', to: 'ta' } }); assert.strictEqual(r.status, 503); assert.ok(r.data.error.includes('not switched on'));
 

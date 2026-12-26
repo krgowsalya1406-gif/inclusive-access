@@ -625,44 +625,106 @@
     <!-- ================= FORM GUARDIAN ================= -->
     <div class="view" id="view-forms" data-view="forms" hidden>
       <header class="page-head"><h1 id="h-forms" tabindex="-1" data-i18n="nav_forms">Form Guardian</h1>
-        <p class="lead small" data-i18n="forms_lead">Add a photo or scan of a form. It is read on your device, then each question is explained in simple words and you are guided step by step.</p></header>
-      <section class="section" aria-labelledby="frmTitle">
-        <h2 id="frmTitle" data-i18n="forms_step1">1. Add your form</h2>
-        <div class="two-col">
-          <div class="stack">
-            <div class="field"><label for="frmFile" data-i18n="forms_file">Choose a photo or scan (JPG, PNG, WebP, BMP) or a text file</label><input id="frmFile" type="file" accept="image/jpeg,image/png,image/webp,image/bmp,text/plain,.txt" /></div>
-            <div class="field"><label for="frmCam" data-i18n="forms_cam">Or take a photo now (on a phone)</label><input id="frmCam" type="file" accept="image/*" capture="environment" /></div>
+        <p class="lead small" data-i18n="fg_lead">Add a PDF, a photo or a text file of a form. It is read on your device, every question is explained in your language, and you are guided one question at a time. Fillable PDFs can be completed and downloaded.</p></header>
+
+      <section class="section" aria-labelledby="fgH1">
+        <h2 id="fgH1" data-i18n="fg_s1">1. Add your form</h2>
+        <details class="fg-priv" open><summary data-i18n="fg_priv_h">Privacy: what happens to your file</summary>
+          <ul><li data-i18n="fg_priv1">Your file is opened and read on this device. It is not uploaded, saved on the server or shown to anyone.</li>
+          <li data-i18n="fg_priv2">Only the text you see below is sent to the AI service, and only after you tick the box in step 2.</li>
+          <li data-i18n="fg_priv3">Your answers stay in this page. Press Clear everything, or close the page, to remove the file and your answers.</li></ul></details>
+        <div class="fg-grid">
+          <div class="stack fg-col">
+            <input id="frmFile" type="file" hidden accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/bmp,.jpg,.jpeg,.png,.webp,.bmp,text/plain,.txt" />
+            <input id="frmCam" type="file" accept="image/*" capture="environment" hidden />
+            <div class="rd-drop fg-drop" id="fgDrop" data-has="0">
+              <div class="rd-empty" id="fgEmpty">
+                <span class="rd-dico" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-upload"/></svg></span>
+                <p class="rd-drop-h" id="fgDropH" data-i18n="fg_drop_h">Drag and drop your form here</p>
+                <p class="rd-drop-p" data-i18n="fg_drop_p">PDF, JPG, JPEG, PNG, WebP, BMP or TXT, up to 25 MB</p>
+              </div>
+              <div class="fg-chip" id="fgChip" hidden>
+                <span class="fg-ficon" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-form"/></svg></span>
+                <div><strong id="fgName"></strong><span id="fgMeta" class="hint"></span></div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn solid" id="fgChoose"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-upload"/></svg><span data-i18n="fg_choose">Choose file</span></button>
+              <button type="button" class="btn ghost" id="fgTake"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-camera"/></svg><span data-i18n="fg_take">Take photo</span></button>
+              <button type="button" class="btn ghost" id="fgReplace" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-upload"/></svg><span data-i18n="fg_replace">Replace file</span></button>
+              <button type="button" class="btn ghost danger" id="fgRemove" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="fg_remove">Remove file</span></button>
+            </div>
             <div class="field"><label for="frmLang" data-i18n="ocr_lang">Language written on the form</label>
-              <select id="frmLang"><option value="eng" data-i18n="ocr_eng">English</option><option value="tam" data-i18n="ocr_tam">Tamil</option><option value="eng+tam" data-i18n="ocr_both">English and Tamil</option></select></div>
-            <button type="button" class="btn solid" id="frmGo" data-i18n="forms_read">Read the form</button>
+              <select id="frmLang"><option value="eng" data-i18n="ocr_eng">English</option><option value="tam" data-i18n="ocr_tam">Tamil</option><option value="eng+tam" data-i18n="ocr_both">English and Tamil</option></select>
+              <p class="hint" id="frmLangHint" data-i18n="fg_lang_hint">Used when a page has to be read from a picture. Digital PDFs in any language are read directly.</p></div>
+            <button type="button" class="btn solid" id="frmGo" data-i18n="fg_read">Read the form</button>
             <div class="prog" id="frmProg" hidden><progress id="frmProgBar" max="100" value="0" aria-label="Reading progress" data-i18n-aria="ocr_progress"></progress><span id="frmProgTxt"></span></div>
-            <p id="frmStatus" class="hint" role="status" aria-live="polite"></p>
-            <p class="hint" data-i18n="forms_privacy">Your picture never leaves your device. Only the text you see below is sent to the AI service when you ask for an explanation.</p>
+            <p id="frmStatus" class="hint fg-status" role="status" aria-live="polite"></p>
+            <div id="frmRecover" class="btn-row" hidden></div>
           </div>
-          <div class="stack">
-            <figure class="img-prev" id="frmPrevBox" hidden><img id="frmPrev" alt="Preview of your form" data-i18n-alt="forms_prev_alt" /></figure>
-            <div class="field"><label for="frmText" data-i18n="forms_text">Text of the form (you can fix mistakes or paste text here)</label><textarea id="frmText" rows="10"></textarea></div>
-            <div class="btn-row"><button type="button" class="btn solid" id="frmExplain" data-i18n="forms_explain">2. Explain this form</button><button type="button" class="btn ghost" id="frmListenText" data-i18n="listen">Listen</button></div>
+          <div class="stack fg-col">
+            <div class="fg-prev" id="fgPrevBox" hidden>
+              <div class="fg-bar" role="group" aria-labelledby="fgPrevLbl">
+                <span id="fgPrevLbl" class="fg-lbl" data-i18n="fg_preview">Preview</span>
+                <button type="button" class="btn ghost" id="fgPrevPg" data-i18n="fg_prev_pg">Previous page</button>
+                <span id="fgPgInfo" class="hint" role="status" aria-live="polite"></span>
+                <button type="button" class="btn ghost" id="fgNextPg" data-i18n="fg_next_pg">Next page</button>
+                <button type="button" class="btn ghost" id="fgViewToggle" hidden data-i18n="fg_view_filled">Show completed form</button>
+              </div>
+              <div class="fg-canvas-wrap" id="fgCanvasWrap" tabindex="0" role="region" aria-label="Preview of the form page" data-i18n-aria="fg_canvas_aria"><canvas id="fgCanvas" aria-label="Preview of the form page" data-i18n-aria="fg_canvas_aria"></canvas><img id="frmPrev" alt="Preview of your form" data-i18n-alt="forms_prev_alt" hidden /></div>
+            </div>
+            <div class="field"><label for="frmText" data-i18n="fg_text">Text of the form (check it, fix mistakes, or paste text here)</label><textarea id="frmText" rows="12"></textarea></div>
+            <p id="fgExtract" class="hint" role="status"></p>
+            <div class="btn-row"><button type="button" class="btn ghost" id="frmListenText"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="listen">Listen</span></button><button type="button" class="btn ghost" id="fgClearAll"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="fg_clear">Clear everything</span></button></div>
           </div>
         </div>
       </section>
+
+      <section class="section" aria-labelledby="fgH2">
+        <h2 id="fgH2" data-i18n="fg_s2">2. Explain this form</h2>
+        <div class="fg-opts">
+          <div class="field"><label for="fgLang" data-i18n="fg_lang">Explanation language</label>
+            <select id="fgLang"><option value="en">English</option><option value="ta">தமிழ் (Tamil)</option><option value="hi">हिन्दी (Hindi)</option><option value="ml">മലയാളം (Malayalam)</option><option value="te">తెలుగు (Telugu)</option></select></div>
+          <fieldset class="fg-modes"><legend data-i18n="fg_mode">How much detail</legend>
+            <label class="fg-radio"><input type="radio" name="fgMode" value="simple" checked /> <span data-i18n="fg_mode_simple">Simple explanation</span></label>
+            <label class="fg-radio"><input type="radio" name="fgMode" value="detailed" /> <span data-i18n="fg_mode_detailed">Detailed explanation</span></label></fieldset>
+        </div>
+        <label class="fg-consent"><input type="checkbox" id="fgConsent" /> <span data-i18n="fg_consent">I agree to send the text shown above to the AI service to be explained. My file and picture are not sent.</span></label>
+        <div class="btn-row"><button type="button" class="btn solid" id="frmExplain" data-i18n="forms_explain">Explain this form</button></div>
+        <p id="frmExplainMsg" class="hint" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="section tinted" id="frmOut" aria-labelledby="frmOutTitle" tabindex="-1" hidden>
-        <h2 id="frmOutTitle" data-i18n="forms_out">What this form asks</h2>
+        <h2 id="frmOutTitle" data-i18n="fg_s3">3. Answer step by step</h2>
         <p id="frmAiNote" class="notice" role="status" hidden></p>
+        <p id="fgTitle" class="fg-title"></p>
         <p id="frmSummary" class="lead small"></p>
-        <div class="btn-row"><button type="button" class="btn ghost" id="frmReadAll" data-i18n="forms_read_all">Read everything aloud</button><button type="button" class="btn ghost" id="frmStop" data-i18n="stop">Stop</button></div>
         <div id="frmWarn" class="notice" role="note" hidden></div>
-        <h3 data-i18n="forms_qs">Questions explained</h3>
-        <ol id="frmQs" class="q-list"></ol>
-        <div class="btn-row"><button type="button" class="btn solid" id="frmCheck" data-i18n="forms_check">Check what is missing</button></div>
-        <div id="frmMissing" class="notice" role="status" aria-live="polite" tabindex="-1" hidden></div>
-        <h3 id="wizTitle" data-i18n="forms_wiz">Step-by-step help</h3>
-        <div class="wizard" id="frmWiz" aria-labelledby="wizTitle">
+        <div class="fg-audio btn-row" role="group" aria-labelledby="fgAudioL">
+          <span id="fgAudioL" class="fg-lbl" data-i18n="fg_audio">Audio</span>
+          <button type="button" class="btn ghost" id="fgPause"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg><span data-i18n="pause">Pause</span></button>
+          <button type="button" class="btn ghost" id="fgRepeat" data-i18n="fg_repeat">Repeat</button>
+          <button type="button" class="btn ghost" id="frmStop" data-i18n="stop">Stop</button>
+          <label class="fg-rate"><span data-i18n="fg_speed">Speed</span> <select id="fgRate"><option value="0.7">0.7×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
+          <button type="button" class="btn ghost" id="frmReadAll" data-i18n="forms_read_all">Read everything aloud</button>
+        </div>
+        <div class="wizard" id="frmWiz" aria-labelledby="frmOutTitle">
           <div class="prog"><progress id="wizBar" max="1" value="0" aria-label="Form progress" data-i18n-aria="forms_progress"></progress><span id="wizTxt"></span></div>
-          <div class="wiz-card" id="wizCard"></div>
-          <div class="btn-row"><button type="button" class="btn ghost" id="wizBack" data-i18n="back">Back</button><button type="button" class="btn solid" id="wizNext" data-i18n="next">Next</button></div>
+          <div class="wiz-card" id="wizCard" aria-live="polite"></div>
+          <div class="btn-row fg-nav"><button type="button" class="btn ghost" id="wizBack" data-i18n="back">Back</button><button type="button" class="btn ghost" id="wizSkip" data-i18n="fg_skip">Skip</button><button type="button" class="btn solid" id="wizNext" data-i18n="next">Next</button>
+            <button type="button" class="btn ghost" id="fgSave" data-i18n="fg_save">Save progress</button></div>
+          <p id="fgSaveMsg" class="hint" role="status" aria-live="polite"></p>
         </div>
         <div id="frmStepsBox" hidden><h3 data-i18n="forms_steps">Before you submit</h3><ol id="frmSteps" class="steps-list"></ol></div>
+      </section>
+
+      <section class="section" id="fgFill" aria-labelledby="fgH4" tabindex="-1" hidden>
+        <h2 id="fgH4" data-i18n="fg_s4">4. Complete the PDF</h2>
+        <p id="fgFillInfo" class="notice" role="note"></p>
+        <div id="fgMap" class="fg-map"></div>
+        <div class="btn-row"><button type="button" class="btn solid" id="fgPreviewFill"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-image"/></svg><span data-i18n="fg_preview_fill">Preview completed form</span></button>
+          <button type="button" class="btn solid" id="fgDownload"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-i18n="fg_download">Download completed PDF</span></button></div>
+        <p id="fgFillMsg" class="hint" role="status" aria-live="polite"></p>
       </section>
     </div>
 
@@ -1695,6 +1757,8 @@
   <script src="tools.js"></script>
   <script src="speech-ui.js"></script>
   <script src="modules.js"></script>
+  <script src="i18n-forms.js"></script>
+  <script src="formguardian.js"></script>
   <script src="life.js"></script>
   <script src="activity.js"></script>
   <script src="assistant.js"></script>

@@ -19,6 +19,7 @@
   const sentences = (text) => String(text).replace(/[ \t]+/g, ' ').split(/\n{2,}|(?<=[.!?\u0964])\s+/).map((s) => s.trim()).filter(Boolean);
   const cfgP = { p: null };
   const config = () => (cfgP.p ||= api('/auth/config').catch(() => ({ aiEnabled: false, unknown: true })));
+  IA.config = config;
   // A short private history line. Titles only: never the content of a form, photo or text.
   async function logActivity(kind, title) { if (IA.user) { try { await api('/activity', { method: 'POST', body: { kind, title } }); } catch { /* history is optional */ } } }
   const scripts = {};
@@ -112,104 +113,10 @@
     show(p, label) { $(box).hidden = false; $(bar).value = p; $(txt).textContent = label; },
     hide() { $(box).hidden = true; }
   });
+  IA.runOcr = runOcr;   // Form Guardian (formguardian.js) reads scanned PDF pages with the same OCR worker
   const imgOk = /^image\//;
   function preview(fig, img, blob) { if (img.dataset.url) URL.revokeObjectURL(img.dataset.url); const u = URL.createObjectURL(blob); img.dataset.url = u; img.src = u; fig.hidden = false; }
   const ocrError = (e) => (e && /load|network|fetch/i.test(e.message || '') ? t('ocr_err_load') : t('ocr_err'));
-
-  /* ================= Form Guardian ================= */
-  const frm = { blob: null, questions: [], answers: [], step: 0, steps: [], summary: '' };
-  function pickFormFile(e) {
-    const f = e.target.files[0]; if (!f) return;
-    $('#frmStatus').textContent = '';
-    if (/^text\/plain/.test(f.type) || /\.txt$/i.test(f.name)) {
-      if (f.size > 200000) { $('#frmStatus').textContent = t('forms_big'); return; }
-      f.text().then((x) => { $('#frmText').value = x.slice(0, 8000); frm.blob = null; $('#frmStatus').textContent = t('forms_text_loaded'); });
-    } else if (imgOk.test(f.type)) { frm.blob = f; preview($('#frmPrevBox'), $('#frmPrev'), f); $('#frmStatus').textContent = t('forms_ready'); }
-    else $('#frmStatus').textContent = t('forms_type');
-    if (e.target.id === 'frmFile') $('#frmCam').value = ''; else $('#frmFile').value = '';
-  }
-  $('#frmFile').addEventListener('change', pickFormFile); $('#frmCam').addEventListener('change', pickFormFile);
-  $('#frmGo').onclick = async () => {
-    if (!frm.blob) { $('#frmStatus').textContent = t('forms_need_file'); $('#frmFile').focus(); return; }
-    const btn = $('#frmGo'); busy(btn, true); $('#frmStatus').textContent = '';
-    try {
-      const r = await runOcr(frm.blob, $('#frmLang').value, progUi('#frmProg', '#frmProgBar', '#frmProgTxt'));
-      $('#frmText').value = r.text;
-      $('#frmStatus').textContent = !r.text ? t('ocr_none') : r.confidence < 60 ? t('ocr_low') : t('forms_read_done');
-      if (r.text) $('#frmText').focus();
-    } catch (e) { console.error(e); $('#frmStatus').textContent = ocrError(e); }
-    finally { busy(btn, false); }
-  };
-  $('#frmListenText').onclick = () => { const v = $('#frmText').value.trim(); v ? IA.speak(v, t('forms_title_short'), scriptLang(v, IA.prefs.lang)) : toast(t('nothing_copy')); };
-
-  const reqBadge = (q) => (q.required ? `<span class="badge">${esc(t('required'))}</span>` : '');
-  function renderQuestions() {
-    $('#frmQs').innerHTML = frm.questions.map((q, i) => `<li data-i="${i}">
-      <p class="q-title">${esc(q.question)}${reqBadge(q)}</p>
-      ${q.simple ? `<p class="q-simple">${esc(q.simple)}</p>` : ''}${q.example ? `<p class="q-ex">${esc(t('example'))}: ${esc(q.example)}</p>` : ''}
-      <div class="field"><label for="ans${i}">${esc(t('forms_answer'))}</label><input id="ans${i}" data-i="${i}" value="${esc(frm.answers[i] || '')}" autocomplete="off" /></div>
-      <div class="btn-row"><button type="button" class="btn ghost" data-listen="${i}">${esc(t('listen'))}</button></div></li>`).join('');
-  }
-  $('#frmQs').addEventListener('input', (e) => { if (e.target.dataset.i !== undefined && e.target.tagName === 'INPUT') { frm.answers[+e.target.dataset.i] = e.target.value; e.target.closest('li').classList.remove('missing'); if (frm.step === +e.target.dataset.i && $('#wizAns')) $('#wizAns').value = e.target.value; } });
-  $('#frmQs').addEventListener('click', (e) => { const b = e.target.closest('[data-listen]'); if (b) { const q = frm.questions[+b.dataset.listen]; IA.speak([q.question, q.simple].filter(Boolean).join('. '), t('forms_title_short')); } });
-  const missingList = () => frm.questions.map((q, i) => ({ q, i })).filter((x) => x.q.required && !String(frm.answers[x.i] || '').trim());
-  function checkMissing() {
-    const miss = missingList(); const box = $('#frmMissing');
-    $$('#frmQs li').forEach((li) => li.classList.toggle('missing', miss.some((m) => m.i === +li.dataset.i)));
-    box.classList.toggle('warn', miss.length > 0); box.hidden = false;
-    const anyReq = frm.questions.some((q) => q.required);
-    box.innerHTML = miss.length ? `<strong>${esc(t('forms_missing', { n: miss.length }))}</strong><ul>${miss.map((m) => `<li>${esc(m.q.question)}</li>`).join('')}</ul>`
-      : esc(anyReq ? t('forms_none_missing') : t('forms_no_required'));
-    return miss;
-  }
-  $('#frmCheck').onclick = () => { checkMissing(); $('#frmMissing').focus(); };
-  function renderWiz() {
-    const n = frm.questions.length; if (!n) { $('#frmWiz').hidden = true; return; }
-    $('#frmWiz').hidden = false;
-    const i = Math.min(frm.step, n); const done = i >= n;
-    $('#wizBar').max = n; $('#wizBar').value = Math.min(i + (done ? 0 : 1), n); $('#wizTxt').textContent = done ? t('forms_wiz_done') : t('forms_wiz_n', { i: i + 1, n });
-    $('#wizBack').disabled = i === 0; $('#wizNext').textContent = i >= n - 1 && !done ? t('forms_wiz_finish') : t('next'); $('#wizNext').disabled = done;
-    if (done) {
-      const miss = missingList();
-      $('#wizCard').innerHTML = miss.length ? `<h4>${esc(t('forms_missing', { n: miss.length }))}</h4><ul>${miss.map((m) => `<li>${esc(m.q.question)}</li>`).join('')}</ul>` : `<h4>${esc(t('forms_all_done'))}</h4><p>${esc(t('forms_check_again'))}</p>`;
-      return;
-    }
-    const q = frm.questions[i];
-    $('#wizCard').innerHTML = `<h4>${esc(q.question)}${reqBadge(q)}</h4>${q.simple ? `<p>${esc(q.simple)}</p>` : ''}${q.example ? `<p class="q-ex">${esc(t('example'))}: ${esc(q.example)}</p>` : ''}
-      <div class="field"><label for="wizAns">${esc(t('forms_answer'))}</label><input id="wizAns" value="${esc(frm.answers[i] || '')}" autocomplete="off" /></div>
-      <div class="btn-row"><button type="button" class="btn ghost" id="wizListen">${esc(t('listen'))}</button></div>`;
-    $('#wizAns').addEventListener('input', (e) => { frm.answers[i] = e.target.value; const f = $('#ans' + i); if (f) f.value = e.target.value; });
-    $('#wizListen').onclick = () => IA.speak([q.question, q.simple, q.example && `${t('example')}: ${q.example}`].filter(Boolean).join('. '), t('forms_title_short'));
-  }
-  $('#wizNext').onclick = () => { frm.step++; renderWiz(); (frm.step >= frm.questions.length ? $('#wizCard h4') : $('#wizAns')).focus?.(); };
-  $('#wizBack').onclick = () => { frm.step = Math.max(0, frm.step - 1); renderWiz(); $('#wizAns')?.focus(); };
-  $('#frmReadAll').onclick = () => {
-    const parts = [frm.summary, ...frm.questions.map((q, i) => `${i + 1}. ${q.question}. ${q.simple || ''}`), ...frm.steps];
-    const v = parts.filter(Boolean).join(' ');
-    v ? IA.speak(v, t('forms_title_short')) : toast(t('nothing_copy'));
-  };
-  $('#frmStop').onclick = IA.stopSpeaking;
-  $('#frmExplain').onclick = async () => {
-    const text = $('#frmText').value.trim();
-    if (text.length < 10) { $('#frmStatus').textContent = t('forms_need_text'); $('#frmText').focus(); return; }
-    const btn = $('#frmExplain'); busy(btn, true); $('#frmStatus').innerHTML = spinner(t('forms_working'));
-    try {
-      const r = await api('/ai/chat', { method: 'POST', body: { mode: 'form', message: text, lang: IA.prefs.lang } });
-      frm.questions = r.questions || []; frm.answers = frm.questions.map(() => ''); frm.step = 0; frm.steps = r.steps || []; frm.summary = r.summary || '';
-      $('#frmSummary').textContent = frm.summary;
-      const note = $('#frmAiNote'); note.hidden = r.ai; note.textContent = r.ai ? '' : t('forms_no_ai');
-      const warn = $('#frmWarn'); const ws = (r.warnings || []).filter((w) => r.ai || !/AI service is not switched on/.test(w));
-      warn.hidden = !ws.length; warn.innerHTML = ws.length ? `<strong>${esc(t('forms_check_these'))}</strong><ul>${ws.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
-      renderQuestions(); renderWiz(); $('#frmMissing').hidden = true;
-      $('#frmStepsBox').hidden = !(r.ai && frm.steps.length); $('#frmSteps').innerHTML = r.ai ? frm.steps.map((s) => `<li>${esc(s)}</li>`).join('') : '';
-      $('#frmOut').hidden = false;
-      $('#frmStatus').textContent = frm.questions.length ? t('forms_found', { n: frm.questions.length }) : t('forms_none_found');
-      $('#frmOut').focus();
-      logActivity('form', t('act_form'));
-      if (IA.prefs.readingMode === 'focus' && frm.questions.length) openFocus(frm.questions.map((q) => [q.question, q.simple].filter(Boolean).join('. ')), t('forms_title_short'));
-    } catch (e) { $('#frmStatus').textContent = e.message; }
-    finally { busy(btn, false); }
-  };
 
   /* ================= World Reader ================= */
   const rd = { blob: null, stream: null };

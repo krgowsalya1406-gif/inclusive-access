@@ -3,7 +3,7 @@ const router = require('express').Router();
 const db = require('../db');
 const wrap = require('../middleware/wrap');
 
-const LANGS = { en: 'English', hi: 'Hindi', ta: 'Tamil' };
+const LANGS = { en: 'English', hi: 'Hindi', ta: 'Tamil', ml: 'Malayalam', te: 'Telugu' };
 
 // What the site can do. The assistant uses this to explain features and to point people to the right page.
 const FEATURES = [
@@ -117,21 +117,26 @@ async function simplify(req, res) {
   }
 }
 
-const { parseForm, splitSentences } = require('../lib/formParse');
+const { parseForm, splitSentences, guessType, TYPES } = require('../lib/formParse');
 const aiFail = (res, e, what) => { console.error(what + ' error:', e.message); res.status(502).json({ error: `The AI service could not ${what} right now. Please try again.` }); };
 const textOf = (req, max) => String(req.body.message || '').trim().slice(0, max);
 const jsonOf = (txt) => JSON.parse(String(txt).replace(/^```(?:json)?\s*|\s*```$/g, ''));
 
-// Form Guardian: explains the questions of a form that was read by OCR (the text, not the picture, is sent here)
+// Form Guardian: explains the questions of a form. The text was read on the user's device (digital PDF text or OCR) and is
+// sent only after the user agreed. The original questions are copied as written; only the explanations use the chosen language.
 async function formHelp(req, res) {
   const text = textOf(req, 8000); const lang = LANGS[req.body.lang] || 'English';
   if (text.length < 10) return res.status(400).json({ error: 'I could not find enough text in the form. Try a clearer photo.' });
   if (!process.env.GEMINI_API_KEY) return res.json({ ...parseForm(text), ai: false });
+  const part = Number(req.body.part) > 1 ? ' This is a later part of the same form.' : '';
   try {
-    const out = await gemini(`You help people with disabilities fill in official forms. The text below was read from a form by OCR and may contain small errors. Reply ONLY with JSON: {"summary": one or two plain sentences saying what this form is for, "questions": [{"question": the field or question as written, "simple": what it asks in very simple ${lang}, "required": true only if the form says it is required or mandatory (stars, the word required), else false, "example": a short example answer or "" if you cannot give a safe one}], "steps": [short numbered-style instructions in order, in simple ${lang}], "warnings": [things to check carefully, such as signatures, documents to attach, deadlines mentioned in the text]}. Use only what the text says. Never invent deadlines, fees or rules. Write all explanations in ${lang}.`, [{ role: 'user', parts: [{ text }] }], 2400, true);
+    const out = await gemini(`You help people, including people with disabilities and people who find forms hard, to fill in forms. The text below was read from a form (a PDF or a photo) and may contain small reading errors, page numbers or repeated headers.${part} Reply ONLY with JSON: {"title": the form's title as written or "", "summary": one or two plain sentences in ${lang} saying what this form is for, "questions": [{"question": the field or question copied EXACTLY as written in the form, in the form's own language, never translated, "section": the heading of the section it belongs to as written or "", "simple": what it asks, in very simple ${lang}, "detailed": in ${lang}, why a form usually asks this and what kind of answer is expected, in one to three short sentences, "info": in ${lang}, what the person needs to have ready or know to answer, or "", "required": true only if the form itself says it is required or mandatory (stars, the word required or mandatory), else false, "type": one of text, name, date, address, phone, email, number, income, id, choice, yesno, signature, other, "options": [the choices written on the form if it is a choice, else []], "example": a short, obviously fictional example of the format (such as 25/03/1990 for a date) or "" if you cannot give a safe one}], "steps": [short instructions in order, in simple ${lang}], "warnings": [things to check carefully, such as signatures, documents to attach, or deadlines that the text states, in ${lang}]}. List questions in the order they appear. Do not list headings, instructions or office-use-only boxes as questions. Use only what the text says. Never invent deadlines, fees, documents or rules, and never promise that the form will be accepted. If something is unclear, say it is unclear.`, [{ role: 'user', parts: [{ text }] }], 7000, true);
     const j = jsonOf(out);
-    res.json({ summary: String(j.summary || ''), questions: (Array.isArray(j.questions) ? j.questions : []).slice(0, 60).map((q) => ({ question: String(q.question || '').slice(0, 200), simple: String(q.simple || '').slice(0, 400), required: q.required === true, example: String(q.example || '').slice(0, 120) })).filter((q) => q.question),
-      steps: (Array.isArray(j.steps) ? j.steps : []).slice(0, 40).map((x) => String(x).slice(0, 300)), warnings: (Array.isArray(j.warnings) ? j.warnings : []).slice(0, 10).map((x) => String(x).slice(0, 300)), ai: true });
+    const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+    res.json({ title: str(j.title, 200), summary: str(j.summary, 600),
+      questions: (Array.isArray(j.questions) ? j.questions : []).slice(0, 50).map((q) => ({ question: str(q.question, 240), section: str(q.section, 120), simple: str(q.simple, 500), detailed: str(q.detailed, 700), info: str(q.info, 300),
+        required: q.required === true, type: TYPES.includes(q.type) ? q.type : guessType(q.question), options: (Array.isArray(q.options) ? q.options : []).slice(0, 20).map((o) => str(o, 80)).filter(Boolean), example: str(q.example, 120) })).filter((q) => q.question),
+      steps: (Array.isArray(j.steps) ? j.steps : []).slice(0, 40).map((x) => str(x, 300)), warnings: (Array.isArray(j.warnings) ? j.warnings : []).slice(0, 10).map((x) => str(x, 300)), ai: true });
   } catch (e) { aiFail(res, e, 'explain this form'); }
 }
 

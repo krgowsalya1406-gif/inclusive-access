@@ -74,6 +74,11 @@ app.use('/vendor/tesseract', express.static(nm('tesseract.js/dist'), vendor));
 app.use('/vendor/tesseract-core', express.static(nm('tesseract.js-core'), vendor));
 app.use('/vendor/tessdata', express.static(nm('@tesseract.js-data/eng/4.0.0_best_int'), vendor));
 app.use('/vendor/tessdata', express.static(nm('@tesseract.js-data/tam/4.0.0_best_int'), vendor));
+app.use('/vendor/pdfjs', express.static(nm('pdfjs-dist'), vendor));
+app.use('/vendor/pdflib', express.static(nm('pdf-lib/dist'), vendor));
+app.use('/vendor/fontkit', express.static(nm('@pdf-lib/fontkit/dist'), vendor));
+for (const sc of ['tamil', 'devanagari', 'malayalam', 'telugu']) app.use('/vendor/fonts/' + sc, express.static(nm('@expo-google-fonts/noto-sans-' + sc + '/400Regular'), vendor)); // fonts for typing answers onto PDFs
+app.use('/vendor/regenerator', express.static(nm('regenerator-runtime'), vendor)); // needed by pdf-lib's font shaper for Indic scripts
 app.use('/vendor/leaflet', express.static(nm('leaflet/dist'), vendor));
 app.use('/vendor/axe', express.static(nm('axe-core'), vendor));
 app.use(express.static(path.join(__dirname, 'public')));

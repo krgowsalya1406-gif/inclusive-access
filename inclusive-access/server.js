@@ -20,6 +20,7 @@ app.use(helmet({ referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, 
   ...d,
   'script-src': [...d['script-src'], "'wasm-unsafe-eval'"],
   'worker-src': ["'self'", 'blob:'],
+  'media-src': ["'self'", 'blob:'], // spoken Tamil and Hindi from the voice service
   'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
   'connect-src': ["'self'", 'blob:', 'data:', 'https://overpass-api.de', 'https://overpass.kumi.systems', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de']
 } } }));

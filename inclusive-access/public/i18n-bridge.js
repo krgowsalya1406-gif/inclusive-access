@@ -2,7 +2,7 @@
    by a native speaker. Hindi covers the main labels, buttons and messages; anything else falls back to English. */
 Object.assign(I18N.en, {
   bg_needs: 'Basic Needs', bg_food: 'Food and Drinks', bg_feelings: 'Feelings and Emotions', bg_medical: 'Medical and Health', bg_emergency: 'Emergency', bg_family: 'Family and Relationships', bg_school: 'Education', bg_travel: 'Travel', bg_daily: 'Daily Activities', bg_social: 'Social Communication',
-  br2_lead: 'Build a sentence from picture cards or by typing, then have it spoken or shown full screen. Works in English, Tamil and Hindi.',
+  br2_lead: 'Build a sentence from picture cards or by typing.',
   bridge_groups: 'Card groups', br2_jump: 'On this page', br2_j_sentence: 'Build a sentence', br2_j_cards: 'Picture cards', br2_j_mine: 'My cards', br2_j_saved: 'Saved sentences', br2_j_listen: 'Listen',
   br2_build: 'Build a sentence', br2_strip: 'Cards in my sentence', br2_fullscreen: 'Show full screen', br2_save_sentence: 'Save sentence',
   br2_sugg: 'Suggested sentences', br2_sugg_note: 'Suggestions come from simple built-in rules, not from AI. Accept one, change it, or ignore it.',
@@ -33,7 +33,7 @@ Object.assign(I18N.en, {
 });
 Object.assign(I18N.ta, {
   bg_needs: 'அடிப்படைத் தேவைகள்', bg_food: 'உணவு மற்றும் பானங்கள்', bg_feelings: 'உணர்வுகள்', bg_medical: 'மருத்துவம் மற்றும் உடல்நலம்', bg_emergency: 'அவசரம்', bg_family: 'குடும்பம் மற்றும் உறவுகள்', bg_school: 'கல்வி', bg_travel: 'பயணம்', bg_daily: 'தினசரிச் செயல்கள்', bg_social: 'சமூக உரையாடல்',
-  br2_lead: 'படக் கட்டங்கள் அல்லது தட்டச்சு மூலம் ஒரு வாக்கியத்தை உருவாக்கி, அதைப் பேசச் செய்யலாம் அல்லது முழுத்திரையில் காட்டலாம். ஆங்கிலம், தமிழ், இந்தியில் செயல்படும்.',
+  br2_lead: 'படக் கட்டங்கள் அல்லது தட்டச்சு மூலம் ஒரு வாக்கியத்தை உருவாக்குங்கள்.',
   br2_jump: 'இந்தப் பக்கத்தில்', br2_j_sentence: 'வாக்கியம் உருவாக்கு', br2_j_cards: 'படக் கட்டங்கள்', br2_j_mine: 'என் கட்டங்கள்', br2_j_saved: 'சேமித்த வாக்கியங்கள்', br2_j_listen: 'கேள்',
   br2_build: 'வாக்கியம் உருவாக்கு', br2_strip: 'என் வாக்கியத்தில் உள்ள கட்டங்கள்', br2_fullscreen: 'முழுத்திரையில் காட்டு', br2_save_sentence: 'வாக்கியத்தைச் சேமி',
   br2_sugg: 'பரிந்துரைக்கப்படும் வாக்கியங்கள்', br2_sugg_note: 'இந்தப் பரிந்துரைகள் எளிய உள்ளமைந்த விதிகளிலிருந்து வருகின்றன, செயற்கை நுண்ணறிவிலிருந்து அல்ல. ஏற்கலாம், மாற்றலாம் அல்லது தவிர்க்கலாம்.',
@@ -66,7 +66,7 @@ Object.assign(I18N.hi, {
   br2_s_speak: 'बोलें: {text}', br2_s_use: 'मेरे वाक्य में उपयोग करें: {text}', br2_s_use_b: 'उपयोग करें', br2_s_show: 'पूरी स्क्रीन पर दिखाएँ: {text}', br2_s_edit: 'बदलें: {text}', br2_s_del: 'हटाएँ: {text}', br2_s_del_q: 'क्या वाक्य "{text}" हटाएँ?',
   br2_say_card: 'बोलें: {name}', br2_fav_card: 'पसंदीदा: {name}', br2_edit_card: 'कार्ड बदलें: {name}', br2_up: '{name} को ऊपर ले जाएँ', br2_down: '{name} को नीचे ले जाएँ', br2_remove: '{name} हटाएँ', br2_del_q: 'क्या कार्ड "{name}" हटाएँ? यह वापस नहीं होगा।',
   bg_needs: 'बुनियादी ज़रूरतें', bg_food: 'खाना और पेय', bg_feelings: 'भावनाएँ', bg_medical: 'चिकित्सा और स्वास्थ्य', bg_emergency: 'आपातकाल', bg_family: 'परिवार और रिश्ते', bg_school: 'शिक्षा', bg_travel: 'यात्रा', bg_daily: 'दैनिक गतिविधियाँ', bg_social: 'सामाजिक संवाद',
-  br2_lead: 'चित्र कार्ड या टाइप करके वाक्य बनाइए, फिर उसे बोलकर सुनाइए या पूरी स्क्रीन पर दिखाइए। अंग्रेज़ी, तमिल और हिन्दी में काम करता है।',
+  br2_lead: 'चित्र कार्ड या टाइप करके वाक्य बनाइए।',
   br2_j_sentence: 'वाक्य बनाइए', br2_j_cards: 'चित्र कार्ड', br2_j_mine: 'मेरे कार्ड', br2_j_saved: 'सहेजे वाक्य', br2_j_listen: 'सुनिए',
   br2_build: 'वाक्य बनाइए', br2_fullscreen: 'पूरी स्क्रीन पर दिखाएँ', br2_save_sentence: 'वाक्य सहेजें', br2_sugg: 'सुझाए गए वाक्य', br2_accept: 'स्वीकार', br2_edit: 'बदलें', br2_reject: 'अस्वीकार',
   br2_cards: 'चित्र कार्ड', br2_profile: 'त्वरित प्रोफ़ाइल', br2_p_all: 'सभी कार्ड', br2_p_home: 'घर', br2_p_hospital: 'अस्पताल', br2_p_school: 'स्कूल / कॉलेज', br2_p_travel: 'यात्रा', br2_p_emergency: 'आपातकाल',

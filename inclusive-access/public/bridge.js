@@ -1,6 +1,6 @@
 /* Communication Bridge: an AAC (augmentative and alternative communication) page.
    Sentence builder, picture cards (cards are in bridge-data.js), rule-based sentence suggestions, custom cards, favourite
-   sentences, "listen to the other person", full-screen mode and quick profiles.
+   sentences, "listen to the other person", full-screen mode.
    Where things are kept: custom cards on this device by default (key ia_cards) or in the account when signed in (/api/cards);
    favourites, favourite sentences and settings on this device only (key ia_bridge).
    Microphone audio is never recorded or sent by this site. The suggestions are fixed rules, not AI. */
@@ -13,7 +13,6 @@
   const ENNAMES = { en: 'English', ta: 'Tamil', hi: 'Hindi' };
   const CATS = D.cats, KEY = 'ia_bridge';
   const normCat = (c) => (CATS.includes(c) || c === 'general' ? c : (D.legacyCats[c] || 'needs')); // older saved items keep working
-  const PROFILE_IDS = ['home', 'hospital', 'school', 'travel', 'emergency'];
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const ic = (n) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="#l-${n}"/></svg>`;
 
@@ -26,7 +25,7 @@
     ['I need medical assistance.', 'எனக்கு மருத்துவ உதவி தேவை.', 'मुझे चिकित्सा सहायता चाहिए।', 'medical']
   ];
   const stored = store.get(KEY, {}) || {};
-  const S = { lang: 'en', profile: '', group: 'needs', favs: [], sentences: null, big: false, bsize: 'm', hc: false, fsAuto: false, hearLang: 'en', ...stored };
+  const S = { lang: 'en', group: 'needs', favs: [], sentences: null, big: false, bsize: 'm', hc: false, fsAuto: false, hearLang: 'en', ...stored };
   if (!LANGS.includes(S.lang)) S.lang = 'en'; if (!LANGS.includes(S.hearLang)) S.hearLang = 'en';
   if (!Array.isArray(S.favs)) S.favs = [];
   if (!Array.isArray(S.sentences)) S.sentences = SEED.map((x) => ({ id: uid(), text: x[0], lang: 'en', cat: x[3], tr: [x[0], x[1], x[2]] }));
@@ -152,21 +151,12 @@
   $('#brAuto').checked = store.get('ia_bauto', false); $('#brAuto').onchange = (e) => store.set('ia_bauto', e.target.checked);
   $$('input[name=brLang]').forEach((r) => r.addEventListener('change', () => { if (!r.checked) return; S.lang = r.value; persist(); renderQuick(); renderCards(); renderSugg(); renderMine(); }));
 
-  /* ---------- profiles, categories, search, grid ---------- */
+  /* ---------- categories, search, grid ---------- */
   const catLabel = (c) => t(c === 'general' ? 'br2_general' : 'bg_' + c);
-  function renderProfiles() {
-    $('#brProfiles').innerHTML = [`<button type="button" data-p="" aria-pressed="${!S.profile}">${esc(t('br2_p_all'))}</button>`].concat(PROFILE_IDS.map((p) => `<button type="button" data-p="${p}" aria-pressed="${S.profile === p}">${esc(t('br2_p_' + p))}</button>`)).join('');
-  }
-  $('#brProfiles').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-p]'); if (!b) return; S.profile = b.dataset.p; S.group = S.profile ? 'profile' : (S.group === 'profile' ? 'needs' : S.group); persist();
-    br.q = ''; $('#brSearch').value = ''; renderProfiles(); renderCards();
-    say('#brStatus', S.profile ? 'br2_p_on' : 'br2_p_off', { name: S.profile ? t('br2_p_' + S.profile) : '' });
-  });
-  const groups = () => (S.profile ? ['profile'] : []).concat(['favs', 'words'], CATS, ['mine']);
-  const groupLabel = (g) => (g === 'profile' ? t('br2_profile_cards', { name: t('br2_p_' + S.profile) }) : g === 'favs' ? t('br2_favs') : g === 'words' ? t('br2_words') : g === 'mine' ? t('br2_mine_tab') : t('bg_' + g));
+  const groups = () => ['favs', 'words'].concat(CATS, ['mine']);
+  const groupLabel = (g) => (g === 'favs' ? t('br2_favs') : g === 'words' ? t('br2_words') : g === 'mine' ? t('br2_mine_tab') : t('bg_' + g));
   function cardsFor(g) {
     const A = all();
-    if (g === 'profile') { const ids = D.profiles[S.profile] || []; return ids.map((id) => A.find((c) => c.builtin && c.id === id && c.cat !== 'words')).filter(Boolean).concat(A.filter((c) => !c.builtin && c.favourite)); }
     if (g === 'favs') return A.filter(isFav);
     if (g === 'words') return A.filter((c) => c.builtin && c.cat === 'words');
     if (g === 'mine') return A.filter((c) => !c.builtin);
@@ -179,7 +169,6 @@
   }
   let shown = [];
   function renderCards() {
-    if (S.group === 'profile' && !S.profile) S.group = 'needs';
     if (!groups().includes(S.group)) S.group = 'needs';
     $('#brTabs').innerHTML = groups().map((g) => `<button type="button" data-g="${g}" aria-pressed="${g === S.group && br.q === ''}">${esc(groupLabel(g))}</button>`).join('');
     const sr = searchCards(br.q); shown = sr || cardsFor(S.group); const l = lang();
@@ -450,7 +439,7 @@
   /* ---------- page wiring ---------- */
   $$('[data-jump]').forEach((b) => b.addEventListener('click', () => { const el = document.getElementById(b.dataset.jump); if (!el) return; el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); }));
   function renderStatic() {
-    applyLook(); renderQuick(); fillCats($('#brfCat'), false); fillCats($('#brsCat'), true); renderProfiles(); renderCards(); renderMine(); renderSentences(); renderStrip(); renderSugg();
+    applyLook(); renderQuick(); fillCats($('#brfCat'), false); fillCats($('#brsCat'), true); renderCards(); renderMine(); renderSentences(); renderStrip(); renderSugg();
     $('#brBig').checked = !!S.big; const r = $(`input[name=brLang][value=${lang()}]`); if (r) r.checked = true; const h = $(`input[name=brHearLang][value=${S.hearLang}]`); if (h) h.checked = true;
   }
   function enter() { renderStatic(); loadMine(); }

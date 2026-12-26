@@ -1626,20 +1626,42 @@
       <header class="page-head"><h1 id="h-captions" tabindex="-1" data-i18n="nav_captions">Live Captions</h1>
         <p class="lead small" data-i18n="cp_lead">Turn the speech around you into text as it is spoken.</p></header>
       <div class="notice" role="note" data-i18n="cp_privacy">Your browser's speech service does the listening. In Chrome and Edge the audio is sent to that browser's provider, so avoid private conversations. Nothing is sent to Inclusive Access. Captions can contain mistakes.</div>
-      <section class="section" aria-labelledby="cpT">
+      <section class="section cp" aria-labelledby="cpT">
         <h2 id="cpT" class="sr" data-i18n="nav_captions">Live Captions</h2>
-        <div class="field"><label for="cpLang" data-i18n="cp_lang">Language being spoken</label><select id="cpLang"><option value="en-IN">English (India)</option><option value="ta-IN">தமிழ் (Tamil)</option><option value="hi-IN">हिन्दी (Hindi)</option></select></div>
-        <div class="field"><label for="cpSize" data-i18n="cp_size">Caption size</label><input id="cpSize" type="range" min="1" max="3" step="0.25" value="1.5" /></div>
-        <div class="btn-row big-btns"><button type="button" class="btn solid large" id="cpGo"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg> <span id="cpGoTxt" data-i18n="cp_start">Start captions</span></button></div>
-        <p id="cpStatus" role="status" aria-live="polite" data-i18n="cp_idle">Not listening.</p>
-        <div id="cpLive" class="caption-live" aria-live="off"></div>
-        <h3 data-i18n="cp_transcript">Transcript</h3>
-        <div role="log" aria-live="polite" aria-label="Transcript"><ol id="cpLog" class="caption-log"></ol></div>
-        <div class="btn-row"><button type="button" class="btn ghost" id="cpCopy" data-i18n="copy">Copy</button>
-          <button type="button" class="btn ghost" id="cpDl" data-i18n="cp_dl">Download as text</button>
-          <button type="button" class="btn ghost" id="cpSave" data-i18n="cp_save">Save on this device</button>
+        <div class="cp-panel">
+          <div class="cp-row">
+            <div class="field"><label for="cpLang" data-i18n="cp_lang">Language being spoken</label><select id="cpLang"><option value="en-IN">English (India)</option><option value="ta-IN">தமிழ் (Tamil)</option><option value="hi-IN">हिन्दी (Hindi)</option></select>
+              <p class="hint" data-i18n="cp2_langhint">Which languages work depends on your browser.</p></div>
+            <div class="field"><span id="cpSizeL" class="cp-lbl" data-i18n="cp_size">Caption size</span>
+              <div class="cp-sizes" role="group" aria-labelledby="cpSizeL">
+                <button type="button" class="cp-size" data-size="s" aria-pressed="false" data-i18n="cp2_s">Small</button>
+                <button type="button" class="cp-size" data-size="m" aria-pressed="true" data-i18n="cp2_m">Medium</button>
+                <button type="button" class="cp-size" data-size="l" aria-pressed="false" data-i18n="cp2_l">Large</button>
+                <button type="button" class="cp-size" data-size="xl" aria-pressed="false" data-i18n="cp2_xl">Extra large</button>
+              </div>
+              <label class="switch cp-hc"><input type="checkbox" id="cpHc" /><span data-i18n="cp2_hc">High contrast captions</span></label></div>
+          </div>
+          <div class="btn-row big-btns cp-ctl">
+            <button type="button" class="btn solid large" id="cpGo"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg> <span id="cpGoTxt" data-i18n="cp_start">Start captions</span></button>
+            <button type="button" class="btn large" id="cpPause" disabled data-i18n="cp2_pause">Pause</button>
+            <button type="button" class="btn large" id="cpStop" disabled data-i18n="cp2_stop">Stop</button>
+          </div>
+          <p id="cpStatus" class="cp-status" role="status" aria-live="polite" data-state="idle" data-i18n="cp_idle">Not listening.</p>
+        </div>
+        <div class="cp-stage" id="cpStage" data-size="m">
+          <div id="cpLog" class="cp-scroll" tabindex="0" role="log" aria-live="off" aria-label="Transcript" data-i18n-aria="cp_transcript">
+            <p id="cpEmpty" class="cp-empty" data-i18n="cp2_empty">Captions will appear here when someone speaks.</p>
+            <ol id="cpLines" class="cp-lines"></ol>
+            <p id="cpLive" class="cp-live" aria-hidden="true"></p>
+          </div>
+        </div>
+        <div class="btn-row cp-acts"><button type="button" class="btn" id="cpCopy" data-i18n="copy">Copy</button>
+          <button type="button" class="btn" id="cpDl" data-i18n="cp2_dl">Download TXT</button>
+          <button type="button" class="btn" id="cpSave" data-i18n="cp_save">Save on this device</button>
           <button type="button" class="btn ghost" id="cpClear" data-i18n="cp_clear">Clear</button></div>
-        <details class="mt"><summary data-i18n="cp_saved">Saved transcripts</summary><ul id="cpSaved" class="adm-list"></ul></details>
+        <h3 id="cpSavedH" class="cp-sh" tabindex="-1" data-i18n="cp_saved">Saved transcripts</h3>
+        <p class="hint" data-i18n="cp2_saved_hint">Saved only in this browser. Nothing is sent to any server.</p>
+        <ul id="cpSaved" class="cp-saved" aria-labelledby="cpSavedH"></ul>
       </section>
     </div>
 
@@ -1702,6 +1724,7 @@
   <script src="i18n-tools.js"></script>
   <script src="i18n-modules.js"></script>
   <script src="i18n-life.js"></script>
+  <script src="i18n-captions.js"></script>
   <script src="i18n-planner.js"></script>
   <script src="i18n-routes.js"></script>
   <script src="i18n-speech.js"></script>

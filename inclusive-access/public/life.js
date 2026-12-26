@@ -100,42 +100,104 @@
   $('#lvMyGuides').onclick = (e) => { const b = e.target.closest('[data-delg]'); if (b) { update((s) => { s.guides = s.guides.filter((g) => g.id !== b.dataset.delg); }); guide = null; $('#lvGuide').hidden = true; $('#lvPick').value = ''; renderLiving(); } };
 
   /* ================= live captions ================= */
-  let rec = null, wantOn = false;
-  const logText = () => $$('#cpLog li').map((li) => li.querySelector('.cp-text').textContent).join('\n');
-  function addLine(text) { const li = document.createElement('li'); li.innerHTML = `<span class="meta">${esc(new Date().toLocaleTimeString(IA.prefs.lang === 'ta' ? 'ta-IN' : 'en-IN'))}</span> <span class="cp-text"></span>`; li.querySelector('.cp-text').textContent = text; $('#cpLog').appendChild(li); li.scrollIntoView({ block: 'nearest' }); }
-  function setCpUi(on) { $('#cpGoTxt').textContent = t(on ? 'cp_stop' : 'cp_start'); $('#cpGo').setAttribute('aria-pressed', String(on)); }
-  function stopCaptions(msg) { wantOn = false; if (rec) { try { rec.stop(); } catch { /* not running */ } } rec = null; setCpUi(false); $('#cpLive').textContent = ''; $('#cpStatus').textContent = msg || t('cp_idle2'); }
+  // Uses the browser's own Web Speech API. The audio never reaches this website's server.
+  let rec = null, wantOn = false, paused = false, quickEnds = 0, lastStart = 0, lines = [];
+  const CP_KEY = 'ia_cp_ui', cpSizes = ['s', 'm', 'l', 'xl'];
+  const cpUi = (() => { try { return JSON.parse(localStorage.getItem(CP_KEY)) || {}; } catch { return {}; } })();
+  const cpSaveUi = () => { try { localStorage.setItem(CP_KEY, JSON.stringify(cpUi)); } catch { /* optional */ } };
+  const cpLangName = () => $('#cpLang').selectedOptions[0].textContent;
+  const logText = () => lines.map((l) => l.text).join('\n');
+  const stamp = (d) => d.toLocaleTimeString(IA.prefs.lang === 'ta' ? 'ta-IN' : 'en-IN');
+  const cpEmpty = () => { $('#cpEmpty').hidden = lines.length > 0 || !!$('#cpLive').textContent; };
+  const cpScroll = () => { const s = $('#cpLog'); s.scrollTop = s.scrollHeight; };
+  function addLine(text) {
+    const d = new Date(); lines.push({ at: d.toISOString(), text });
+    const li = document.createElement('li'); li.innerHTML = `<span class="meta"></span> <span class="cp-text"></span>`;
+    li.querySelector('.meta').textContent = stamp(d); li.querySelector('.cp-text').textContent = text;
+    $('#cpLines').appendChild(li); $('#cpLive').textContent = ''; cpEmpty(); cpScroll();
+  }
+  function cpStatus(msg, state) { const s = $('#cpStatus'); s.textContent = msg; s.dataset.state = state || 'idle'; }
+  // idle | starting | listening | paused
+  function setCpUi(mode) {
+    const on = mode === 'listening' || mode === 'starting';
+    $('#cpGoTxt').textContent = t(mode === 'paused' ? 'cp2_resume' : 'cp_start'); $('#cpGo').setAttribute('aria-pressed', String(on));
+    $('#cpGo').disabled = on; $('#cpPause').disabled = !on; $('#cpStop').disabled = mode === 'idle';
+    $('#cpLang').disabled = false; $('#cpStage').dataset.mode = mode;
+  }
+  function endRec() { wantOn = false; if (rec) { const r = rec; rec = null; try { r.onstart = r.onresult = r.onerror = r.onend = null; r.stop(); } catch { /* not running */ } } }
+  function stopCaptions(msg, keepState) { endRec(); paused = false; quickEnds = 0; setCpUi('idle'); $('#cpLive').textContent = ''; cpEmpty(); cpStatus(msg || t('cp_idle2'), keepState || 'idle'); }
+  function pauseCaptions() { if (!wantOn) return; endRec(); paused = true; $('#cpLive').textContent = ''; setCpUi('paused'); cpStatus(t('cp2_paused'), 'paused'); $('#cpGo').focus(); }
   function startCaptions() {
-    if (!SR) { $('#cpStatus').textContent = t('cp_na'); return; }
-    const lang = $('#cpLang').value; wantOn = true; $('#cpStatus').textContent = t('cp_ask');
-    IA.stopCommands();
-    const r = new SR(); rec = r; r.lang = lang; r.continuous = true; r.interimResults = true;
-    r.onstart = () => { setCpUi(true); $('#cpStatus').textContent = t('cp_listening', { lang: $('#cpLang').selectedOptions[0].textContent }); };
-    r.onresult = (ev) => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const res = ev.results[i]; if (res.isFinal) { const tx = res[0].transcript.trim(); if (tx) addLine(tx); } else interim += res[0].transcript; } $('#cpLive').textContent = interim; };
-    r.onerror = (ev) => {
-      if (ev.error === 'no-speech') { $('#cpStatus').textContent = t('cp_nospeech'); return; }
-      if (ev.error === 'aborted') return;
-      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') return stopCaptions(t('cp_denied'));
-      if (ev.error === 'network') return stopCaptions(t('cp_net'));
-      stopCaptions(t('cp_error', { e: ev.error }));
+    if (!SR) { cpStatus(t('cp_na'), 'error'); return; }
+    endRec(); const resumed = paused; paused = false; wantOn = true; quickEnds = 0;
+    setCpUi('starting'); cpStatus(t('cp_ask'), 'starting');
+    IA.stopCommands(); IA.stopSpeaking();
+    const r = new SR(); rec = r; r.lang = $('#cpLang').value; r.continuous = true; r.interimResults = true;
+    r.onstart = () => { lastStart = Date.now(); setCpUi('listening'); cpStatus(t('cp_listening', { lang: cpLangName() }), 'listening'); };
+    r.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) { const res = ev.results[i]; if (res.isFinal) { const tx = res[0].transcript.trim(); if (tx) addLine(tx); } else interim += res[0].transcript; }
+      $('#cpLive').textContent = interim; cpEmpty(); cpScroll(); quickEnds = 0;
     };
-    r.onend = () => { if (wantOn && rec === r) { setTimeout(() => { if (wantOn && rec === r) { try { r.start(); } catch { /* ignore */ } } }, 250); } };
-    try { r.start(); } catch { stopCaptions(t('cp_na')); }
+    r.onerror = (ev) => {
+      if (rec !== r) return;
+      if (ev.error === 'no-speech') { cpStatus(t('cp_nospeech'), 'listening'); return; }
+      if (ev.error === 'aborted') return;
+      if (ev.error === 'not-allowed') return stopCaptions(t('cp_denied'), 'error');
+      if (ev.error === 'service-not-allowed') return stopCaptions(t('cp2_svc'), 'error');
+      if (ev.error === 'audio-capture') return stopCaptions(t('cp2_no_mic'), 'error');
+      if (ev.error === 'language-not-supported') return stopCaptions(t('cp2_lang_na', { lang: cpLangName() }), 'error');
+      if (ev.error === 'network') return stopCaptions(t('cp_net'), 'error');
+      stopCaptions(t('cp_error', { e: ev.error }), 'error');
+    };
+    // Browsers end a session after a while or after silence, so listening is started again until the person stops it.
+    r.onend = () => {
+      if (!(wantOn && rec === r)) return;
+      quickEnds = Date.now() - lastStart < 1500 ? quickEnds + 1 : 0;
+      if (quickEnds >= 5) return stopCaptions(t('cp2_busy'), 'error');
+      setTimeout(() => { if (wantOn && rec === r) { try { r.start(); } catch { /* ignore */ } } }, 250);
+    };
+    try { r.start(); } catch { stopCaptions(t('cp_na'), 'error'); return; }
+    if (resumed) $('#cpPause').focus();
+  }
+  function applyCpUi() {
+    const sz = cpSizes.includes(cpUi.size) ? cpUi.size : 'm'; $('#cpStage').dataset.size = sz;
+    $$('.cp-size').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === sz)));
+    $('#cpHc').checked = !!cpUi.hc; $('#cpStage').dataset.hc = cpUi.hc ? 'on' : 'off';
   }
   function renderCaptions() {
-    if (!SR) $('#cpStatus').textContent = t('cp_na');
-    const sizeNow = Number($('#cpSize').value); $('#cpLive').style.fontSize = $('#cpLog').style.fontSize = sizeNow + 'rem';
+    applyCpUi(); cpEmpty();
+    if (!SR) { cpStatus(t('cp_na'), 'error'); $('#cpGo').disabled = true; }
     const s = ld().saved;
-    $('#cpSaved').innerHTML = s.length ? s.map((x) => `<li><span class="meta">${esc(when(x.at))}</span><p class="pre">${esc(x.text)}</p> <button type="button" class="btn ghost" data-delcp="${esc(x.id)}">${esc(t('pl_del'))}</button></li>`).join('') : `<li>${esc(t('cp_none_saved'))}</li>`;
+    $('#cpSaved').innerHTML = s.length ? s.map((x) => { const n = String(x.text).split('\n').length; return `<li><details><summary><span class="meta">${esc(when(x.at))}${x.lang ? ' - ' + esc(x.lang) : ''}</span> <span class="meta">${esc(t('cp2_lines', { n }))}</span></summary><p class="pre">${esc(x.text)}</p></details>
+      <span class="btn-row"><button type="button" class="btn ghost" data-dlcp="${esc(x.id)}">${esc(t('cp2_dl'))}<span class="sr"> ${esc(when(x.at))}</span></button><button type="button" class="btn ghost" data-delcp="${esc(x.id)}">${esc(t('pl_del'))}<span class="sr"> ${esc(when(x.at))}</span></button></span></li>`; }).join('') : `<li class="cp-none">${esc(t('cp_none_saved'))}</li>`;
   }
-  $('#cpGo').onclick = () => (wantOn ? stopCaptions() : startCaptions());
-  $('#cpSize').oninput = renderCaptions;
-  $('#cpLang').onchange = () => { if (wantOn) { stopCaptions(); startCaptions(); } };
-  $('#cpCopy').onclick = async () => { const x = logText(); if (!x) { toast(t('cp_empty')); return; } try { await navigator.clipboard.writeText(x); toast(t('cp_copied')); } catch { toast(x); } };
-  $('#cpDl').onclick = () => { const x = logText(); if (!x) { toast(t('cp_empty')); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x + '\n'], { type: 'text/plain;charset=utf-8' })); a.download = 'transcript.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  $('#cpSave').onclick = () => { const x = logText(); if (!x) { toast(t('cp_empty')); return; } update((s) => { s.saved.unshift({ id: uid(), at: new Date().toISOString(), text: x }); s.saved = s.saved.slice(0, 20); }); renderCaptions(); toast(t('cp_saved_ok')); };
-  $('#cpClear').onclick = () => { $('#cpLog').innerHTML = ''; $('#cpLive').textContent = ''; toast(t('cp_cleared')); };
-  $('#cpSaved').onclick = (e) => { const b = e.target.closest('[data-delcp]'); if (b) { update((s) => { s.saved = s.saved.filter((x) => x.id !== b.dataset.delcp); }); renderCaptions(); } };
+  function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+  const dayStamp = (d) => d.toISOString().slice(0, 10);
+  $('#cpGo').onclick = startCaptions;
+  $('#cpPause').onclick = pauseCaptions;
+  $('#cpStop').onclick = () => { if (!rec && !paused) return; stopCaptions(t('cp2_stopped_kept')); $('#cpGo').focus(); };
+  $$('.cp-size').forEach((b) => { b.onclick = () => { cpUi.size = b.dataset.size; cpSaveUi(); applyCpUi(); cpScroll(); }; });
+  $('#cpHc').onchange = () => { cpUi.hc = $('#cpHc').checked; cpSaveUi(); applyCpUi(); };
+  $('#cpLang').onchange = () => { if (wantOn) startCaptions(); };
+  $('#cpCopy').onclick = async () => { const x = logText(); if (!x) { toast(t('cp_empty')); return; } try { await navigator.clipboard.writeText(x); toast(t('cp_copied')); } catch { toast(t('cp2_copy_fail')); } };
+  $('#cpDl').onclick = () => {
+    const x = logText(); if (!x) { toast(t('cp_empty')); return; }
+    const d = new Date(), head = `${t('cp2_hdr')}\n${when(d.toISOString())} - ${cpLangName()}\n\n`;
+    download(`live-captions-${dayStamp(d)}.txt`, head + lines.map((l) => `[${stamp(new Date(l.at))}] ${l.text}`).join('\n') + '\n');
+  };
+  $('#cpSave').onclick = () => { const x = logText(); if (!x) { toast(t('cp_empty')); return; } update((s) => { s.saved.unshift({ id: uid(), at: new Date().toISOString(), text: x, lang: cpLangName() }); s.saved = s.saved.slice(0, 20); }); renderCaptions(); toast(t('cp_saved_ok')); };
+  $('#cpClear').onclick = async () => {
+    if (!lines.length && !$('#cpLive').textContent) { toast(t('cp_empty')); return; }
+    if (!(await confirmDlg(t('cp2_clear_q')))) { $('#cpClear').focus(); return; }
+    lines = []; $('#cpLines').innerHTML = ''; $('#cpLive').textContent = ''; cpEmpty(); toast(t('cp_cleared')); $('#cpClear').focus();
+  };
+  $('#cpSaved').onclick = async (e) => {
+    const d = e.target.closest('[data-dlcp]'), b = e.target.closest('[data-delcp]');
+    if (d) { const x = ld().saved.find((y) => y.id === d.dataset.dlcp); if (x) download(`live-captions-${dayStamp(new Date(x.at))}.txt`, `${t('cp2_hdr')}\n${when(x.at)}${x.lang ? ' - ' + x.lang : ''}\n\n${x.text}\n`); }
+    if (b && (await confirmDlg(t('cp2_del_q')))) { update((s) => { s.saved = s.saved.filter((x) => x.id !== b.dataset.delcp); }); renderCaptions(); toast(t('cp2_deleted')); $('#cpSavedH').focus(); }
+  };
+  document.addEventListener('ia:lang', () => { if (!$('#view-captions').hidden) { renderCaptions(); setCpUi(wantOn ? 'listening' : paused ? 'paused' : 'idle'); } });
 
   /* ================= feedback ================= */
   /* the Feedback and Support page itself lives in support.js */
@@ -172,7 +234,7 @@
   });
 
   /* ================= wiring ================= */
-  const leave = (v) => { if (v !== 'captions' && wantOn) stopCaptions(); };
+  const leave = (v) => { if (v !== 'captions' && (wantOn || paused)) stopCaptions(); };
   const onView = (v) => {
     leave(v);
     if (v === 'living') renderLiving();

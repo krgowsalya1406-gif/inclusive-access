@@ -75,7 +75,6 @@
   };
   $('#dictCopy').onclick = () => { const v = $('#dictText').value; v ? copyText(v) : toast(t('nothing_copy')); };
   $('#dictRead').onclick = () => { const v = $('#dictText').value.trim(); v ? IA.speak(v, t('dict_label')) : toast(t('nothing_copy')); };
-  $('#dictAsk').onclick = () => { const v = $('#dictText').value.trim(); if (!v) return toast(t('nothing_copy')); IA.navigate('assistant'); IA.ask(v.slice(0, 1000)); };
   $('#dictClear').onclick = () => { $('#dictText').value = ''; $('#dictInterim').textContent = ''; $('#dictText').focus(); };
 
   /* ================= image description ================= */

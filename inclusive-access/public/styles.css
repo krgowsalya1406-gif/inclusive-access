@@ -1736,3 +1736,23 @@ html[data-contrast="high"] .cx-tipbox { background: #000; color: #fff; border: 2
   .cx-hist li { grid-template-columns: auto 1fr; } .cx-hist .cx-score-pill { grid-column: 2; justify-self: start; } .cx-go { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cx-ring .fg, .cx-skel .s, .cx-go[aria-busy="true"] .ic, .cx-steps li.now .cx-dot { animation: none; } .cx-bar span { transition: none; } }
+/* Barrier Radar: score explanation, status chart, coverage, checklist, history rows */
+.cx-how { margin-top: .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); } .cx-how > summary { cursor: pointer; padding: .65rem 1rem; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.cx-howbody { padding: 0 1rem 1rem; display: grid; gap: .6rem; } .cx-howbody p { margin: 0; }
+.cx-st { display: inline-flex; gap: .3rem; align-items: center; padding: .1rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 800; border: 1px solid currentColor; white-space: nowrap; color: var(--muted); background: var(--tint); }
+.cx-st[data-st="pass"], .cx-st[data-st="done"] { color: var(--good); background: var(--good-bg); } .cx-st[data-st="fail"], .cx-st[data-st="notrun"] { color: var(--sev-critical); background: var(--sev-critical-bg); } .cx-st[data-st="review"] { color: var(--sev-moderate); background: var(--sev-moderate-bg); }
+.cx-stack.st span[data-st="pass"] { background: var(--good); } .cx-stack.st span[data-st="fail"] { background: var(--sev-critical); } .cx-stack.st span[data-st="review"] { background: var(--sev-moderate); }
+html[data-contrast="high"] .cx-stack.st span { background: #fff; } html[data-contrast="high"] .cx-stack.st span + span { background: #ff0; }
+.cx-charts.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } .cx-charts.two .cx-card { margin-bottom: 1.1rem; }
+.cx-list.cov li { align-items: flex-start; } .cx-list.cov .cx-st { flex: none; min-width: 6.5rem; justify-content: center; }
+.cx-checks { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .4rem; } .cx-checks label { display: flex; gap: .7rem; align-items: flex-start; padding: .45rem .5rem; border-radius: 10px; cursor: pointer; min-height: 44px; } .cx-checks label:hover { background: var(--tint); }
+.cx-checks input { width: 22px; height: 22px; flex: none; margin-top: .15rem; } .cx-checks small { display: block; color: var(--muted); }
+.cx-hempty { text-align: center; padding: 1.6rem 1rem; display: grid; gap: .6rem; justify-items: center; } .cx-hempty .big { width: 3rem; height: 3rem; color: var(--brand); } .cx-hempty h3 { margin: 0; font-size: 1.15rem; } .cx-hempty p { margin: 0; max-width: 34rem; color: var(--muted); }
+.cx-benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; text-align: left; } .cx-benefits li::before { content: "✓ "; color: var(--good); font-weight: 800; }
+.cx-hstats { margin: 0 0 .6rem; color: var(--muted); font-weight: 600; }
+.cx-hist li { grid-template-columns: auto auto 1fr; align-items: start; }
+.cx-hist .cx-score-pill { grid-column: auto; justify-self: auto; width: 3.4rem; height: 3.4rem; font-size: 1.15rem; }
+.cx-hname { font-size: 1.05rem; } .cx-hurl { color: var(--muted); font-size: .85rem; word-break: break-all; }
+.cx-hcounts { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .3rem; }
+.cx-h-act .btn { min-height: 40px; padding: .3rem .8rem; font-size: .88rem; } .btn.danger { color: var(--danger); border-color: var(--danger); } .btn.danger:hover { background: var(--sev-critical-bg); }
+@media (max-width: 640px) { .cx-hist li { grid-template-columns: auto 1fr; } .cx-hist .cx-score-pill { grid-column: 2; justify-self: start; } .cx-h-main { grid-column: 1 / -1; } }

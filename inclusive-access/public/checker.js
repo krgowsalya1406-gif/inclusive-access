@@ -14,8 +14,17 @@
     'heading-skip': 'Heading levels are in order', 'heading-empty': 'No empty headings', 'contrast': 'Text colours set in the page have enough contrast', 'landmark-main': 'Page has a main landmark', 'skip-link': 'Skip link present',
     'viewport-zoom': 'Zooming is allowed', 'viewport-missing': 'Viewport tag present', 'tabindex-positive': 'No positive tabindex', 'duplicate-id': 'No duplicate ids', 'table-headers': 'Data tables have header cells',
     'iframe-title': 'Frames have titles', 'media-captions': 'Videos have a captions track', 'meta-refresh': 'No automatic refresh', 'autoplay': 'No autoplaying media', 'click-not-keyboard': 'Clickable elements can be reached by keyboard' };
-  const S = { report: null, html: null, scans: [], f: { q: '', sev: '', prin: '', level: '', type: '', src: '' }, tab: 'issues', pick: new Set(), compare: null, busy: false, mode: 'url', file: null, saved: null, fromHistory: false };
+  const S = { report: null, html: null, scans: [], f: { q: '', sev: '', prin: '', level: '', type: '', src: '' }, manual: new Set(), tab: 'issues', pick: new Set(), compare: null, busy: false, mode: 'url', file: null, saved: null, fromHistory: false };
 
+  const te = (k, v) => String((I18N.en && I18N.en[k]) || k).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m)); // English text, for the PDF
+  function coverageItems(c, tt) {
+    return [
+      { label: tt('cx_cov_static'), status: c.static.status, note: tt('cx_cov_n_static', { n: c.static.rules }) },
+      { label: tt('cx_cov_axe'), status: c.axe.status, note: c.axe.status === 'done' ? tt('cx_cov_n_axe') + '. ' + (c.axe.source === 'url' ? (c.axe.linked ? tt('cx_cov_n_css', { a: c.axe.fetched, b: c.axe.linked }) : '') : tt('cx_cov_n_cssfile')) : c.axe.err },
+      { label: tt('cx_cov_js'), status: 'no', note: tt('cx_cov_n_js') },
+      { label: tt('cx_cov_manual'), status: 'no', note: tt('cx_cov_n_manual') }
+    ];
+  }
   const fmtDate = (iso) => { try { return new Date(iso).toLocaleString(); } catch { return iso || ''; } };
   const trunc = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
   async function copyText(text) {
@@ -24,11 +33,15 @@
       document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; } ta.remove(); return ok;
     }
   }
-  function scoreOf(issues) {
-    let p = 0; const counts = { critical: 0, serious: 0, moderate: 0, minor: 0 };
-    issues.forEach((i) => { p += WEIGHT[i.severity] * (1 + Math.log2(Math.max(1, i.count))); counts[i.severity]++; });
-    const score = Math.max(0, Math.min(100, Math.round(100 - p * 2)));
-    return { score, grade: score >= 90 ? 'Good' : score >= 70 ? 'Fair' : score >= 40 ? 'Needs work' : 'Poor', counts };
+  // Same formula as the server (src/lib/auditScore.js): 100 x passed / (passed + failed weight). Untested work adds nothing.
+  function scoreOf(issues, passedCount) {
+    const counts = { critical: 0, serious: 0, moderate: 0, minor: 0 }; let fw = 0;
+    issues.forEach((i) => { counts[i.severity]++; fw += WEIGHT[i.severity]; });
+    const failed = {}; SEVS.forEach((k) => { failed[k] = { rules: counts[k], weight: counts[k] * WEIGHT[k] }; });
+    const passed = Math.max(0, passedCount | 0), tested = passed + issues.length, breakdown = { passed, tested, failedWeight: fw, failed };
+    if (!tested) return { score: null, grade: 'Not scored', counts, breakdown };
+    let score = Math.round((100 * passed) / (passed + fw)); if (fw > 0) score = Math.min(score, 99);
+    return { score, grade: score >= 90 ? 'Good' : score >= 70 ? 'Fair' : score >= 40 ? 'Needs work' : 'Poor', counts, breakdown };
   }
   const gradeKey = (g) => 'cx_g_' + String(g).toLowerCase().replace(/\s+/g, '_');
 
@@ -101,7 +114,7 @@
         const summary = String(first.failureSummary || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x, n) => (n === 0 ? x : '• ' + x)).join('\n');
         issues.push({ key: 'axe:' + v.id, rule: v.id, source: 'axe', title: v.help, severity: SEVS.includes(v.impact) ? v.impact : 'minor', type, count: v.nodes.length,
           wcag: wcagList(v.tags.map(M.scFromTag)), description: v.description, impact: m.impact || M.CAT_IMPACT[type] || M.CAT_IMPACT.other,
-          fix: summary || v.help, bad: fx ? fx.bad : m.bad || '', good: fx ? fx.good : m.good || '', auto: !!fx, helpUrl: v.helpUrl, elements: els });
+          fix: summary || v.help, bad: fx ? fx.bad : m.bad || (els[0] ? els[0].html : ''), good: fx ? fx.good : m.good || '', auto: !!fx, real: !fx && !m.bad && !!els[0], helpUrl: v.helpUrl, elements: els });
       });
       axe.passes.forEach((p) => passed.push({ title: p.help, rule: p.id, source: 'axe', count: p.nodes.length, wcag: wcagList(p.tags.map(M.scFromTag)).map((w) => w.sc) }));
       axe.incomplete.forEach((v) => review.push({ title: v.help, rule: v.id, source: 'axe', count: v.nodes.length, description: v.description, helpUrl: v.helpUrl, wcag: wcagList(v.tags.map(M.scFromTag)).map((w) => w.sc),
@@ -127,13 +140,16 @@
     const order = Object.fromEntries(SEVS.map((s, i) => [s, i]));
     issues.sort((a, b) => order[a.severity] - order[b.severity] || b.count - a.count);
     passed.sort((a, b) => a.title.localeCompare(b.title));
-    const sc = scoreOf(issues); const st = r.stats || {};
+    const sc = scoreOf(issues, passed.length); const st = r.stats || {}; const css = r.css || null;
     const warnings = [];
     if (st.scripts > 0 && st.textLength < 200) warnings.push('js');
     if (!axe) warnings.push('axe');
-    if (source === 'url' && st.stylesheets > 0) warnings.push('css');
+    if (source === 'url' && css && css.failed && css.failed.length) warnings.push('cssfail');
+    else if (source === 'file' && st.stylesheets > 0) warnings.push('css');
+    if (sc.score === null) warnings.push('nothing');
+    const coverage = { static: { status: 'done', rules: r.checksRun || 0 }, axe: { status: axe ? 'done' : 'notrun', err: axeErr || '', source, fetched: css ? css.fetched : 0, linked: css ? css.linked : 0 }, js: { status: 'no' }, manual: { status: 'no' } };
     return { target, source, scannedAt: new Date().toISOString(), ...sc, issues, passed, review,
-      notTested: M.NOT_TESTED.map((x) => ({ ...x })), warnings, axeError: axeErr || '',
+      notTested: M.NOT_TESTED.map((x) => ({ ...x })), warnings, coverage, css, axeError: axeErr || '',
       engine: { axe: axe ? axe.version : null, staticRules: r.checksRun || 0, axeRules: axe ? axe.violations.length + axe.passes.length + axe.incomplete.length + axe.inapplicable.length : 0 },
       stats: { elementsTested: axe ? targets.size : 0, elementsInSource: st.elements || 0, passedChecks: passed.length, reviewItems: review.length } };
   }
@@ -185,16 +201,16 @@
       if (markup) { try { axe = await runAxe(markup); } catch (e) { axeErr = e.message || 'failed'; } } else axeErr = 'no source';
       showProgress(3, target);
       S.report = buildReport({ r, axe, axeErr, target: r.url || target, source }); S.html = markup; S.fromHistory = false; S.saved = null;
-      S.f = { q: '', sev: '', prin: '', level: '', type: '', src: '' }; S.tab = 'issues';
+      S.f = { q: '', sev: '', prin: '', level: '', type: '', src: '' }; S.tab = 'issues'; S.manual = new Set();
       hideProgress(); setBusy(false); render();
       $('#chkStatus').textContent = t('cx_done', { n: S.report.score });
       $('#chkOut').focus();
       if (IA.logActivity) IA.logActivity('checker', t('act_checker'));
       await saveScan();
-    } catch (err) { showError(err.message || t('err_generic')); }
+    } catch (err) { showError(err instanceof TypeError ? t('cx_err_net') : err.message || t('err_generic')); }
   }
   async function saveScan() {
-    if (!IA.user || !S.report || S.fromHistory) return;
+    if (!IA.user || !S.report || S.fromHistory || S.report.score === null) return;
     try { const r = await api('/checker/scans', { method: 'POST', body: { report: S.report } }); S.saved = r.id; toast(t('cx_h_saved')); await loadHistory(); }
     catch { toast(t('cx_h_save_fail')); }
   }
@@ -202,10 +218,36 @@
   /* ---------- rendering the dashboard ---------- */
   const tip = (k) => `<button type="button" class="cx-tip" data-tip="${k}" aria-label="${esc(t('cx_tip_' + k + '_q'))}" title="${esc(t('cx_tip_' + k))}">?</button>`;
   const ring = (score) => {
-    const C = 2 * Math.PI * 70, off = C * (1 - score / 100);
-    return `<svg class="cx-ring" viewBox="0 0 160 160" role="img" aria-label="${esc(t('cx_score'))}: ${score} ${esc(t('cx_of100'))}"><circle class="bg" cx="80" cy="80" r="70"/><circle class="fg" cx="80" cy="80" r="70" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/><text x="80" y="88" text-anchor="middle" class="num">${score}</text><text x="80" y="110" text-anchor="middle" class="sub">/ 100</text></svg>`;
+    const C = 2 * Math.PI * 70, none = score === null, off = C * (1 - (none ? 0 : score) / 100);
+    return `<svg class="cx-ring" viewBox="0 0 160 160" role="img" aria-label="${esc(t('cx_score'))}: ${none ? esc(t('cx_not_scored')) : score + ' ' + esc(t('cx_of100'))}"><circle class="bg" cx="80" cy="80" r="70"/>${none ? '' : `<circle class="fg" cx="80" cy="80" r="70" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>`}<text x="80" y="${none ? 92 : 88}" text-anchor="middle" class="num"${none ? ' style="font-size:30px"' : ''}>${none ? '–' : score}</text>${none ? '' : '<text x="80" y="110" text-anchor="middle" class="sub">/ 100</text>'}</svg>`;
   };
+  function howScore(r) {
+    const b = r.breakdown; if (!b) return '';
+    if (r.score === null) return `<details class="cx-how"><summary>${esc(t('cx_how'))}</summary><p>${esc(t('cx_nothing'))}</p></details>`;
+    return `<details class="cx-how"><summary>${esc(t('cx_how'))}</summary><div class="cx-howbody"><p>${esc(t('cx_how_formula'))}</p>
+      <div class="cx-tablewrap"><table class="cx-table"><thead><tr><th scope="col">${esc(t('cx_how_h_sev'))}</th><th scope="col">${esc(t('cx_how_h_n'))}</th><th scope="col">${esc(t('cx_how_h_w'))}</th><th scope="col">${esc(t('cx_how_h_t'))}</th></tr></thead><tbody>
+      <tr><th scope="row">${esc(t('cx_passed'))}</th><td>${b.passed}</td><td>–</td><td>${b.passed}</td></tr>
+      ${SEVS.map((s) => `<tr><th scope="row">${sevBadge(s)}</th><td>${b.failed[s].rules}</td><td>${WEIGHT[s]}</td><td>${b.failed[s].weight}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p><b>${esc(t('cx_how_result'))}:</b> 100 × ${b.passed} ÷ (${b.passed} + ${b.failedWeight}) = <b>${r.score}</b></p>
+      <p class="hint">${esc(t('cx_how_excl', { n: r.review.length }))} ${esc(t('cx_how_cap'))}</p></div></details>`;
+  }
   const sevBadge = (s) => `<span class="cx-sev" data-sev="${s}"><span aria-hidden="true">${SYM[s]}</span> ${esc(t('cx_sev_' + s))}</span>`;
+  function statusChart(r) {
+    const parts = [['pass', r.passed.length, t('cx_passed')], ['fail', r.issues.length, t('cx_failed')], ['review', r.review.length, t('cx_review')]], tot = parts.reduce((a, x) => a + x[1], 0);
+    return `<section class="cx-card" aria-labelledby="cxC4"><h3 id="cxC4">${esc(t('cx_chart_status'))}</h3>${tot ? `<div class="cx-stack st" role="img" aria-label="${esc(parts.map((x) => x[2] + ' ' + x[1]).join(', '))}">${parts.filter((x) => x[1]).map((x) => `<span data-st="${x[0]}" style="flex:${x[1]}"></span>`).join('')}</div>` : `<p class="hint">${esc(t('cx_chart_none'))}</p>`}
+      <ul class="cx-legend">${parts.map((x) => `<li><span class="cx-st" data-st="${x[0]}"><span aria-hidden="true">${{ pass: '✓', fail: '✕', review: '?' }[x[0]]}</span> ${esc(x[2])}</span> <b>${x[1]}</b></li>`).join('')}<li><span class="cx-st" data-st="no"><span aria-hidden="true">–</span> ${esc(t('cx_tab_manual'))}</span> <b>${r.notTested.length}</b></li></ul></section>`;
+  }
+  function coverageCard(r) {
+    const sym = { done: '✓', notrun: '✕', no: '–' }, key = { done: 'cx_cov_done', notrun: 'cx_cov_notrun', no: 'cx_cov_no' };
+    return `<section class="cx-card" aria-labelledby="cxCov"><h3 id="cxCov">${esc(t('cx_cov_title'))}</h3><ul class="cx-list cov">${coverageItems(r.coverage, t).map((x) => `<li><span class="cx-st" data-st="${x.status}"><span aria-hidden="true">${sym[x.status]}</span> ${esc(t(key[x.status]))}</span><div><b>${esc(x.label)}</b><br><small>${esc(x.note)}</small></div></li>`).join('')}</ul></section>`;
+  }
+  function checklistCard(r) {
+    const n = S.manual.size;
+    return `<section class="cx-card" aria-labelledby="cxChk"><h3 id="cxChk">${esc(t('cx_check_title'))}</h3><p class="hint">${esc(t('cx_check_lead'))}</p>
+      <ul class="cx-checks">${r.notTested.map((x, i) => `<li><label><input type="checkbox" data-manual="${i}"${S.manual.has(i) ? ' checked' : ''}> <span><b>${esc(x.title)}</b><small>${esc(x.why)}</small></span></label></li>`).join('')}</ul>
+      <p class="hint" id="cxChkN" role="status" aria-live="polite">${esc(t('cx_check_n', { n, m: r.notTested.length }))}</p></section>`;
+  }
   function distribution(r) {
     const total = SEVS.reduce((a, s) => a + r.counts[s], 0);
     const bar = total ? `<div class="cx-stack" role="img" aria-label="${esc(SEVS.map((s) => `${t('cx_sev_' + s)} ${r.counts[s]}`).join(', '))}">${SEVS.filter((s) => r.counts[s]).map((s) => `<span data-sev="${s}" style="flex:${r.counts[s]}"></span>`).join('')}</div>` : `<p class="hint">${esc(t('cx_chart_none'))}</p>`;
@@ -215,7 +257,8 @@
     r.issues.forEach((i) => { const p = i.wcag.length ? [...new Set(i.wcag.map((w) => w.principle))] : ['Best practice']; p.forEach((x) => { prin[x] = (prin[x] || 0) + 1; }); type[i.type] = (type[i.type] || 0) + 1; });
     return `<div class="cx-charts"><section class="cx-card" aria-labelledby="cxC1"><h3 id="cxC1">${esc(t('cx_chart_sev'))}</h3>${bar}${legend}</section>
       <section class="cx-card" aria-labelledby="cxC2"><h3 id="cxC2">${esc(t('cx_chart_prin'))} ${tip('wcag')}</h3>${rows(prin, (k) => t('cx_p_' + k.toLowerCase().replace(/\s+/g, '_')))}</section>
-      <section class="cx-card" aria-labelledby="cxC3"><h3 id="cxC3">${esc(t('cx_chart_type'))}</h3>${rows(type, (k) => t('cx_type_' + k))}</section></div>`;
+      <section class="cx-card" aria-labelledby="cxC3"><h3 id="cxC3">${esc(t('cx_chart_type'))}</h3>${rows(type, (k) => t('cx_type_' + k))}</section>
+      ${statusChart(r)}</div>`;
   }
   function render() {
     const r = S.report, out = $('#chkOut');
@@ -228,7 +271,7 @@
         ${ring(r.score)}
         <div class="cx-sum-main">
           <h2 id="cxSumT">${esc(t('cx_score'))} ${tip('score')}</h2>
-          <p class="cx-grade"><b>${esc(t(gradeKey(r.grade)))}</b> · ${esc(t('cx_of100'))}</p>
+          <p class="cx-grade"><b>${esc(t(gradeKey(r.grade)))}</b>${r.score === null ? '' : ' · ' + esc(t('cx_of100'))}</p>
           <p class="cx-meta"><span>${esc(t(r.source === 'file' ? 'cx_source_file' : 'cx_source_url'))}:</span> <b class="cx-target">${esc(r.target)}</b></p>
           <p class="cx-meta"><span>${esc(t('cx_scanned'))}:</span> ${esc(fmtDate(r.scannedAt))}${S.fromHistory ? ` · <i>${esc(t('cx_saved_scan'))}</i>` : ''}</p>
           <p class="cx-meta"><span>${esc(t('cx_engine'))}:</span> ${r.engine.axe ? `axe-core ${esc(r.engine.axe)} ${tip('axe')} + ` : ''}${esc(t('cx_static_rules'))}</p>
@@ -238,15 +281,17 @@
             <button type="button" class="btn ghost" data-act="copysum"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg> ${esc(t('cx_copysum'))}</button>
             <button type="button" class="btn ghost" data-act="cmpprev">${esc(t('cx_cmp_prev'))}</button>
           </div>
+          ${howScore(r)}
         </div>
       </section>
       ${warn}
       <div class="cx-tiles">
         ${SEVS.map((s) => `<div class="cx-tile" data-sev="${s}"><b>${r.counts[s]}</b><span>${sevBadge(s)}</span></div>`).join('')}
-        ${tile(r.stats.passedChecks, t('cx_passed'), ' ok')}${tile(r.stats.reviewItems, t('cx_review'))}
+        ${tile(r.stats.passedChecks, t('cx_passed'), ' ok')}${tile(r.issues.length, t('cx_failed'))}${tile(r.stats.reviewItems, t('cx_review'))}
         ${tile(r.engine.axe ? r.stats.elementsTested : r.stats.elementsInSource, r.engine.axe ? t('cx_tested') : t('cx_in_source'))}
       </div>
       ${distribution(r)}
+      <div class="cx-charts two">${coverageCard(r)}${checklistCard(r)}</div>
       <div class="cx-tabs" role="group" aria-label="${esc(t('cx_tabs'))}">
         ${[['issues', r.issues.length], ['passed', r.passed.length], ['review', r.review.length], ['wcag', ''], ['manual', r.notTested.length]].map(([k, n]) => `<button type="button" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(t('cx_tab_' + k))}${n !== '' ? ` <span class="cx-n">${n}</span>` : ''}</button>`).join('')}
       </div>
@@ -313,7 +358,7 @@
         <h4>${esc(t('cx_i_elements'))}</h4>${i.elements.length ? i.elements.map((e) => `${e.selector ? `<p class="cx-sel"><code>${esc(e.selector)}</code></p>` : ''}<pre class="cx-code" tabindex="0"><code>${esc(e.html)}</code></pre>`).join('') : `<p class="hint">${esc(t('cx_i_noel'))}</p>`}
         ${i.count > i.elements.length ? `<p class="hint">${esc(t('cx_i_more', { n: i.count - i.elements.length }))}</p>` : ''}
         <h4>${esc(t('cx_i_fix'))}</h4><p>${esc(i.fix)}</p>
-        ${codeBlock(t('cx_i_bad'), i.bad, i.auto ? t('cx_i_auto') : t('cx_i_generic'))}${codeBlock(t('cx_i_good'), i.good, i.auto ? t('cx_i_auto') : t('cx_i_generic'))}
+        ${codeBlock(t('cx_i_bad'), i.bad, i.auto || i.real ? t('cx_i_auto') : t('cx_i_generic'))}${i.good ? codeBlock(t('cx_i_good'), i.good, i.auto ? t('cx_i_auto') : t('cx_i_generic')) : `<p class="hint">${esc(t('cx_i_noexample'))}</p>`}
         <div class="cx-actions"><button type="button" class="btn solid" data-act="copyfix" data-i="${idx}">${esc(t('cx_i_copyfix'))}</button>${i.helpUrl ? `<a class="btn ghost" href="${esc(i.helpUrl)}" target="_blank" rel="noopener noreferrer">${esc(t('cx_i_learn'))}</a>` : ''}</div>
       </div></details>`;
   }
@@ -331,14 +376,14 @@
     r.issues.forEach((i) => lines.push(`[${i.severity.toUpperCase()}] ${i.title} - ${i.count}${i.wcag.length ? ' (WCAG ' + i.wcag.map((w) => w.sc).join(', ') + ')' : ''}`));
     lines.push('', t('cx_note')); return lines.join('\n');
   }
-  async function pdf(btn) {
-    btn.disabled = true; const old = btn.innerHTML; btn.textContent = t('cx_pdf_busy');
+  async function pdf(btn, report) {
+    const rep0 = report || S.report; btn.disabled = true; const old = btn.innerHTML; btn.textContent = t('cx_pdf_busy');
     try {
-      const rep = { ...S.report, scannedAt: fmtDate(S.report.scannedAt) };
+      const rep = { ...rep0, scannedAt: fmtDate(rep0.scannedAt), coverage: { items: coverageItems(rep0.coverage, te) } };
       const res = await fetch('/api/checker/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ report: rep }) });
       if (!res.ok) throw new Error('pdf');
       const blob = await res.blob(); const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'barrier-radar-report.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      a.href = URL.createObjectURL(blob); a.download = 'barrier-radar-' + siteName(rep0.target).replace(/[^a-z0-9.-]+/gi, '-') + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast(t('cx_pdf_done'));
     } catch { toast(t('cx_pdf_fail')); } finally { btn.disabled = false; btn.innerHTML = old; }
   }
@@ -349,18 +394,35 @@
     try { S.scans = (await api('/checker/scans')).scans; } catch { S.scans = []; }
     renderHistory();
   }
+  const siteName = (target) => { try { return new URL(target).hostname.replace(/^www\./, ''); } catch { return String(target || ''); } };
+  const band = (n) => (n >= 90 ? 'good' : n >= 70 ? 'fair' : n >= 40 ? 'work' : 'poor');
   function renderHistory() {
     const box = $('#cxHist'); if (!box) return;
-    if (!IA.user) { box.innerHTML = `<p>${esc(t('cx_h_guest'))}</p><button type="button" class="btn solid" data-act="signin">${esc(t('cx_h_signin'))}</button>`; return; }
-    if (!S.scans.length) { box.innerHTML = `<p class="cx-emptyline">${esc(t('cx_h_empty'))}</p>`; return; }
-    box.innerHTML = `<div class="cx-toolbar"><button type="button" class="btn ghost" data-act="cmppick"${S.pick.size === 2 ? '' : ' aria-disabled="true"'}>${esc(t('cx_h_compare'))}</button><button type="button" class="btn ghost" data-act="clearhist">${esc(t('cx_h_clear'))}</button></div>
-      <ul class="cx-hist">${S.scans.map((s) => `<li><label class="cx-pick"><input type="checkbox" data-pick="${s.id}"${S.pick.has(s.id) ? ' checked' : ''} aria-label="${esc(t('cx_h_select', { t: s.target }))}"></label>
-        <div class="cx-h-main"><b class="cx-target">${esc(s.target)}</b><small>${esc(fmtDate(s.created_at))} · ${esc(t(s.source === 'file' ? 'cx_source_file' : 'cx_source_url'))}</small>
-        <small>${SEVS.map((k) => `${esc(t('cx_sev_' + k))} ${(s.counts && s.counts[k]) || 0}`).join(' · ')}</small></div>
-        <span class="cx-score-pill" data-band="${s.score >= 90 ? 'good' : s.score >= 70 ? 'fair' : s.score >= 40 ? 'work' : 'poor'}">${s.score}</span>
-        <div class="cx-h-act"><button type="button" class="btn ghost" data-act="hview" data-id="${s.id}">${esc(t('cx_h_view'))}</button>${s.source === 'url' ? `<button type="button" class="btn ghost" data-act="hrescan" data-id="${s.id}">${esc(t('cx_h_rescan'))}</button>` : ''}<button type="button" class="btn ghost" data-act="hdel" data-id="${s.id}" aria-label="${esc(t('cx_h_delete'))}: ${esc(s.target)}">${esc(t('cx_h_delete'))}</button></div></li>`).join('')}</ul>`;
+    if (!IA.user) {
+      box.innerHTML = `<div class="cx-hempty"><svg class="ic big" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><h3>${esc(t('cx_h_g_t'))}</h3><ul class="cx-benefits"><li>${esc(t('cx_h_g_1'))}</li><li>${esc(t('cx_h_g_2'))}</li><li>${esc(t('cx_h_g_3'))}</li></ul><p class="hint">${esc(t('cx_h_guest'))}</p><button type="button" class="btn solid" data-act="signin">${esc(t('cx_h_signin'))}</button></div>`; return;
+    }
+    if (!S.scans.length) { box.innerHTML = `<div class="cx-hempty"><svg class="ic big" aria-hidden="true" focusable="false"><use href="#i-radar"/></svg><h3>${esc(t('cx_h_empty_t'))}</h3><p>${esc(t('cx_h_empty_p'))}</p><button type="button" class="btn solid" data-act="gotoscan">${esc(t('cx_h_empty_b'))}</button></div>`; return; }
+    const best = Math.max(...S.scans.map((s) => s.score));
+    box.innerHTML = `<p class="cx-hstats">${esc(t('cx_h_stats', { n: S.scans.length, s: S.scans[0].score, b: best }))}</p>
+      <div class="cx-toolbar"><button type="button" class="btn solid" data-act="cmppick"${S.pick.size === 2 ? '' : ' aria-disabled="true"'}>${esc(t('cx_h_compare'))}</button><span class="hint" id="cxPickN" role="status" aria-live="polite">${esc(t('cx_h_sel_n', { n: S.pick.size }))}</span><button type="button" class="btn ghost" data-act="clearhist">${esc(t('cx_h_clear'))}</button></div>
+      <ul class="cx-hist">${S.scans.map((s) => `<li>
+        <label class="cx-pick"><input type="checkbox" data-pick="${s.id}"${S.pick.has(s.id) ? ' checked' : ''} aria-label="${esc(t('cx_h_select', { t: siteName(s.target) }))}"></label>
+        <span class="cx-score-pill" data-band="${band(s.score)}" aria-label="${esc(t('cx_score'))} ${s.score}">${s.score}</span>
+        <div class="cx-h-main"><b class="cx-hname">${esc(siteName(s.target))}</b>
+          <span class="cx-hurl">${esc(s.target)}</span>
+          <small>${esc(t('cx_h_when'))}: ${esc(fmtDate(s.created_at))} · ${esc(t(s.source === 'file' ? 'cx_source_file' : 'cx_source_url'))}</small>
+          <span class="cx-hcounts">${SEVS.map((k) => `<span class="cx-sev" data-sev="${k}"><span aria-hidden="true">${SYM[k]}</span> ${esc(t('cx_sev_' + k))} ${(s.counts && s.counts[k]) || 0}</span>`).join('')}</span></div>
+        <div class="cx-h-act"><button type="button" class="btn solid" data-act="hview" data-id="${s.id}">${esc(t('cx_h_report'))}</button><button type="button" class="btn ghost" data-act="hpdf" data-id="${s.id}">${esc(t('cx_h_pdf'))}</button><button type="button" class="btn ghost" data-act="hprev" data-id="${s.id}">${esc(t('cx_h_cmp_prev'))}</button>${s.source === 'url' ? `<button type="button" class="btn ghost" data-act="hrescan" data-id="${s.id}">${esc(t('cx_h_rescan'))}</button>` : ''}<button type="button" class="btn ghost danger" data-act="hdel" data-id="${s.id}" aria-label="${esc(t('cx_h_delete'))}: ${esc(siteName(s.target))}">${esc(t('cx_h_delete'))}</button></div></li>`).join('')}</ul>`;
   }
-  async function getScan(id) { return (await api('/checker/scans/' + id)).report; }
+  function normalize(r) { // reports saved by an earlier version may lack newer fields
+    r.passed = r.passed || []; r.review = r.review || []; r.warnings = r.warnings || []; r.notTested = r.notTested || M.NOT_TESTED.map((x) => ({ ...x }));
+    r.issues.forEach((i) => { i.wcag = i.wcag || []; i.elements = i.elements || []; });
+    if (!r.breakdown) Object.assign(r, scoreOf(r.issues, r.passed.length));
+    if (!r.coverage || !r.coverage.static) r.coverage = { static: { status: 'done', rules: (r.engine && r.engine.staticRules) || 0 }, axe: { status: r.engine && r.engine.axe ? 'done' : 'notrun', err: '', source: r.source, fetched: 0, linked: 0 }, js: { status: 'no' }, manual: { status: 'no' } };
+    r.stats = r.stats || { elementsTested: 0, elementsInSource: 0, passedChecks: r.passed.length, reviewItems: r.review.length };
+    return r;
+  }
+  async function getScan(id) { return normalize((await api('/checker/scans/' + id)).report); }
   function compare(a, b) { // a = earlier, b = later
     const ka = new Map(a.issues.map((i) => [i.key, i])), kb = new Map(b.issues.map((i) => [i.key, i]));
     const fixed = a.issues.filter((i) => !kb.has(i.key)), added = b.issues.filter((i) => !ka.has(i.key)), same = b.issues.filter((i) => ka.has(i.key));
@@ -432,6 +494,14 @@
     } else if (a === 'reset') { S.f = { q: '', sev: '', prin: '', level: '', type: '', src: '' }; renderPane(); }
     else if (a === 'expand' || a === 'collapse') $$('#cxIssues details').forEach((d) => { d.open = a === 'expand'; });
     else if (a === 'signin') IA.openAuth();
+    else if (a === 'gotoscan') { $('#chkForm').scrollIntoView(); (S.mode === 'file' ? $('#cxFileBtn') : $('#chkUrl')).focus(); }
+    else if (a === 'hpdf') { try { await pdf(b, await getScan(b.dataset.id)); } catch (err) { toast(err.message); } }
+    else if (a === 'hprev') {
+      const i = S.scans.findIndex((x) => String(x.id) === b.dataset.id), cur = S.scans[i];
+      const prev = S.scans.slice(i + 1).find((x) => x.target === cur.target);
+      if (!prev) { toast(t('cx_h_nonprev')); return; }
+      try { compare(await getScan(prev.id), await getScan(cur.id)); } catch (err) { toast(err.message); }
+    }
     else if (a === 'cmpclose') { S.compare = null; renderCompare(); }
     else if (a === 'hview') { try { S.report = await getScan(b.dataset.id); S.fromHistory = true; S.saved = b.dataset.id; S.tab = 'issues'; S.html = null; render(); $('#chkOut').focus(); $('#chkOut').scrollIntoView(); } catch (err) { toast(err.message); } }
     else if (a === 'hrescan') { const s = S.scans.find((x) => String(x.id) === b.dataset.id); if (s) { setMode('url'); $('#chkUrl').value = s.target; $('#chkForm').scrollIntoView(); scan(); } }
@@ -448,6 +518,7 @@
   $('#cxCompare').addEventListener('click', onAct); $('#cxError').addEventListener('click', (e) => { if (e.target.closest('.cx-tip')) openTip(e.target.closest('.cx-tip')); });
   $('#cxForm2').addEventListener('click', (e) => { const tp = e.target.closest('.cx-tip'); if (tp) openTip(tp); });
   $('#cxHist').addEventListener('change', (e) => { const c = e.target.closest('[data-pick]'); if (!c) return; const id = +c.dataset.pick; if (c.checked) { if (S.pick.size >= 2) { c.checked = false; toast(t('cx_h_pick2')); return; } S.pick.add(id); } else S.pick.delete(id); renderHistory(); const nb = $(`#cxHist [data-pick="${id}"]`); if (nb) nb.focus(); });
+  $('#chkOut').addEventListener('change', (e) => { const c = e.target.closest('[data-manual]'); if (!c) return; if (c.checked) S.manual.add(+c.dataset.manual); else S.manual.delete(+c.dataset.manual); $('#cxChkN').textContent = t('cx_check_n', { n: S.manual.size, m: S.report.notTested.length }); });
   $('#chkOut').addEventListener('input', (e) => { if (e.target.id === 'cxQ') { S.f.q = e.target.value; renderIssues(); } });
   $('#chkOut').addEventListener('change', (e) => {
     const m = { cxFSev: 'sev', cxFPrin: 'prin', cxFLevel: 'level', cxFType: 'type', cxFSrc: 'src' }[e.target.id];

@@ -26,7 +26,12 @@ function buildPdf(report) {
   p(`Scanned: ${report.scannedAt || ''}   |   Source: ${report.source === 'file' ? 'Uploaded HTML file' : 'Website URL'}`);
   p(`Engines: ${report.engine && report.engine.axe ? 'axe-core ' + report.engine.axe + ' + ' : ''}Inclusive Access static rules`);
   doc.moveDown(0.6);
-  doc.font('Helvetica-Bold').fontSize(34).fillColor('#1b1535').text(`${report.score}/100`, { continued: true }).fontSize(14).text(`   ${clean(report.grade)}`);
+  if (report.score === null || report.score === undefined) doc.font('Helvetica-Bold').fontSize(24).fillColor('#1b1535').text('Not scored');
+  else doc.font('Helvetica-Bold').fontSize(34).fillColor('#1b1535').text(`${report.score}/100`, { continued: true }).fontSize(14).text(`   ${clean(report.grade)}`);
+  const bd = report.breakdown;
+  if (bd) p(`How the score is worked out: score = 100 x passed / (passed + failed weight). ${bd.passed} checks passed; failed weight ${bd.failedWeight} (critical 10, serious 6, moderate 3, minor 1 per failed check). Checks that were not run or need review add nothing.`, { size: 9, color: '#444', max: 500 });
+  const cv = report.coverage;
+  if (cv) { p('How it was tested:', { bold: true, size: 10 }); (cv.items || []).forEach((x) => p(`- ${x.label}: ${x.status}${x.note ? ' (' + x.note + ')' : ''}`, { size: 9, max: 300 })); }
   const c = report.counts || {};
   p(`Critical ${c.critical || 0}   Serious ${c.serious || 0}   Moderate ${c.moderate || 0}   Minor ${c.minor || 0}   |   Passed checks ${(report.passed || []).length}   |   Elements tested ${(report.stats && report.stats.elementsTested) || 0}`, { bold: true });
   (report.warnings || []).forEach((w) => p('Note: ' + w, { color: '#8a5a00' }));

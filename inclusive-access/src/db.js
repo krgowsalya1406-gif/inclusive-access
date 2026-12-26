@@ -242,10 +242,26 @@ CREATE TABLE IF NOT EXISTS checker_scans (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS checker_scans_user ON checker_scans (user_id, id);
+ALTER TABLE checker_scans ADD COLUMN IF NOT EXISTS formula INTEGER NOT NULL DEFAULT 1;
 `;
+
+// Scans saved with the first scoring formula are re-scored once from their own stored issues and passed checks.
+async function rescoreScans(pool) {
+  const { scoreOf } = require('./lib/auditScore');
+  const rows = (await pool.query('SELECT id, result FROM checker_scans WHERE formula < 2')).rows || [];
+  for (const r of rows) {
+    try {
+      const rep = JSON.parse(r.result); const sc = scoreOf(rep.issues || [], (rep.passed || []).length);
+      if (sc.score === null) { await pool.query('DELETE FROM checker_scans WHERE id = $1', [r.id]); continue; }
+      rep.score = sc.score; rep.grade = sc.grade; rep.counts = sc.counts; rep.breakdown = sc.breakdown;
+      await pool.query('UPDATE checker_scans SET score=$1, grade=$2, counts=$3, result=$4, formula=2 WHERE id=$5', [sc.score, sc.grade, JSON.stringify(sc.counts), JSON.stringify(rep), r.id]);
+    } catch { await pool.query('UPDATE checker_scans SET formula=2 WHERE id=$1', [r.id]); }
+  }
+}
 
 async function init() {
   await pool.query(SCHEMA);
+  await rescoreScans(pool);
   // Older databases may not have the state column yet
   await pool.query("ALTER TABLE resources ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT 'All India'");
 

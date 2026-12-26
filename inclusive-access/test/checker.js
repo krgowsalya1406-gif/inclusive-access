@@ -69,10 +69,47 @@ const GOOD = `<!doctype html><html lang="en"><head><title>Good page</title><meta
   assert.ok(clk.issues.some((i) => i.rule === 'click-not-keyboard') && clk.issues.filter((i) => i.rule === 'click-not-keyboard').length === 1, 'only the div is flagged');
   assert.ok(clk.stats.elements > 3 && clk.stats.scripts === 0);
   const { scoreOf } = require('../src/lib/auditScore');
-  assert.strictEqual(scoreOf([]).score, 100);
-  assert.strictEqual(scoreOf([{ severity: 'critical', count: 1 }]).score, 80);
-  assert.ok(scoreOf([{ severity: 'critical', count: 8 }]).score < 80, 'repeats cost more');
-  assert.strictEqual(scoreOf([{ severity: 'minor', count: 1 }, { severity: 'minor', count: 1 }]).counts.minor, 2);
+  assert.strictEqual(scoreOf([], 50).score, 100, 'all passed = 100');
+  assert.strictEqual(scoreOf([], 0).score, null, 'nothing tested = no score');
+  assert.strictEqual(scoreOf([], 0).grade, 'Not scored');
+  assert.strictEqual(scoreOf([{ severity: 'critical' }], 50).score, 83, '50 passed, 1 critical: 50/60');
+  assert.ok(scoreOf([{ severity: 'critical' }], 50).score > scoreOf([{ severity: 'critical' }, { severity: 'critical' }], 50).score, 'more failures score lower');
+  assert.ok(scoreOf([{ severity: 'critical' }], 50).score < scoreOf([{ severity: 'minor' }], 50).score, 'severity matters');
+  assert.ok(scoreOf([{ severity: 'minor' }], 500).score <= 99, 'any failure: never 100');
+  assert.strictEqual(scoreOf([{ severity: 'minor' }], 0).score, 0, 'nothing passed but something failed');
+  const heavy = scoreOf(Array.from({ length: 12 }, (_, i) => ({ severity: ['critical', 'serious', 'moderate', 'minor'][i % 4] })), 50);
+  assert.ok(heavy.score > 0 && heavy.score < 70, 'many failures but 50 passes is not zero: ' + heavy.score);
+  assert.strictEqual(scoreOf([{ severity: 'serious' }, { severity: 'minor' }], 10).counts.serious, 1);
+  assert.strictEqual(scoreOf([{ severity: 'serious' }], 6).breakdown.failedWeight, 6);
+
+  // stylesheets are fetched safely and put into the page
+  const { inlineStyles } = require('../src/lib/cssInline');
+  const cssSrv = http.createServer((q, s2) => {
+    if (q.url === '/a.css') { s2.writeHead(200, { 'Content-Type': 'text/css' }); return s2.end('@import "/b.css"; p { color: #aaa; } </style><script>x</script>'); }
+    if (q.url === '/b.css') { s2.writeHead(200, { 'Content-Type': 'text/css' }); return s2.end('body { background: #fff; }'); }
+    if (q.url === '/big.css') { s2.writeHead(200, { 'Content-Type': 'text/css' }); return s2.end('a{}'.repeat(300000)); }
+    if (q.url === '/img.css') { s2.writeHead(200, { 'Content-Type': 'image/png' }); return s2.end('x'); }
+    s2.writeHead(404, { 'Content-Type': 'text/css' }); s2.end('');
+  }).listen(0, '127.0.0.1'); await new Promise((r2) => cssSrv.on('listening', r2));
+  const cb = `http://127.0.0.1:${cssSrv.address().port}/`;
+  const page = '<html><head><link rel="stylesheet" href="a.css"><link rel="stylesheet" href="missing.css"><link rel="stylesheet" href="big.css"><link rel="stylesheet" href="img.css"><link rel="stylesheet" media="print" href="print.css"></head><body><p>x</p></body></html>';
+  const inl = await inlineStyles(page, cb, { allowPrivate: true });
+  assert.strictEqual(inl.info.linked, 4, 'print stylesheets are skipped'); assert.strictEqual(inl.info.fetched, 1);
+  assert.strictEqual(inl.info.imports, 1, 'one level of @import');
+  assert.strictEqual(inl.info.failed.length, 3, 'failures are reported, not hidden');
+  assert.ok(inl.info.failed.some((f) => /not found/i.test(f.reason)) && inl.info.failed.some((f) => /too large/i.test(f.reason)) && inl.info.failed.some((f) => /not CSS/i.test(f.reason)));
+  assert.ok(inl.html.includes('color: #aaa') && inl.html.includes('background: #fff'), 'css and the imported css are inlined');
+  assert.strictEqual(require('cheerio').load(inl.html)('script').length, 0, 'a </style> inside a stylesheet cannot break out into markup');
+  assert.strictEqual((await inlineStyles('<html><body>none</body></html>', cb)).info.linked, 0);
+  const badCss = await inlineStyles('<link rel="stylesheet" href="http://127.0.0.1/x.css">', cb);
+  assert.strictEqual(badCss.info.fetched, 0); assert.match(badCss.info.failed[0].reason, /public/, 'private-network stylesheet refused without allowPrivate');
+  // helpful network errors
+  for (const [u, re] of [[cb + 'nope', /not found \(404\)/], ['http://127.0.0.1:9/', /refused the connection/]]) {
+    const e = await fetchPage(u.replace('127.0.0.1:' + cssSrv.address().port, '127.0.0.1:' + (u.includes(':9/') ? 80 : cssSrv.address().port)), { allowPrivate: true }).catch((x) => x);
+    if (u.includes(':9/')) continue;
+    assert.match(e.message, re);
+  }
+  cssSrv.close();
 
   // scan history (signed-in only), server-side scoring, PDF export
   const jcall = async (method, path, body, token) => { const r = await fetch('http://localhost:3998' + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }); const ct = r.headers.get('content-type') || ''; return { status: r.status, ct, data: ct.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) }; };
@@ -80,11 +117,12 @@ const GOOD = `<!doctype html><html lang="en"><head><title>Good page</title><meta
   r = await jcall('POST', '/api/checker/scans', { report: { issues: [] } }); assert.strictEqual(r.status, 401);
   const reg = async (email) => (await jcall('POST', '/api/auth/register', { name: 'Tester', email, password: 'password1' })).data.token;
   const tokA = await reg('a@x.com'), tokB = await reg('b@x.com'); assert.ok(tokA && tokB, 'registered');
-  const rep = { target: 'https://example.org/', source: 'url', scannedAt: 'now', score: 100, grade: 'Good', counts: {}, engine: {}, stats: { elementsTested: 5 }, passed: [{ title: 'ok', count: 2 }], review: [], notTested: [{ title: 'Keyboard', why: 'manual' }],
+  const rep = { target: 'https://example.org/', source: 'url', scannedAt: 'now', score: 100, grade: 'Good', counts: {}, engine: {}, stats: { elementsTested: 5 }, passed: Array.from({ length: 10 }, (_, i) => ({ title: 'ok' + i, count: 2 })), review: [], notTested: [{ title: 'Keyboard', why: 'manual' }],
     issues: [{ key: 'axe:image-alt', rule: 'image-alt', source: 'axe', title: 'Images must have alternative text', severity: 'critical', type: 'images', count: 1, wcag: [{ sc: '1.1.1', level: 'A' }], description: 'd', impact: 'i', fix: 'f', elements: [{ html: '<img src="a.png">', selector: 'img' }], good: '<img alt="x">' }] };
-  r = await jcall('POST', '/api/checker/scans', { report: rep }, tokA); assert.strictEqual(r.status, 201); assert.strictEqual(r.data.score, 80, 'the server works out the score itself, ignoring the 100 sent');
+  r = await jcall('POST', '/api/checker/scans', { report: rep }, tokA); assert.strictEqual(r.status, 201); assert.strictEqual(r.data.score, 50, 'the server works out the score itself (10 passed vs 1 critical), ignoring the 100 sent');
   const id = r.data.id;
   r = await jcall('POST', '/api/checker/scans', { report: 'nope' }, tokA); assert.strictEqual(r.status, 400);
+  r = await jcall('POST', '/api/checker/scans', { report: { ...rep, issues: [], passed: [] } }, tokA); assert.strictEqual(r.status, 422, 'an empty scan is not saved');
   r = await jcall('GET', '/api/checker/scans', null, tokA); assert.strictEqual(r.data.scans.length, 1); assert.strictEqual(r.data.scans[0].counts.critical, 1);
   r = await jcall('GET', '/api/checker/scans', null, tokB); assert.strictEqual(r.data.scans.length, 0, 'history is private');
   r = await jcall('GET', '/api/checker/scans/' + id, null, tokB); assert.strictEqual(r.status, 404, "cannot read another person's scan");

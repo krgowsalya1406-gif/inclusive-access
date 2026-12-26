@@ -74,6 +74,7 @@ const RULES = {
   'iframe-title':     { title: 'Frame has no title', severity: 'serious', wcag: '4.1.2 / 2.4.1', fix: 'Add a title attribute that describes the frame\'s content.' },
   'media-captions':   { title: 'Video has no captions track', severity: 'serious', wcag: '1.2.2', fix: 'Add a <track kind="captions"> with captions for spoken content.' },
   'meta-refresh':     { title: 'Page refreshes or redirects automatically', severity: 'moderate', wcag: '2.2.1 / 3.2.5', fix: 'Remove the meta refresh, or let people control it.' },
+  'click-not-keyboard': { title: 'Clickable element cannot be reached with a keyboard', severity: 'serious', wcag: '2.1.1 / 4.1.2', fix: 'Use a real <button> or <a href>, or add tabindex="0", a role and keyboard handlers (Enter and Space).' },
   'autoplay':         { title: 'Media starts playing on its own', severity: 'moderate', wcag: '1.4.2', fix: 'Do not autoplay audio or video, or provide a visible control to stop it.' }
 };
 const WEIGHT = { critical: 10, serious: 6, moderate: 3, minor: 1 };
@@ -173,6 +174,17 @@ function analyze(html) {
   if (refresh) add('meta-refresh', refresh); track('meta-refresh', !!refresh);
   let apBad = false; $('video[autoplay], audio[autoplay]').each((_, m) => { if (!$(m).is('[muted]') || $(m).is('audio')) { add('autoplay', m); apBad = true; } }); track('autoplay', apBad);
 
+  // keyboard: elements with a click handler that a keyboard cannot reach
+  let clickBad = false;
+  $('[onclick]').each((_, el) => {
+    const tag = el.tagName.toLowerCase(); const ti = $(el).attr('tabindex');
+    if (['a', 'button', 'input', 'select', 'textarea', 'summary', 'option', 'area'].includes(tag)) return;
+    if (ti !== undefined && parseInt(ti, 10) >= 0) return;
+    if (['button', 'link'].includes(($(el).attr('role') || '').toLowerCase()) && ti !== undefined) return;
+    add('click-not-keyboard', el); clickBad = true;
+  });
+  track('click-not-keyboard', clickBad);
+
   // contrast: inline styles and simple <style> rules only
   const rules = simpleRules($); let contrastBad = false; let contrastTested = 0;
   $('body *').each((_, el) => {
@@ -214,6 +226,7 @@ function analyze(html) {
     issues: issues.slice(0, 200), truncated: issues.length > 200,
     passedChecks: [...passed].map((r) => RULES[r].title.replace(/ (is|has|are|may).*$/, '')).length ? [...passed].map((r) => r) : [],
     checksRun: checked.size, contrastTested,
+    stats: { elements: $('*').length, scripts: $('script').length, stylesheets: $('link[rel~=stylesheet]').length, textLength: text($('body').text()).length },
     note: 'This is an automated check of the page source. It finds common mechanical problems but cannot confirm WCAG conformance. Contrast is only judged for simple inline and <style> colours; keyboard use, focus, meaning of content and screen reader experience need testing by people.'
   };
 }

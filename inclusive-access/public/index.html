@@ -483,22 +483,51 @@
 
     <!-- ================= WEBSITE CHECKER ================= -->
     <div class="view" id="view-checker" data-view="checker" hidden>
-      <header class="page-head"><h1 id="h-checker" tabindex="-1" data-i18n="nav_checker">Barrier Radar</h1>
-        <p class="lead small" data-i18n="chk_lead">Check a public web page, or an HTML file from your computer, for common accessibility problems. You get a score and a list of fixes.</p></header>
-      <section class="section" aria-labelledby="chkFormTitle">
+      <header class="page-head cx-head"><p class="cx-eyebrow"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-radar"/></svg> <span data-i18n="cx_eyebrow">Accessibility audit</span></p>
+        <h1 id="h-checker" tabindex="-1" data-i18n="nav_checker">Barrier Radar</h1>
+        <p class="lead" data-i18n="cx_sub">Discover accessibility barriers. Build a web that works for everyone.</p></header>
+      <section class="cx-card cx-scan" id="cxForm2" aria-labelledby="chkFormTitle">
         <h2 id="chkFormTitle" class="sr" data-i18n="chk_form">Run a check</h2>
-        <form id="chkForm" class="stack wide" novalidate>
-          <div class="field"><label for="chkUrl" data-i18n="chk_url">Web address</label><input id="chkUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com" /></div>
-          <p class="or" aria-hidden="true" data-i18n="or">or</p>
-          <div class="field"><label for="chkFile" data-i18n="chk_file">HTML file (up to 1 MB)</label><input id="chkFile" type="file" accept=".html,.htm,text/html" /></div>
-          <label class="switch"><input type="checkbox" id="chkDeep" checked /> <span data-i18n="chk_deep">Also run the axe-core engine in your browser (finds more, including colour contrast and structure)</span></label>
-          <button type="submit" class="btn solid" id="chkGo" data-i18n="chk_go">Check accessibility</button>
+        <div class="cx-modes" id="cxModes" role="tablist" aria-label="Choose how to scan" data-i18n-aria="cx_modes">
+          <button type="button" role="tab" id="cxTabUrl" data-mode="url" aria-selected="true" aria-controls="cxPanelUrl" data-i18n="cx_tab_url">Scan Website URL</button>
+          <button type="button" role="tab" id="cxTabFile" data-mode="file" aria-selected="false" aria-controls="cxPanelFile" tabindex="-1" data-i18n="cx_tab_file">Upload HTML File</button>
+        </div>
+        <form id="chkForm" class="stack" novalidate>
+          <div id="cxPanelUrl" role="tabpanel" aria-labelledby="cxTabUrl" class="field">
+            <label for="chkUrl" data-i18n="cx_url_label">Website address</label>
+            <input id="chkUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com" aria-describedby="cxUrlHint" />
+            <p id="cxUrlHint" class="hint" data-i18n="cx_url_hint">Enter a public web page. Scripts on the page are not run.</p>
+          </div>
+          <div id="cxPanelFile" role="tabpanel" aria-labelledby="cxTabFile" hidden>
+            <div class="cx-drop" id="cxDrop">
+              <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-upload"/></svg>
+              <p data-i18n="cx_drop">Drag an HTML file here, or choose one</p>
+              <button type="button" class="btn ghost" id="cxFileBtn" data-i18n="cx_choose">Choose file</button>
+              <input id="chkFile" type="file" accept=".html,.htm,text/html" class="sr" tabindex="-1" aria-label="HTML file (up to 1 MB)" />
+              <p class="hint" data-i18n="cx_file_hint">HTML or HTM file, up to 1 MB. It is checked and not stored.</p>
+              <p class="cx-chipfile" id="cxFileChip" hidden><span id="cxFileName"></span> <button type="button" class="btn ghost" id="cxFileDel" data-i18n="cx_remove">Remove file</button></p>
+            </div>
+          </div>
+          <button type="submit" class="btn solid cx-go" id="chkGo"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-radar"/></svg> <span class="cx-go-t" data-i18n="cx_go">Scan Website</span></button>
           <p id="chkStatus" class="hint" role="status" aria-live="polite"></p>
         </form>
-        <div id="chkOut" class="chk-out" tabindex="-1" hidden></div>
-        <div id="chkDeepOut" class="chk-out" hidden></div>
-        <p class="hint limits" data-i18n="chk_limits">This is an automated first check of the page source. It cannot confirm WCAG compliance: it does not run scripts, test keyboard use or screen readers, or judge whether text makes sense. Contrast is only checked for simple colours written in the page. Real testing with people is still needed.</p>
+        <ul class="cx-facts" aria-label="What is checked">
+          <li><span data-i18n="cx_fact1">axe-core engine plus our own rules</span> <button type="button" class="cx-tip" data-tip="axe" aria-label="What is axe-core?" data-i18n-aria="cx_tip_axe_q">?</button></li>
+          <li data-i18n="cx_fact2">WCAG 2.0, 2.1 and 2.2 references</li>
+          <li data-i18n="cx_fact3">Private-network addresses are blocked</li>
+        </ul>
       </section>
+      <section class="cx-card cx-prog" id="cxProg" hidden aria-labelledby="cxProgT">
+        <h2 id="cxProgT" data-i18n="cx_prog">Scanning in progress</h2><p class="cx-target" id="cxProgTarget"></p>
+        <div class="cx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="cxProgT"><span id="cxProgBar"></span></div>
+        <ol class="cx-steps" id="cxSteps"></ol>
+      </section>
+      <div class="cx-skel" id="cxSkel" hidden aria-hidden="true"><div class="cx-skel-top"><span class="s ring"></span><span class="s l1"></span><span class="s l2"></span></div><div class="cx-skel-row"><span class="s t"></span><span class="s t"></span><span class="s t"></span><span class="s t"></span></div><span class="s block"></span></div>
+      <section class="cx-card cx-error" id="cxError" hidden tabindex="-1" role="alert"><h2 data-i18n="cx_err_title">The scan could not finish</h2><p id="cxErrMsg"></p><button type="button" class="btn solid" id="cxRetry" data-i18n="cx_retry">Try again</button></section>
+      <section class="cx-card cx-emptystate" id="cxEmpty"><svg class="ic big" aria-hidden="true" focusable="false"><use href="#i-radar"/></svg><h2 data-i18n="cx_empty_t">No scan yet</h2><p data-i18n="cx_empty_p">Enter a web address or upload an HTML file, then press Scan Website. Your results appear here.</p></section>
+      <div id="chkOut" class="cx-out" tabindex="-1" hidden aria-label="Scan results" data-i18n-aria="cx_results"></div>
+      <section class="cx-card cx-compare" id="cxCompare" hidden aria-labelledby="cxCmpT"></section>
+      <section class="cx-card" id="cxHistWrap" aria-labelledby="cxHistT"><h2 id="cxHistT" data-i18n="cx_h_title">Scan history</h2><div id="cxHist"></div></section>
     </div>
 
     <!-- ================= DASHBOARD ================= -->
@@ -1657,6 +1686,7 @@
   <script src="i18n-activity.js"></script>
   <script src="i18n-reader.js"></script>
   <script src="i18n-assistant.js"></script>
+  <script src="i18n-checker.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
   <script src="i18n-bridge.js"></script>
@@ -1668,6 +1698,8 @@
   <script src="life.js"></script>
   <script src="activity.js"></script>
   <script src="assistant.js"></script>
+  <script src="checker-meta.js"></script>
+  <script src="checker.js"></script>
   <script src="planner.js"></script>
   <script src="routes.js"></script>
   <script src="alerts.js"></script>

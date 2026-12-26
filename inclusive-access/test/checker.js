@@ -64,5 +64,35 @@ const GOOD = `<!doctype html><html lang="en"><head><title>Good page</title><meta
   r = await call('/api/vision', { image: 'AAAA', mime: 'application/pdf' }); assert.strictEqual(r.status, 400);
   r = await call('/api/vision', { image: 'AAAA', mime: 'image/png' }); assert.strictEqual(r.status, 400); assert.match(r.data.error, /does not match/);
   r = await call('/api/vision', { image: '<script>', mime: 'image/png' }); assert.strictEqual(r.status, 400);
+  // new rule, stats, and the audit score formula
+  const clk = analyze('<html lang="en"><head><title>t</title></head><body><main><div onclick="go()">Menu</div><button onclick="go()">ok</button></main></body></html>');
+  assert.ok(clk.issues.some((i) => i.rule === 'click-not-keyboard') && clk.issues.filter((i) => i.rule === 'click-not-keyboard').length === 1, 'only the div is flagged');
+  assert.ok(clk.stats.elements > 3 && clk.stats.scripts === 0);
+  const { scoreOf } = require('../src/lib/auditScore');
+  assert.strictEqual(scoreOf([]).score, 100);
+  assert.strictEqual(scoreOf([{ severity: 'critical', count: 1 }]).score, 80);
+  assert.ok(scoreOf([{ severity: 'critical', count: 8 }]).score < 80, 'repeats cost more');
+  assert.strictEqual(scoreOf([{ severity: 'minor', count: 1 }, { severity: 'minor', count: 1 }]).counts.minor, 2);
+
+  // scan history (signed-in only), server-side scoring, PDF export
+  const jcall = async (method, path, body, token) => { const r = await fetch('http://localhost:3998' + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }); const ct = r.headers.get('content-type') || ''; return { status: r.status, ct, data: ct.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) }; };
+  r = await jcall('GET', '/api/checker/scans'); assert.strictEqual(r.status, 401, 'history needs sign-in');
+  r = await jcall('POST', '/api/checker/scans', { report: { issues: [] } }); assert.strictEqual(r.status, 401);
+  const reg = async (email) => (await jcall('POST', '/api/auth/register', { name: 'Tester', email, password: 'password1' })).data.token;
+  const tokA = await reg('a@x.com'), tokB = await reg('b@x.com'); assert.ok(tokA && tokB, 'registered');
+  const rep = { target: 'https://example.org/', source: 'url', scannedAt: 'now', score: 100, grade: 'Good', counts: {}, engine: {}, stats: { elementsTested: 5 }, passed: [{ title: 'ok', count: 2 }], review: [], notTested: [{ title: 'Keyboard', why: 'manual' }],
+    issues: [{ key: 'axe:image-alt', rule: 'image-alt', source: 'axe', title: 'Images must have alternative text', severity: 'critical', type: 'images', count: 1, wcag: [{ sc: '1.1.1', level: 'A' }], description: 'd', impact: 'i', fix: 'f', elements: [{ html: '<img src="a.png">', selector: 'img' }], good: '<img alt="x">' }] };
+  r = await jcall('POST', '/api/checker/scans', { report: rep }, tokA); assert.strictEqual(r.status, 201); assert.strictEqual(r.data.score, 80, 'the server works out the score itself, ignoring the 100 sent');
+  const id = r.data.id;
+  r = await jcall('POST', '/api/checker/scans', { report: 'nope' }, tokA); assert.strictEqual(r.status, 400);
+  r = await jcall('GET', '/api/checker/scans', null, tokA); assert.strictEqual(r.data.scans.length, 1); assert.strictEqual(r.data.scans[0].counts.critical, 1);
+  r = await jcall('GET', '/api/checker/scans', null, tokB); assert.strictEqual(r.data.scans.length, 0, 'history is private');
+  r = await jcall('GET', '/api/checker/scans/' + id, null, tokB); assert.strictEqual(r.status, 404, "cannot read another person's scan");
+  r = await jcall('GET', '/api/checker/scans/' + id, null, tokA); assert.strictEqual(r.data.report.issues[0].title, 'Images must have alternative text');
+  r = await jcall('POST', '/api/checker/pdf', { report: rep }); assert.strictEqual(r.status, 200); assert.ok(r.ct.includes('application/pdf') && r.data.slice(0, 5).toString() === '%PDF-', 'a real PDF');
+  assert.ok(r.data.length > 1500);
+  r = await jcall('POST', '/api/checker/pdf', {}); assert.strictEqual(r.status, 400);
+  r = await jcall('DELETE', '/api/checker/scans/' + id, null, tokB); r = await jcall('GET', '/api/checker/scans', null, tokA); assert.strictEqual(r.data.scans.length, 1, "another person's delete does nothing");
+  r = await jcall('DELETE', '/api/checker/scans/' + id, null, tokA); r = await jcall('GET', '/api/checker/scans', null, tokA); assert.strictEqual(r.data.scans.length, 0);
   console.log('checker tests passed'); process.exit(0);
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

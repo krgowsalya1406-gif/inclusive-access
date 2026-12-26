@@ -36,7 +36,8 @@ app.use('/api', limiter(15 * 60 * 1000, 300));
 app.use('/api/auth', limiter(15 * 60 * 1000, 40));
 app.use('/api/ai', limiter(60 * 1000, 15));
 app.use(['/api/learning', '/api/jobs', '/api/emergency'], limiter(60 * 1000, 120));
-app.use('/api/checker', limiter(60 * 1000, 10));
+app.post('/api/checker', limiter(60 * 1000, 10)); // a scan fetches a page, so it is the costly call
+app.use('/api/checker', limiter(60 * 1000, 90));
 app.use('/api/vision', rateLimit({ windowMs: 60 * 1000, max: Number(process.env.VISION_RATE_LIMIT) || 8, standardHeaders: true, legacyHeaders: false,
   handler: (req, res) => res.status(429).json({ error: 'You are sending pictures too quickly. Please wait a minute and try again.', code: 'quota' }) }));
 app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(60 * 60 * 1000, 10));

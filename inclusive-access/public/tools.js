@@ -184,59 +184,6 @@
   $('#imgListen').onclick = () => { const v = $('#imgOut').value.trim(); v ? IA.speak(v, t('img_out')) : toast(t('nothing_copy')); };
   $('#imgCopy').onclick = () => { const v = $('#imgOut').value; v ? copyText(v) : toast(t('nothing_copy')); };
 
-  /* ================= website accessibility checker ================= */
-  let lastReport = null;
-  const SEV = ['critical', 'serious', 'moderate', 'minor'];
-  function reportText(r) {
-    const lines = [`Inclusive Access - website accessibility report`, `Checked: ${r.target}`, `Score: ${r.score}/100 (${r.grade})`, `Issues: ${r.issueCount} (critical ${r.counts.critical}, serious ${r.counts.serious}, moderate ${r.counts.moderate}, minor ${r.counts.minor})`, ''];
-    r.groups.forEach((g) => { lines.push(`[${g.severity.toUpperCase()}] ${g.title} - ${g.items.length} found (WCAG ${g.wcag})`, `  Fix: ${g.fix}`); g.items.slice(0, 5).forEach((i) => lines.push(`  - ${i.detail ? i.detail + ': ' : ''}${(i.element || '').replace(/\s+/g, ' ')}`)); lines.push(''); });
-    lines.push(r.note);
-    return lines.join('\n');
-  }
-  function renderReport(r) {
-    const map = new Map();
-    r.issues.forEach((i) => { if (!map.has(i.rule)) map.set(i.rule, { ...i, items: [] }); map.get(i.rule).items.push({ element: i.element, detail: i.detail }); });
-    r.groups = [...map.values()];
-    const C = 2 * Math.PI * 64, off = C * (1 - r.score / 100);
-    const sev = SEV.map((s) => `<li class="sev">${esc(t('sev_' + s))}: ${r.counts[s]}</li>`).join('');
-    const groups = r.groups.map((g) => `<details class="issue" data-sev="${g.severity}">
-        <summary><span class="tag">${esc(t('sev_' + g.severity))}</span>${esc(g.title)} (${g.items.length})</summary>
-        <div class="body"><p><strong>WCAG:</strong> ${esc(g.wcag)}</p><p><strong>${esc(t('chk_fix'))}</strong> ${esc(g.fix)}</p>
-        ${g.items.slice(0, 5).map((i) => `${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.element ? `<code>${esc(i.element)}</code>` : ''}`).join('')}
-        ${g.items.length > 5 ? `<p class="hint">${esc(t('chk_more', { n: g.items.length - 5 }))}</p>` : ''}</div></details>`).join('');
-    $('#chkOut').innerHTML = `<h2 id="chkResTitle">${esc(t('chk_result'))}</h2>
-      <div class="score-row"><svg class="score-ring" viewBox="0 0 150 150" role="img" aria-label="${esc(t('chk_score_label', { n: r.score }))}"><circle class="bg" cx="75" cy="75" r="64"/><circle class="fg" cx="75" cy="75" r="64" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/><text x="75" y="75" text-anchor="middle" dominant-baseline="central">${r.score}</text></svg>
-      <div><p class="lead small"><strong>${esc(t('chk_grade_' + r.grade.replace(' ', '_')))}</strong> - ${esc(t('chk_issues', { n: r.issueCount }))}</p><ul class="sev-list" aria-label="${esc(t('chk_by_sev'))}">${sev}</ul>
-      <div class="btn-row"><button type="button" class="btn ghost" id="chkDl">${esc(t('chk_download'))}</button><button type="button" class="btn ghost" id="chkCopy">${esc(t('copy'))}</button></div></div></div>
-      ${r.issueCount ? `<h3>${esc(t('chk_list'))}</h3><div>${groups}</div>` : `<p class="lead small">${esc(t('chk_none'))}</p>`}
-      <p class="hint">${esc(r.note)}</p>`;
-    $('#chkOut').hidden = false;
-    $('#chkDl').onclick = () => { const b = new Blob([reportText(r)], { type: 'text/plain;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'accessibility-report.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-    $('#chkCopy').onclick = () => copyText(reportText(r));
-    lastReport = r;
-  }
-  $('#chkForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const file = $('#chkFile').files[0], url = $('#chkUrl').value.trim(), btn = $('#chkGo'), st = $('#chkStatus');
-    if (!file && !url) { st.textContent = t('chk_need'); $('#chkUrl').focus(); return; }
-    let body, target, rawHtml = null;
-    if (file) {
-      if (file.size > 1_000_000) { st.textContent = t('chk_file_big'); return; }
-      rawHtml = await file.text(); body = { html: rawHtml }; target = file.name;
-    } else { body = { url, includeHtml: $('#chkDeep').checked }; target = url; }
-    busy(btn, true); st.innerHTML = spinner(t('chk_working')); $('#chkOut').hidden = true; $('#chkDeepOut').hidden = true;
-    try {
-      const r = await api('/checker', { method: 'POST', body });
-      r.target = r.url || target; renderReport(r);
-      document.dispatchEvent(new CustomEvent('ia:checked', { detail: { report: r, html: rawHtml || r.html || null, deep: $('#chkDeep').checked, reportText } }));
-      st.textContent = t('chk_done', { n: r.score });
-      const hist = store.get('ia_checks', []); hist.unshift({ target: r.target, score: r.score, at: Date.now() }); store.set('ia_checks', hist.slice(0, 5));
-      $('#chkOut').focus();
-    } catch (err) { st.textContent = err.message; }
-    finally { busy(btn, false); }
-  });
-  document.addEventListener('ia:lang', () => { if (lastReport && !$('#chkOut').hidden) renderReport(lastReport); });
-
   /* ================= settings page: where are settings saved? ================= */
   function syncNote() { const n = $('#syncNote'); if (n) n.textContent = t(IA.user ? 'sync_account' : 'sync_device'); }
   document.addEventListener('ia:prefs', syncNote); document.addEventListener('ia:auth', syncNote); syncNote();

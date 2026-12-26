@@ -230,6 +230,18 @@ CREATE TABLE IF NOT EXISTS feedback_notes (
   created_at  TIMESTAMP NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS feedback_notes_fb ON feedback_notes (feedback_id);
+CREATE TABLE IF NOT EXISTS checker_scans (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target     TEXT NOT NULL,
+  source     TEXT NOT NULL,
+  score      INTEGER NOT NULL,
+  grade      TEXT NOT NULL DEFAULT '',
+  counts     TEXT NOT NULL DEFAULT '{}',
+  result     TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS checker_scans_user ON checker_scans (user_id, id);
 `;
 
 async function init() {

@@ -6,14 +6,15 @@ const wrap = require('../middleware/wrap');
 const { requireAuth } = require('../middleware/auth');
 router.use(requireAuth);
 const MAX = 60;
-const CATS = ['needs', 'feelings', 'questions', 'polite', 'medical', 'social', 'school', 'travel'];
+const CATS = ['needs', 'food', 'feelings', 'medical', 'emergency', 'family', 'school', 'travel', 'daily', 'social'];
+const LEGACY = { questions: 'social', polite: 'social' }; // older cards keep working
 const PIC = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const FIELDS = 'id, label, text_en, text_ta, text_hi, icon, category, favourite, picture';
 const clean = (b) => ({
   label: String(b.label || '').trim().slice(0, 40),
   text_en: String(b.text_en || '').trim().slice(0, 200), text_ta: String(b.text_ta || '').trim().slice(0, 200), text_hi: String(b.text_hi || '').trim().slice(0, 200),
   icon: String(b.icon || '').trim().slice(0, 8),
-  category: CATS.includes(b.category) ? b.category : 'needs',
+  category: CATS.includes(b.category) ? b.category : (LEGACY[b.category] || 'needs'),
   favourite: b.favourite === true,
   picture: typeof b.picture === 'string' && b.picture.length <= 60000 && PIC.test(b.picture) ? b.picture : ''
 });

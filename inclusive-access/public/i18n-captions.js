@@ -38,3 +38,8 @@ Object.assign(I18N.hi, {
   cp2_svc: 'ब्राउज़र ने अपनी स्पीच सेवा रोक दी है। ब्राउज़र और साइट की अनुमतियाँ जाँचें, फिर कोशिश करें।',
   cp2_busy: 'सुनना बार-बार रुक रहा था, इसलिए कैप्शन बंद कर दिए गए। माइक्रोफ़ोन जाँचें और "कैप्शन शुरू करें" दबाएँ।',
 });
+
+/* Communication Bridge - extra strings (Tamil and Hindi need native review) */
+Object.assign(I18N.en, { br3_settings: 'Communication settings', br3_textsize: 'Text size', br3_hc: 'High contrast', br3_quick: 'Quick communication', br3_quick_hint: 'Tap once to speak.', br3_q_say: 'Say: {text}', br3_mine_cats: 'My card categories' });
+Object.assign(I18N.ta, { br3_settings: 'தொடர்பு அமைப்புகள்', br3_textsize: 'எழுத்தின் அளவு', br3_hc: 'அதிக மாறுபாடு', br3_quick: 'விரைவுத் தொடர்பு', br3_quick_hint: 'ஒரு முறை தொட்டால் பேசும்.', br3_q_say: 'சொல்: {text}', br3_mine_cats: 'என் கட்டங்களின் வகைகள்' });
+Object.assign(I18N.hi, { br3_settings: 'संवाद सेटिंग', br3_textsize: 'अक्षर का आकार', br3_hc: 'हाई कंट्रास्ट', br3_quick: 'त्वरित संवाद', br3_quick_hint: 'एक बार छूने पर बोलेगा।', br3_q_say: 'बोलें: {text}', br3_mine_cats: 'मेरे कार्ड की श्रेणियाँ' });

@@ -824,6 +824,7 @@
       <header class="page-head"><h1 id="h-bridge" tabindex="-1" data-i18n="nav_bridge">Communication Bridge</h1>
         <p class="lead small" data-i18n="br2_lead">Build a sentence from picture cards or by typing, then have it spoken or shown full screen. Works in English, Tamil and Hindi.</p></header>
       <nav class="br-jump" aria-label="On this page" data-i18n-aria="br2_jump">
+        <button type="button" class="btn" data-jump="brQuickTitle" data-i18n="br3_quick">Quick communication</button>
         <button type="button" class="btn" data-jump="brSayTitle" data-i18n="br2_j_sentence">Build a sentence</button>
         <button type="button" class="btn" data-jump="brCardsTitle" data-i18n="br2_j_cards">Picture cards</button>
         <button type="button" class="btn" data-jump="brMineTitle" data-i18n="br2_j_mine">My cards</button>
@@ -831,12 +832,30 @@
         <button type="button" class="btn" data-jump="brListenTitle" data-i18n="br2_j_listen">Listen</button>
       </nav>
 
-      <section class="section" id="brSay" aria-labelledby="brSayTitle">
-        <h2 id="brSayTitle" data-i18n="br2_build">Build a sentence</h2>
+
+      <section class="br-tools" aria-label="Communication settings" data-i18n-aria="br3_settings">
         <fieldset class="langseg"><legend data-i18n="bridge_lang">Speak in</legend>
           <label><input type="radio" name="brLang" value="en" checked /> <span>English</span></label>
           <label><input type="radio" name="brLang" value="ta" /> <span>தமிழ் (Tamil)</span></label>
           <label><input type="radio" name="brLang" value="hi" /> <span>हिन्दी (Hindi)</span></label></fieldset>
+        <div class="br-tool"><span class="lbl" id="brSizeL" data-i18n="br3_textsize">Text size</span>
+          <div class="br-sizes" role="group" aria-labelledby="brSizeL">
+            <button type="button" class="br-size" data-bs="s" aria-pressed="false" data-i18n="cp2_s">Small</button>
+            <button type="button" class="br-size" data-bs="m" aria-pressed="true" data-i18n="cp2_m">Medium</button>
+            <button type="button" class="br-size" data-bs="l" aria-pressed="false" data-i18n="cp2_l">Large</button>
+            <button type="button" class="br-size" data-bs="xl" aria-pressed="false" data-i18n="cp2_xl">Extra large</button></div></div>
+        <label class="switch br-tool"><input type="checkbox" id="brHc" /> <span data-i18n="br3_hc">High contrast</span></label>
+      </section>
+
+      <section class="section" id="brQuick" aria-labelledby="brQuickTitle">
+        <h2 id="brQuickTitle" data-i18n="br3_quick">Quick communication</h2>
+        <p class="small" data-i18n="br3_quick_hint">Tap once to speak.</p>
+        <ul id="brQuickList" class="br-quick"></ul>
+        <p id="brQuickStatus" class="hint" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="section" id="brSay" aria-labelledby="brSayTitle">
+        <h2 id="brSayTitle" data-i18n="br2_build">Build a sentence</h2>
         <ul id="brStrip" class="br-strip" aria-label="Cards in my sentence" data-i18n-aria="br2_strip"></ul>
         <div class="field"><label for="brText" data-i18n="bridge_text">My sentence</label><textarea id="brText" class="aac-text" rows="3" maxlength="400"></textarea></div>
         <div class="btn-row big-btns br-actions">
@@ -892,6 +911,7 @@
           <div class="btn-row"><button type="submit" class="btn solid" id="brfSubmit" data-i18n="bridge_add">Add card</button><button type="button" class="btn ghost" id="brfCancel" hidden data-i18n="br2_cancel_edit">Cancel editing</button><button type="button" class="btn ghost" id="brMove" hidden data-i18n="bridge_move">Move cards from this device to my account</button></div>
           <p id="brfStatus" class="hint" role="status" aria-live="polite"></p>
         </form>
+        <div id="brMineCats" class="tabs" role="group" aria-label="My card categories" data-i18n-aria="br3_mine_cats"></div>
         <ul id="brMine" class="aac-grid mine"></ul>
       </section>
 

@@ -12,31 +12,34 @@
   const LANGS = ['en', 'ta', 'hi'], IDX = { en: 0, ta: 1, hi: 2 }, NAMES = { en: 'English', ta: 'தமிழ்', hi: 'हिन्दी' };
   const ENNAMES = { en: 'English', ta: 'Tamil', hi: 'Hindi' };
   const CATS = D.cats, KEY = 'ia_bridge';
+  const normCat = (c) => (CATS.includes(c) || c === 'general' ? c : (D.legacyCats[c] || 'needs')); // older saved items keep working
   const PROFILE_IDS = ['home', 'hospital', 'school', 'travel', 'emergency'];
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const ic = (n) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="#l-${n}"/></svg>`;
 
   /* ---------- settings kept on this device ---------- */
   const SEED = [
-    ['I need help.', 'எனக்கு உதவி தேவை.', 'मुझे मदद चाहिए।', 'general'], ['Please wait.', 'தயவுசெய்து காத்திருங்கள்.', 'कृपया प्रतीक्षा कीजिए।', 'general'],
-    ['I cannot speak.', 'என்னால் பேச முடியாது.', 'मेरे लिए बोलना संभव नहीं है।', 'general'], ['Please contact my family.', 'தயவுசெய்து என் குடும்பத்தினரைத் தொடர்பு கொள்ளுங்கள்.', 'कृपया मेरे परिवार से संपर्क कीजिए।', 'social'],
-    ['I need water.', 'எனக்குத் தண்ணீர் வேண்டும்.', 'मुझे पानी चाहिए।', 'needs'], ['I want to go home.', 'நான் வீட்டிற்குப் போக வேண்டும்.', 'मुझे घर जाना है।', 'social'],
+    ['Please wait.', 'தயவுசெய்து காத்திருங்கள்.', 'कृपया प्रतीक्षा कीजिए।', 'general'],
+    ['I cannot speak.', 'என்னால் பேச முடியாது.', 'मेरे लिए बोलना संभव नहीं है।', 'general'],
+    ['I need water.', 'எனக்குத் தண்ணீர் வேண்டும்.', 'मुझे पानी चाहिए।', 'needs'],
+    ['I want to go home.', 'நான் வீட்டிற்குப் போக வேண்டும்.', 'मुझे घर जाना है।', 'social'],
     ['I need medical assistance.', 'எனக்கு மருத்துவ உதவி தேவை.', 'मुझे चिकित्सा सहायता चाहिए।', 'medical']
   ];
   const stored = store.get(KEY, {}) || {};
-  const S = { lang: 'en', profile: '', group: 'needs', favs: [], sentences: null, big: false, fsAuto: false, hearLang: 'en', ...stored };
+  const S = { lang: 'en', profile: '', group: 'needs', favs: [], sentences: null, big: false, bsize: 'm', hc: false, fsAuto: false, hearLang: 'en', ...stored };
   if (!LANGS.includes(S.lang)) S.lang = 'en'; if (!LANGS.includes(S.hearLang)) S.hearLang = 'en';
   if (!Array.isArray(S.favs)) S.favs = [];
   if (!Array.isArray(S.sentences)) S.sentences = SEED.map((x) => ({ id: uid(), text: x[0], lang: 'en', cat: x[3], tr: [x[0], x[1], x[2]] }));
   const persist = () => { try { store.set(KEY, S); } catch { /* storage full or blocked */ } };
+  S.sentences.forEach((s) => { s.cat = normCat(s.cat); });
   persist();
   const lang = () => S.lang, li = () => IDX[S.lang];
 
   /* ---------- cards: built-in and the person's own ---------- */
-  const br = { mine: [], local: [], editing: null, tokens: [], rejected: new Set(), pic: '', q: '', sFilter: 'all', sEditing: null, logged: false };
+  const br = { mine: [], local: [], editing: null, tokens: [], rejected: new Set(), pic: '', q: '', sFilter: 'all', mFilter: 'all', sEditing: null, logged: false };
   const ensureLocal = () => {
     const raw = store.get('ia_cards', []); br.local = Array.isArray(raw) ? raw : [];
-    let ch = false; br.local.forEach((c) => { if (!c.lid) { c.lid = uid(); ch = true; } if (!c.category) { c.category = 'needs'; ch = true; } });
+    let ch = false; br.local.forEach((c) => { if (!c.lid) { c.lid = uid(); ch = true; } if (!c.category) { c.category = 'needs'; ch = true; } else if (D.legacyCats[c.category]) { c.category = D.legacyCats[c.category]; ch = true; } });
     if (ch) store.set('ia_cards', br.local);
   };
   ensureLocal();
@@ -44,7 +47,7 @@
   const keyOf = (c) => (c.builtin ? (c.cat === 'words' ? 'w:' + c.id : c.id) : 'c:' + (c.id != null ? c.id : c.lid));
   const mineKey = (c) => 'c:' + (c.id != null ? c.id : c.lid);
   const builtinList = () => BUILT.map((c) => ({ ...c, builtin: true }));
-  const all = () => builtinList().concat(br.mine.map((c) => ({ ...c, builtin: false, cat: CATS.includes(c.category) ? c.category : 'needs' })));
+  const all = () => builtinList().concat(br.mine.map((c) => ({ ...c, builtin: false, cat: normCat(c.category) === 'general' ? 'needs' : normCat(c.category) })));
   const labelOf = (c, l) => (c.builtin ? c.l[IDX[l]] : c.label);
   function textOf(c, l) { // the sentence (or word) to say, in language l
     if (c.builtin) return c.cat === 'words' ? c.w[IDX[l]] : c.s[IDX[l]];
@@ -147,7 +150,7 @@
     S.sentences.push({ id: uid(), text: v.slice(0, 200), lang: lang(), cat: 'general' }); persist(); renderSentences(); say('#brStatus', 'br2_sentence_saved');
   };
   $('#brAuto').checked = store.get('ia_bauto', false); $('#brAuto').onchange = (e) => store.set('ia_bauto', e.target.checked);
-  $$('input[name=brLang]').forEach((r) => r.addEventListener('change', () => { if (!r.checked) return; S.lang = r.value; persist(); renderCards(); renderSugg(); renderMine(); }));
+  $$('input[name=brLang]').forEach((r) => r.addEventListener('change', () => { if (!r.checked) return; S.lang = r.value; persist(); renderQuick(); renderCards(); renderSugg(); renderMine(); }));
 
   /* ---------- profiles, categories, search, grid ---------- */
   const catLabel = (c) => t(c === 'general' ? 'br2_general' : 'bg_' + c);
@@ -217,10 +220,15 @@
   }
   function fillCats(sel, withGeneral) { sel.innerHTML = (withGeneral ? ['general'] : []).concat(CATS).map((c) => `<option value="${c}">${esc(catLabel(c))}</option>`).join(''); }
   function renderMine() {
+    const used = CATS.filter((c) => br.mine.some((m) => normCat(m.category) === c)), cats = used.length > 1 ? ['all'].concat(used) : [];
+    if (!cats.includes(br.mFilter)) br.mFilter = 'all';
+    $('#brMineCats').hidden = !cats.length;
+    $('#brMineCats').innerHTML = cats.map((c) => `<button type="button" data-mc="${c}" aria-pressed="${c === br.mFilter}">${esc(c === 'all' ? t('br2_all') : catLabel(c))}</button>`).join('');
     $('#brMine').innerHTML = br.mine.length ? br.mine.map((c, i) => {
+      if (br.mFilter !== 'all' && normCat(c.category) !== br.mFilter) return '';
       const k = mineKey(c), n = br.mine.length; const l = lang(), tl = textLang({ ...c, builtin: false }, l);
       return `<li class="aac-item"><button type="button" class="aac-card" data-c="${esc(k)}" lang="${tl}"><span class="em" aria-hidden="true">${pic(c)}</span><span class="aac-l">${esc(c.label)}</span><span class="aac-s">${esc(textOf({ ...c, builtin: false }, l))}</span></button>
-        <span class="aac-tools wrap"><span class="br-cat">${esc(catLabel(CATS.includes(c.category) ? c.category : 'needs'))}</span>
+        <span class="aac-tools wrap"><span class="br-cat">${esc(catLabel(normCat(c.category) === 'general' ? 'needs' : normCat(c.category)))}</span>
         <button type="button" class="btn ghost" data-act="edit" data-i="${i}" aria-label="${esc(t('br2_edit_card', { name: c.label }))}">${ic('pencil')}</button>
         <button type="button" class="aac-fav" data-act="fav" data-i="${i}" aria-pressed="${!!c.favourite}" aria-label="${esc(t('br2_fav_card', { name: c.label }))}">${ic('star')}</button>
         <button type="button" class="btn ghost" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="${esc(t('br2_up', { name: c.label }))}">↑</button>
@@ -230,11 +238,12 @@
     $('#brMineNote').textContent = t(IA.user ? 'bridge_note_acct' : 'bridge_note_dev');
     $('#brMove').hidden = !(IA.user && br.local.length);
   }
+  $('#brMineCats').addEventListener('click', (e) => { const x = e.target.closest('[data-mc]'); if (x) { br.mFilter = x.dataset.mc; renderMine(); } });
   function startEdit(i) {
     br.editing = i === null ? null : br.mine[i]; const c = br.editing;
     $('#brFormT').textContent = t(c ? 'br2_edit_card_h' : 'br2_add_card'); $('#brfSubmit').textContent = t(c ? 'br2_save_changes' : 'bridge_add'); $('#brfCancel').hidden = !c;
     $('#brfLabel').value = c ? c.label : ''; $('#brfIcon').value = c ? c.icon || '' : ''; $('#brfEn').value = c ? c.text_en || '' : ''; $('#brfTa').value = c ? c.text_ta || '' : ''; $('#brfHi').value = c ? c.text_hi || '' : '';
-    $('#brfCat').value = c && CATS.includes(c.category) ? c.category : 'needs'; $('#brfFav').checked = !!(c && c.favourite); setPic(c ? c.picture || '' : ''); $('#brfPic').value = ''; say('#brfStatus', '');
+    $('#brfCat').value = c ? (normCat(c.category) === 'general' ? 'needs' : normCat(c.category)) : 'needs'; $('#brfFav').checked = !!(c && c.favourite); setPic(c ? c.picture || '' : ''); $('#brfPic').value = ''; say('#brfStatus', '');
   }
   function setPic(d) { br.pic = d || ''; $('#brfPicWrap').hidden = !br.pic; if (br.pic) $('#brfPicImg').src = br.pic; else $('#brfPicImg').removeAttribute('src'); }
   $('#brfPicClear').onclick = () => { setPic(''); $('#brfPic').value = ''; $('#brfIcon').focus(); };
@@ -414,10 +423,34 @@
     catch { const el = $('#brHeard'); el.removeAttribute('readonly'); el.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } el.setAttribute('readonly', ''); say('#brHearStatus', ok ? 'br2_copied' : 'br2_copy_fail'); }
   };
 
+  /* ---------- quick communication: ten ready sentences, one tap to speak ---------- */
+  const QUICK = [
+    ['🆘', ['I need help.', 'எனக்கு உதவி தேவை.', 'मुझे मदद चाहिए।']], ['🍽️', ['I am hungry.', 'எனக்குப் பசிக்கிறது.', 'मुझे भूख लगी है।']],
+    ['🥤', ['I am thirsty.', 'எனக்குத் தாகமாக இருக்கிறது.', 'मुझे प्यास लगी है।']], ['🤒', ['I am feeling unwell.', 'எனக்கு உடல்நிலை சரியில்லை.', 'मेरी तबीयत ठीक नहीं है।']],
+    ['😣', ['I am in pain.', 'எனக்கு வலிக்கிறது.', 'मुझे दर्द हो रहा है।']], ['👨‍👩‍👧', ['Please call my family.', 'தயவுசெய்து என் குடும்பத்தினரை அழையுங்கள்.', 'कृपया मेरे परिवार को बुलाइए।']],
+    ['🚻', ['I need to use the toilet.', 'நான் கழிவறையைப் பயன்படுத்த வேண்டும்.', 'मुझे शौचालय जाना है।']], ['🤷', ["I don't understand.", 'எனக்குப் புரியவில்லை.', 'मुझे समझ नहीं आया।']],
+    ['🐢', ['Please speak slowly.', 'தயவுசெய்து மெதுவாகப் பேசுங்கள்.', 'कृपया धीरे बोलिए।']], ['🙏', ['Thank you.', 'நன்றி.', 'धन्यवाद।']]
+  ];
+  function renderQuick() {
+    const l = lang();
+    $('#brQuickList').innerHTML = QUICK.map((q, i) => `<li><button type="button" class="br-q" data-q="${i}" lang="${l}" aria-label="${esc(t('br3_q_say', { text: q[1][IDX[l]] }))}"><span class="em" aria-hidden="true">${q[0]}</span><span class="br-q-t">${esc(q[1][IDX[l]])}</span></button></li>`).join('');
+  }
+  $('#brQuickList').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (!b) return; const l = lang(); speak(QUICK[Number(b.dataset.q)][1][IDX[l]], l, '#brQuickStatus'); });
+
+  /* ---------- text size and high contrast for this page (kept on this device) ---------- */
+  const SIZES = ['s', 'm', 'l', 'xl'];
+  function applyLook() {
+    const v = $('#view-bridge'), sz = SIZES.includes(S.bsize) ? S.bsize : 'm';
+    v.dataset.bsize = sz; v.dataset.hc = S.hc ? 'on' : 'off';
+    $$('.br-size').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bs === sz))); $('#brHc').checked = !!S.hc;
+  }
+  $$('.br-size').forEach((b) => { b.onclick = () => { S.bsize = b.dataset.bs; persist(); applyLook(); }; });
+  $('#brHc').onchange = () => { S.hc = $('#brHc').checked; persist(); applyLook(); };
+
   /* ---------- page wiring ---------- */
   $$('[data-jump]').forEach((b) => b.addEventListener('click', () => { const el = document.getElementById(b.dataset.jump); if (!el) return; el.setAttribute('tabindex', '-1'); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); }));
   function renderStatic() {
-    fillCats($('#brfCat'), false); fillCats($('#brsCat'), true); renderProfiles(); renderCards(); renderMine(); renderSentences(); renderStrip(); renderSugg();
+    applyLook(); renderQuick(); fillCats($('#brfCat'), false); fillCats($('#brsCat'), true); renderProfiles(); renderCards(); renderMine(); renderSentences(); renderStrip(); renderSugg();
     $('#brBig').checked = !!S.big; const r = $(`input[name=brLang][value=${lang()}]`); if (r) r.checked = true; const h = $(`input[name=brHearLang][value=${S.hearLang}]`); if (h) h.checked = true;
   }
   function enter() { renderStatic(); loadMine(); }

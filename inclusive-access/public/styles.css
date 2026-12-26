@@ -1844,3 +1844,30 @@ html[data-contrast="high"] .cx-stack.st span { background: #fff; } html[data-con
 
 .wiz-card h3 { margin: 0 0 .4rem; font-size: 1.25rem; }
 .wiz-card h3.fg-q { font-size: 1.3rem; }
+
+/* Communication Bridge: settings bar, quick communication, text size and high contrast */
+#view-bridge { --brs: 1; }
+#view-bridge[data-bsize="s"] { --brs: .9; } #view-bridge[data-bsize="m"] { --brs: 1; } #view-bridge[data-bsize="l"] { --brs: 1.3; } #view-bridge[data-bsize="xl"] { --brs: 1.7; }
+#view-bridge .aac-text { font-size: calc(1.5rem * var(--fs) * var(--brs)); }
+#view-bridge .aac-l { font-size: calc(1rem * var(--brs)); }
+#view-bridge .aac-s { font-size: calc(.9rem * var(--brs)); }
+#view-bridge .br-hearstate, #view-bridge .br-heard { font-size: calc(1.5rem * var(--fs) * var(--brs)); }
+.br-tools { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-end; padding: 1rem 1.2rem; margin: 1rem 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.br-tools .langseg { margin: 0; }
+.br-tool { display: grid; gap: .35rem; }
+.br-sizes { display: flex; flex-wrap: wrap; gap: .4rem; }
+.br-size { min-height: 2.9rem; min-width: 4rem; padding: .4rem .9rem; border: 2px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.br-size[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.br-size:focus-visible, .br-q:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.br-quick { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .7rem; }
+.br-q { width: 100%; min-height: 4.5rem; display: flex; align-items: center; gap: .8rem; padding: .7rem 1rem; text-align: left; border: 2px solid var(--brand); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: calc(1.05rem * var(--brs)); cursor: pointer; }
+.br-q .em { font-size: calc(1.9rem * var(--brs)); line-height: 1; }
+.br-q:hover, .br-q:active { background: var(--brand); color: var(--brand-ink); }
+#view-bridge .btn, #view-bridge .aac-tools button, #view-bridge .tabs button { min-height: 2.9rem; }
+#view-bridge .aac-say, #view-bridge .aac-fav { min-width: 2.9rem; }
+#view-bridge[data-hc="on"] { --ink: #fff; --muted: #f0f0f0; --paper: #000; --surface: #000; --tint: #111; --brand: #ffe600; --brand-ink: #000; --accent: #ffe600; --line: #fff; --focus: #00e5ff; background: #000; color: #fff; border-radius: 16px; padding: .5rem; }
+#view-bridge[data-hc="on"] .aac-card, #view-bridge[data-hc="on"] .br-q, #view-bridge[data-hc="on"] .btn, #view-bridge[data-hc="on"] textarea, #view-bridge[data-hc="on"] input, #view-bridge[data-hc="on"] select { background: #000; color: #fff; border: 2px solid #fff; }
+#view-bridge[data-hc="on"] .btn.solid, #view-bridge[data-hc="on"] [aria-pressed="true"] { background: #ffe600; color: #000; border-color: #ffe600; }
+#view-bridge[data-hc="on"] .section.tinted, #view-bridge[data-hc="on"] .notice { background: #111; }
+@media (max-width: 640px) { .br-tools { gap: .8rem; } .br-size { flex: 1 1 4rem; } }
+.br-tools .switch.br-tool { display: flex; align-items: center; gap: .6rem; min-height: 2.9rem; }

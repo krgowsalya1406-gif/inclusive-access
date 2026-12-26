@@ -8,7 +8,7 @@
   const { $, t } = IA;
   const PILL = { idle: 'sp2_s_idle', speaking: 'sp2_s_speaking', paused: 'sp2_s_paused', listening: 'sp2_s_listening', working: 'sp2_s_working', done: 'sp2_s_done', error: 'sp2_s_error', on: 'sp2_s_on', off: 'sp2_s_off' };
   const setState = (id, st) => { const c = $('#' + id); if (!c) return; if (c.dataset.state !== st) c.dataset.state = st; const p = c.querySelector('.sp-pill'); if (p) { const tx = t(PILL[st] || PILL.idle); if (p.textContent !== tx) p.textContent = tx; } };
-  const paint = () => ['spTts', 'spStt', 'spVs', 'spCmd'].forEach((id) => setState(id, $('#' + id).dataset.state || 'idle'));
+  const paint = () => ['spTts', 'spStt'].forEach((id) => setState(id, $('#' + id).dataset.state || 'idle'));
 
   /* ---- text to speech ---- */
   const ttsBtns = { play: $('#ttsPlay'), pause: $('#ttsPause'), resume: $('#ttsResume'), stop: $('#ttsStop') };
@@ -39,23 +39,9 @@
   new MutationObserver(() => { if ($('#spStt').dataset.state === 'listening' && dictBtn.getAttribute('aria-pressed') !== 'true') setState('spStt', $('#dictText').value.trim() ? 'done' : 'idle'); }).observe($('#dictStatus'), { childList: true, characterData: true, subtree: true });
   $('#dictClear').addEventListener('click', () => { if ($('#spStt').dataset.state !== 'listening') setState('spStt', 'idle'); });
 
-  /* ---- voice search: state is set by tools.js, this only keeps the pill text in step ---- */
-  new MutationObserver(() => setState('spVs', $('#spVs').dataset.state)).observe($('#spVs'), { attributes: true, attributeFilter: ['data-state'] });
   new MutationObserver(() => setState('spStt', $('#spStt').dataset.state)).observe($('#spStt'), { attributes: true, attributeFilter: ['data-state'] });
 
-  /* ---- voice commands: this button presses the existing top-bar "Voice commands" button ---- */
-  const top = $('#voiceBtn'), cmdBtn = $('#spCmdBtn');
-  function cmdUI() {
-    const on = top.getAttribute('aria-pressed') === 'true';
-    cmdBtn.setAttribute('aria-pressed', String(on));
-    $('#spCmdBtnText').textContent = t(on ? 'sp2_cmd_off' : 'sp2_cmd_on');
-    $('#spCmdStatus').textContent = t(on ? 'sp2_cmd_state_on' : 'sp2_cmd_state_off');
-    setState('spCmd', on ? 'listening' : 'idle');
-  }
-  cmdBtn.addEventListener('click', () => { if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) { setState('spCmd', 'error'); $('#spCmdStatus').textContent = t('toast_no_voice'); return; } top.click(); });
-  new MutationObserver(cmdUI).observe(top, { attributes: true, attributeFilter: ['aria-pressed'] });
-  document.addEventListener('ia:lang', () => { paint(); cmdUI(); });
-  document.addEventListener('ia:view', (e) => { if (e.detail === 'speech') { paint(); cmdUI(); count(); fillRate(); } });
-  $('#spCmdStatus').textContent = ''; paint(); fillRate(); count(); ttsUI('idle'); prevTts = 'idle'; setState('spTts', window.speechSynthesis ? 'idle' : 'error');
-  $('#spCmdStatus').textContent = '';
+  document.addEventListener('ia:lang', () => { paint(); });
+  document.addEventListener('ia:view', (e) => { if (e.detail === 'speech') { paint(); count(); fillRate(); } });
+  paint(); fillRate(); count(); ttsUI('idle'); prevTts = 'idle'; setState('spTts', window.speechSynthesis ? 'idle' : 'error');
 })();

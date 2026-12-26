@@ -78,34 +78,6 @@
   $('#dictAsk').onclick = () => { const v = $('#dictText').value.trim(); if (!v) return toast(t('nothing_copy')); IA.navigate('assistant'); IA.ask(v.slice(0, 1000)); };
   $('#dictClear').onclick = () => { $('#dictText').value = ''; $('#dictInterim').textContent = ''; $('#dictText').focus(); };
 
-  let vs = null, vsQuery = '';
-  const vsState = (st) => { const c = $('#spVs'); if (c) c.dataset.state = st; const b = $('#vsBtn'); b.setAttribute('aria-pressed', String(st === 'listening')); $('#vsBtnText').textContent = t(st === 'listening' ? 'sp2_vs_stop' : 'vs_btn'); };
-  // Show the matching directory entries on this page (the assistant stays one button away)
-  async function vsSearch(q) {
-    vsQuery = q; $('#vsResultsBox').hidden = false; vsState('working');
-    $('#vsResultsMsg').innerHTML = spinner(t('sp2_vs_searching')); $('#vsResults').innerHTML = '';
-    try {
-      const r = await api('/resources?q=' + encodeURIComponent(q.slice(0, 80)));
-      const list = (r.resources || []).slice(0, 6);
-      $('#vsResultsMsg').textContent = list.length ? t('sp2_vs_found', { n: r.resources.length, q }) : t('sp2_vs_nothing', { q });
-      $('#vsResults').innerHTML = list.map((x) => `<li class="sp-res"><strong>${esc(x.title)}</strong>${x.provider ? `<span class="meta"> - ${esc(x.provider)}</span>` : ''}<p>${esc(String(x.description || '').slice(0, 140))}</p>${x.url && x.url !== '#' ? `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(t('visit'))}<span class="sr"> ${esc(x.title)} ${esc(t('new_tab'))}</span></a>` : ''}</li>`).join('');
-      vsState('done');
-    } catch { $('#vsResultsMsg').textContent = t('sp2_vs_fail'); vsState('error'); }
-  }
-  $('#vsAssistant').onclick = () => { if (vsQuery) IA.searchDirectory(vsQuery); };
-  $('#vsBtn').onclick = () => {
-    if (!SR) { $('#vsHeard').textContent = t('toast_no_voice'); vsState('error'); return; }
-    if (vs) { vs.stop(); return; }
-    IA.stopCommands(); IA.stopSpeaking();
-    vs = new SR(); vs.lang = IA.speechLang(); vs.continuous = false; vs.interimResults = true;
-    $('#vsHeard').textContent = t('vs_listening'); vsState('listening');
-    let final = '', failed = false;
-    vs.onresult = (e) => { let txt = ''; for (let i = 0; i < e.results.length; i++) { txt += e.results[i][0].transcript; if (e.results[i].isFinal) final = txt; } $('#vsHeard').textContent = txt; };
-    vs.onerror = (e) => { const m = micError(e.error); $('#vsHeard').textContent = m || t('vs_none'); failed = true; vsState(m ? 'error' : 'idle'); };
-    vs.onend = () => { vs = null; if (final.trim()) vsSearch(final.trim()); else { if ($('#vsHeard').textContent === t('vs_listening')) $('#vsHeard').textContent = t('vs_none'); if (!failed) vsState('idle'); } };
-    try { vs.start(); } catch { vs = null; $('#vsHeard').textContent = t('stt_error'); vsState('error'); }
-  };
-
   /* ================= image description ================= */
   let imgUrl = null, imgData = null, imgBusy = false;
   const IMG_OK = /^image\/(jpeg|png|webp|gif)$/, IMG_EXT = /\.(jpe?g|png|webp|gif)$/i, IMG_MAX = 15 * 1024 * 1024;

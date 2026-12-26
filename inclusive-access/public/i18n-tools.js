@@ -19,7 +19,7 @@ Object.assign(I18N.en, {
   chips_label: 'Suggested questions', chip_site: 'What can this site do?', chip_settings: 'Change text size or theme', chip_cert: 'Disability certificate', chip_schol: 'Scholarships',
   simp_title: 'Simplify difficult text', simp_lead: 'Paste a letter, form or notice. The assistant rewrites it in short sentences and everyday words in your chosen language.',
   simp_in: 'Text to simplify', simp_go: 'Simplify', simp_out: 'Simple version', simp_empty: 'Please paste some text first.', simp_working: 'Simplifying...', simp_done: 'Done. Please check important details against the original.',
-  speech_lead: 'Listen to text, speak instead of typing, and search or move around the site with your voice. Works best in Chrome or Edge.',
+  speech_lead: 'Listen to text, speak instead of typing and hear the site read aloud. Works best in Chrome or Edge.',
   tts_title: 'Text to speech', tts_text: 'Text to read aloud', tts_ph: 'Type or paste text here', tts_empty: 'Type or paste some text first.', tts_reading: 'Reading', tts_paused: 'Paused',
   tts_error: 'Reading aloud stopped because of an error.', tts_bar: 'Reading controls', read_page_label: 'This page',
   voice_settings: 'Voice and speed', voice_label: 'Voice', voice_auto: 'Automatic (best voice for this language)', voice_other: 'Other languages', rate_label: 'Speed',

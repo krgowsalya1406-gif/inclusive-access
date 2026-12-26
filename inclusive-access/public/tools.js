@@ -23,7 +23,7 @@
       (all.length > mine.length ? `<optgroup label="${esc(t('voice_other'))}">${all.filter((v) => !mine.includes(v)).map(opt).join('')}</optgroup>` : '');
     const cur = IA.prefs.ttsVoice;
     voiceSel.value = mine.some((v) => v.voiceURI === cur) || all.some((v) => v.voiceURI === cur) ? cur : '';
-    $('#voiceNote').textContent = !window.speechSynthesis ? t('toast_no_tts')
+    $('#voiceNote').textContent = IA.remoteVoice && IA.remoteVoice(IA.prefs.lang) ? '' : !window.speechSynthesis ? t('toast_no_tts')
       : mine.length ? '' : t('voice_missing', { lang: langName });
     mirrorVoices();
   }

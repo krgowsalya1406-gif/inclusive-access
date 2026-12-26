@@ -35,6 +35,7 @@ const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: t
 app.use('/api', limiter(15 * 60 * 1000, 300));
 app.use('/api/auth', limiter(15 * 60 * 1000, 40));
 app.use('/api/ai', limiter(60 * 1000, 15));
+app.use('/api/speak', limiter(60 * 1000, 40));
 app.use(['/api/learning', '/api/jobs', '/api/emergency'], limiter(60 * 1000, 120));
 app.post('/api/checker', limiter(60 * 1000, 10)); // a scan fetches a page, so it is the costly call
 app.use('/api/checker', limiter(60 * 1000, 90));
@@ -46,6 +47,7 @@ app.use('/api/auth', require('./src/routes/auth'));
 app.use('/api/resources', require('./src/routes/resources'));
 app.use('/api/saved', require('./src/routes/saved'));
 app.use('/api/ai', require('./src/routes/ai'));
+app.use('/api/speak', require('./src/routes/speak'));
 app.use('/api/checker', require('./src/routes/checker'));
 app.use('/api/vision', require('./src/routes/vision'));
 app.use('/api/feedback', require('./src/routes/feedback'));

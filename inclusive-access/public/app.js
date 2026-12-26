@@ -119,9 +119,33 @@
     $('#ttsBarText').textContent = t(tts.state === 'paused' ? 'tts_paused' : 'tts_reading') + (tts.label ? ': ' + tts.label : '');
     document.dispatchEvent(new CustomEvent('ia:tts', { detail: tts.state }));
   }
+  // Tamil and Hindi are read by the site's voice service when the device has no voice for that language.
+  let aiOn = false, clip = null; const clips = new Map();
+  const langBase = (l) => String(l || '').slice(0, 2).toLowerCase();
+  const remoteFor = (l) => { const b = langBase(l); return aiOn && (b === 'ta' || b === 'hi') && !voices.some((v) => v.lang.toLowerCase().startsWith(b)); };
+  const haltClip = () => { if (clip) { clip.onended = clip.onerror = null; clip.pause(); clip = null; } };
+  function getClip(text, l) {
+    const k = l + '|' + text; if (!clips.has(k)) {
+      if (clips.size > 12) clips.delete(clips.keys().next().value);
+      clips.set(k, fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: l }) })
+        .then((r) => { if (!r.ok) throw new Error('speak ' + r.status); return r.blob(); }).then((b) => URL.createObjectURL(b)));
+      clips.get(k).catch(() => clips.delete(k));
+    } return clips.get(k);
+  }
+  function playRemote(i) {
+    const id = tts.id, l = langBase(tts.lang || speechLang());
+    const fail = () => { if (id !== tts.id) return; tts.id++; tts.state = 'idle'; tts.chunks = []; haltClip(); ttsUI(); toast(t('tts_error')); };
+    getClip(tts.chunks[i], l).then((url) => {
+      if (id !== tts.id) return; haltClip(); clip = new Audio(url); clip.playbackRate = Math.min(2, Math.max(0.5, Number(prefs.ttsRate) || 1));
+      clip.onended = () => { if (id === tts.id && tts.state === 'speaking') playFrom(i + 1); }; clip.onerror = fail;
+      const p = clip.play(); if (p && p.catch) p.catch(fail);
+      if (tts.chunks[i + 1]) getClip(tts.chunks[i + 1], l).catch(() => {});
+    }).catch(fail);
+  }
   function playFrom(i) {
     if (i >= tts.chunks.length) { tts.state = 'idle'; tts.chunks = []; return ttsUI(); }
     const id = tts.id; tts.i = i;
+    if (tts.remote) return playRemote(i);
     const u = new SpeechSynthesisUtterance(tts.chunks[i]);
     u.lang = tts.lang || speechLang(); u.rate = Math.min(2, Math.max(0.5, Number(prefs.ttsRate) || 1));
     const v = pickVoice(tts.lang); if (v) u.voice = v;
@@ -135,15 +159,16 @@
   // lang (optional): 'en' | 'ta' | 'hi' reads the text in that language instead of the page language
   function speak(text, label = '', lang = '', quiet = false) {
     if (prefs.muteSounds) { if (!quiet) toast(t('toast_muted')); return; }
-    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return toast(t('toast_no_tts'));
+    const L = lang ? (I18N.speech[lang] || lang) : speechLang(), remote = remoteFor(L);
+    if (!remote && (!synth || typeof SpeechSynthesisUtterance === 'undefined')) return toast(t('toast_no_tts'));
     const chunks = (String(text).replace(/\s+/g, ' ').trim().match(/.{1,220}(\s|$)/g) || []).map((c) => c.trim()).filter(Boolean);
     if (!chunks.length) return;
-    synth.cancel(); tts.id++; tts.chunks = chunks; tts.state = 'speaking'; tts.label = label.slice(0, 40); tts.lang = lang ? (I18N.speech[lang] || lang) : '';
+    if (synth) synth.cancel(); haltClip(); tts.remote = remote; tts.id++; tts.chunks = chunks; tts.state = 'speaking'; tts.label = label.slice(0, 40); tts.lang = lang ? (I18N.speech[lang] || lang) : '';
     ttsUI(); playFrom(0);
   }
-  function pauseSpeaking() { if (tts.state !== 'speaking') return; tts.state = 'paused'; tts.id++; synth.cancel(); ttsUI(); }
+  function pauseSpeaking() { if (tts.state !== 'speaking') return; tts.state = 'paused'; tts.id++; if (synth) synth.cancel(); haltClip(); ttsUI(); }
   function resumeSpeaking() { if (tts.state !== 'paused') return; tts.state = 'speaking'; tts.id++; ttsUI(); playFrom(tts.i); }
-  function stopSpeaking() { if (!synth) return; tts.id++; tts.state = 'idle'; tts.chunks = []; synth.cancel(); ttsUI(); }
+  function stopSpeaking() { if (!synth && !clip) return; tts.id++; tts.state = 'idle'; tts.chunks = []; if (synth) synth.cancel(); haltClip(); ttsUI(); }
   $('#readPageBtn').onclick = () => speak($('#main').innerText, t('read_page_label'));
   $('#barStop').onclick = stopSpeaking;
   $('#barToggle').onclick = () => (tts.state === 'paused' ? resumeSpeaking() : pauseSpeaking());
@@ -279,7 +304,7 @@
   let mode = 'login';
   const dlg = $('#authDialog');
   let resetEnabled = false, resetToken = null;
-  api('/auth/config').then((c) => { resetEnabled = !!c.resetEnabled; if (dlg.open) setMode(mode); }).catch(() => {});
+  api('/auth/config').then((c) => { aiOn = !!c.aiEnabled; resetEnabled = !!c.resetEnabled; if (dlg.open) setMode(mode); }).catch(() => {});
   function setMode(m) {
     mode = m;
     const reg = m === 'register', forgot = m === 'forgot', reset = m === 'reset', login = m === 'login';
@@ -635,7 +660,7 @@
   /* ---------- bridge for tools.js (the newer pages) ---------- */
   window.IA = {
     $, $$, esc, t, api, toast, store, navigate, go, ask, openAuth, speak, pauseSpeaking, resumeSpeaking, stopSpeaking, tts,
-    get prefs() { return prefs; }, savePrefs, speechLang, voices: () => voices, voicesForLang, pickVoice,
+    get prefs() { return prefs; }, savePrefs, speechLang, voices: () => voices, voicesForLang, remoteVoice: (l) => remoteFor(l), pickVoice,
     get user() { return user; }, set user(u) { user = u; renderAuth(); }, get token() { return token; },
     setToken(tk) { token = tk; store.set('ia_token', tk); },
     get saved() { return savedCache; }, get view() { return currentView; }, loadResources,

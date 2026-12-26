@@ -65,6 +65,7 @@
   }
   const synthOk = () => !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
   function voiceState(l) { // 'ok' | 'unsupported' | 'novoice'
+    if (l !== 'en' && IA.remoteVoice && IA.remoteVoice(l)) return 'ok'; // the site's voice service reads Tamil and Hindi
     if (!synthOk()) return 'unsupported';
     if (l === 'en') return 'ok';
     let voices = []; try { voices = window.speechSynthesis.getVoices() || []; } catch { /* treated as no list */ }

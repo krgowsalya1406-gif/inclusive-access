@@ -60,7 +60,7 @@
   const hasVoice = (code) => allVoices().some((v) => v.lang.toLowerCase().startsWith(code));
   $('#emSpeak').onclick = () => {
     const m = need(); if (!m) return; const code = langOf(m);
-    if (code === 'ta' && allVoices().length && !hasVoice('ta')) { say('#emActStatus', t('em2_no_voice')); toast(t('em2_no_voice')); return; }
+    if (code === 'ta' && allVoices().length && !hasVoice('ta') && !(IA.remoteVoice && IA.remoteVoice('ta'))) { say('#emActStatus', t('em2_no_voice')); toast(t('em2_no_voice')); return; }
     say('#emActStatus', ''); IA.speak(textOf(m), t('nav_emergency'), code);
   };
   $('#emFlash').onclick = () => { const m = need(); if (m && IA.alertUser) IA.alertUser(textOf(m), { force: true }); };

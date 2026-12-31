@@ -17,7 +17,7 @@
     { id: 'nohear', icon: 'ear', cat: 'cat_comm', en: 'I cannot hear. Please communicate through writing.', ta: 'என்னால் கேட்க முடியாது. தயவுசெய்து எழுத்து மூலம் தொடர்பு கொள்ளுங்கள்.' },
     { id: 'nosee', icon: 'eyeoff', cat: 'cat_nav', en: 'I cannot see. Please guide me.', ta: 'என்னால் பார்க்க முடியாது. தயவுசெய்து எனக்கு வழிகாட்டுங்கள்.' }
   ];
-  const HELP = [['112', 'siren', 'em_help_112'], ['102', 'pulse', 'em_help_102'], ['1098', 'smile', 'em_help_1098'], ['181', 'person', 'em_help_181'], ['9415578606', 'access', 'em_help_dis']];
+  const HELP = [['112', 'siren', 'em_help_112'], ['108', 'pulse', 'em_help_108'], ['102', 'pulse', 'em_help_102'], ['1098', 'smile', 'em_help_1098'], ['181', 'person', 'em_help_181'], ['101', 'flame', 'em_help_101'], ['100', 'shield', 'em_help_100']];
 
   const S = { contacts: [], messages: [], activity: [], loaded: false, loading: false, failed: false, limits: { contacts: 20, messages: 30 } };
   let selKey = null, toId = null, picked = false, loc = null, lastFocus = null;

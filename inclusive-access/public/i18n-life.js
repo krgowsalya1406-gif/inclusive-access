@@ -70,7 +70,7 @@ Object.assign(I18N.en, {
   em_sel: 'Chosen message', em_pick: 'Choose a message above.', em_copied: 'Message copied.', em_no_contact: 'Add a trusted contact first (below).', em_confirm: 'Open your messaging app with this message for {name}? You will still press send yourself.',
   em_loc_ask: 'Your browser will now ask to share your location.', em_loc_fail: 'Could not get your location, so the message will be sent without it.', em_loc_text: 'My location: {url}', em_opened: 'Your messaging app was opened. Nothing is sent until you press send there.',
   em_none_contacts: 'No contacts yet.', em_remove: 'Remove', em_edit: 'Delete', em_my_none: 'No messages of your own yet.', em_added: 'Added.', em_removed: 'Removed.', em_max: 'The limit was reached.',
-  em_help_112: 'All emergencies: police, fire, ambulance', em_help_102: 'National ambulance service', em_help_1098: 'Child helpline', em_help_181: 'Women helpline', em_help_dis: 'Disability helpline (Department of Empowerment of Persons with Disabilities)',
+  em_help_112: 'All emergencies: police, fire, ambulance', em_help_102: 'National ambulance service', em_help_1098: 'Child helpline', em_help_181: 'Women helpline',
   em_src: 'Numbers checked on 19 December 2026 against official pages: {a} and {b}. Numbers can change; confirm on the official page.', em_close: 'Close', em_shared_title: 'Message from Inclusive Access user',
   em_phone_bad: 'Please enter a name and a phone number (digits, spaces, + or - only).', em_flashing: 'Emergency message', em_tel_note: 'Call',
   pl_none: 'No tasks yet. Add one below.', pl_done_n: '{d} of {n} done', pl_all_done: 'All done today. Well done!', pl_del: 'Delete', pl_tpl_added: 'Morning routine added.', pl_reminder: 'Time for: {t}',

@@ -14,19 +14,34 @@
   const KEY = 'ia_alerts';
   const PROFILES = ['home', 'study', 'outdoor', 'emergency'];
   const POS = ['top', 'center', 'bottom'], COLORS = ['amber', 'red', 'blue', 'green', 'white'], SECS = [5, 10, 20, 0];
+  // The model (YAMNet) names 521 kinds of sound. Each entry maps some of its real labels to one alert.
+  //   labels: model label -> weight (a weaker or broader label counts for less), min: lowest score that counts as a possible match,
+  //   need: windows in a row that must agree, cool: quiet time after an alert (ms), urgent: uses the Emergency look.
   const SOUNDS = {
-    doorbell: { names: ['Doorbell', 'Ding-dong'], min: 0.4 },
-    knock: { names: ['Knock'], min: 0.4 },
-    smoke: { names: ['Smoke detector, smoke alarm'], min: 0.3, urgent: true },
-    fire: { names: ['Fire alarm'], min: 0.3, urgent: true },
-    baby: { names: ['Baby cry, infant cry'], min: 0.4 },
-    horn: { names: ['Vehicle horn, car horn, honking', 'Air horn, truck horn'], min: 0.45 },
-    glass: { names: ['Shatter', 'Breaking'], min: 0.4, urgent: true },
-    siren: { names: ['Siren', 'Emergency vehicle', 'Police car (siren)', 'Ambulance (siren)', 'Fire engine, fire truck (siren)', 'Civil defense siren'], min: 0.4, urgent: true }
+    fire: { emoji: '\u{1F525}', labels: { 'Fire alarm': 1 }, min: 0.3, urgent: true, cool: 10000 },
+    smoke: { emoji: '\u{1F4A8}', labels: { 'Smoke detector, smoke alarm': 1 }, min: 0.3, urgent: true, cool: 10000 },
+    siren: { emoji: '\u{1F6A8}', labels: { 'Siren': 1, 'Emergency vehicle': 0.95, 'Police car (siren)': 1, 'Ambulance (siren)': 1, 'Fire engine, fire truck (siren)': 1, 'Civil defense siren': 1 }, min: 0.4, urgent: true, cool: 10000 },
+    doorbell: { emoji: '\u{1F514}', labels: { 'Doorbell': 1, 'Ding-dong': 1 }, min: 0.4 },
+    knock: { emoji: '\u{1F6AA}', labels: { 'Knock': 1 }, min: 0.4 },
+    baby: { emoji: '\u{1F476}', labels: { 'Baby cry, infant cry': 1, 'Crying, sobbing': 0.8 }, min: 0.4 },
+    dog: { emoji: '\u{1F415}', labels: { 'Dog': 1, 'Bark': 1, 'Bow-wow': 1 }, min: 0.5 },
+    horn: { emoji: '\u{1F697}', labels: { 'Vehicle horn, car horn, honking': 1, 'Air horn, truck horn': 1 }, min: 0.45 },
+    glass: { emoji: '\u{1F4A5}', labels: { 'Shatter': 1, 'Breaking': 0.9, 'Glass': 0.7 }, min: 0.5, urgent: true, cool: 10000 },
+    phone: { emoji: '\u{1F4DE}', labels: { 'Telephone bell ringing': 1, 'Ringtone': 1, 'Telephone': 0.8 }, min: 0.5 },
+    scream: { emoji: '\u{1F631}', labels: { 'Screaming': 1, 'Yell': 0.8, 'Shout': 0.7 }, min: 0.4, urgent: true, cool: 10000 },
+    applause: { emoji: '\u{1F44F}', labels: { 'Applause': 1, 'Clapping': 0.9, 'Cheering': 0.8 }, min: 0.6, need: 3, cool: 60000 },
+    machinery: { emoji: '\u{2699}\u{FE0F}', labels: { 'Power tool': 1, 'Drill': 1, 'Chainsaw': 1, 'Sawing': 1, 'Lawn mower': 1, 'Jackhammer': 1, 'Vacuum cleaner': 1, 'Mechanical fan': 0.9, 'Sewing machine': 1, 'Printer': 0.9, 'Light engine (high frequency)': 0.9, 'Medium engine (mid frequency)': 0.9, 'Heavy engine (low frequency)': 0.9 }, min: 0.6, need: 4, cool: 60000 },
+    water: { emoji: '\u{1F4A7}', labels: { 'Water tap, faucet': 1, 'Sink (filling or washing)': 1, 'Pour': 0.9, 'Trickle, dribble': 0.9, 'Gush': 0.9, 'Stream': 0.8, 'Toilet flush': 1, 'Bathtub (filling or washing)': 1, 'Fill (with liquid)': 0.9 }, min: 0.6, need: 4, cool: 60000 },
+    other: { emoji: '\u{1F50A}', min: 0.6, need: 3, cool: 60000, sub: {
+      alarm: { 'Alarm': 0.95, 'Buzzer': 0.85, 'Beep, bleep': 0.75 }, alarmclock: { 'Alarm clock': 1 }, bell: { 'Bell': 0.9, 'Bicycle bell': 1, 'Church bell': 1 },
+      cat: { 'Meow': 1, 'Cat': 0.9 }, thunder: { 'Thunder': 1, 'Thunderstorm': 1 }, bang: { 'Explosion': 0.95, 'Fireworks': 0.95 }, whistle: { 'Whistle': 1 }
+    } }
   };
+  const SURE = 0.6; // at or above this model score the banner says "detected"; below it says "possible sound"
+  const WIN = 1.5, HOP = 500; // seconds of audio per look, and how often we look (ms)
   const SRCS = ['web', 'message', 'reminder', 'timer', 'custom'];
-  const ICON = { doorbell: 'l-door', knock: 'l-door', smoke: 'l-flame', fire: 'l-flame', baby: 'l-smile', horn: 'l-volume', glass: 'l-zap', siren: 'l-siren', web: 'i-bell', message: 'l-msg', reminder: 'i-clock', timer: 'l-history', custom: 'l-pencil', noise: 'l-volume', emergency: 'l-siren', test: 'l-check' };
-  const URGENT = new Set(['smoke', 'fire', 'glass', 'siren', 'emergency']);
+  const ICON = { dog: 'l-ear', phone: 'l-ear', scream: 'l-ear', applause: 'l-ear', machinery: 'l-ear', water: 'l-ear', other: 'l-ear', doorbell: 'l-door', knock: 'l-door', smoke: 'l-flame', fire: 'l-flame', baby: 'l-smile', horn: 'l-volume', glass: 'l-zap', siren: 'l-siren', web: 'i-bell', message: 'l-msg', reminder: 'i-clock', timer: 'l-history', custom: 'l-pencil', noise: 'l-volume', emergency: 'l-siren', test: 'l-check' };
+  const URGENT = new Set(['smoke', 'fire', 'glass', 'siren', 'scream', 'emergency']);
   const ALL_CATS = Object.keys(ICON);
   const DEF = {
     home: { pos: 'top', color: 'amber', secs: 5, large: false, hc: false, vib: true, voice: false, full: false },
@@ -97,8 +112,8 @@
   const pName = (k) => t('ac_p_' + k);
 
   /* ---------- history ---------- */
-  function record(category, methods, source) {
-    S.history.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: new Date().toISOString(), category, methods, source: source || '' });
+  function record(category, methods, source, extra) {
+    S.history.unshift(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: new Date().toISOString(), category, methods, source: source || '' }, extra || {}));
     S.history = S.history.slice(0, 50); save(); renderHistory(); renderHero();
   }
 
@@ -112,11 +127,13 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur) dismiss(); });
   function showBanner(cat, title, detail, cfg, o) {
     dismiss();
-    const n = document.createElement('div');
-    n.className = `ia-al pos-${cfg.pos} c-${cfg.color}${cfg.large ? ' big' : ''}${cfg.hc ? ' hc' : ''}${o.urgent ? ' urgent' : ''}${cfg.full ? ' full' : ''}`;
+    const n = document.createElement('div'), sd = o.sound;
+    n.className = `ia-al pos-${cfg.pos} c-${cfg.color}${cfg.large ? ' big' : ''}${cfg.hc ? ' hc' : ''}${o.urgent ? ' urgent' : ''}${cfg.full ? ' full' : ''}${sd ? ' snd' : ''}`;
     n.setAttribute('role', 'alert');
-    n.innerHTML = `<span class="ia-al-ico">${ic(ICON[cat] || 'l-msg')}</span>
-      <div class="ia-al-body">${o.urgent ? `<span class="ia-al-tag">${esc(t('ac_urgent'))}</span>` : ''}<strong class="ia-al-title">${esc(title)}</strong><span class="ia-al-text">${esc(detail)}</span><time class="ia-al-time" datetime="${new Date().toISOString()}">${esc(clock(Date.now()))}</time></div>
+    const tag = sd ? `<span class="ia-al-tag">${esc(t('ac_rt_tag'))}${o.urgent ? ` \u00b7 ${esc(t('ac_urgent'))}` : ''}</span>` : (o.urgent ? `<span class="ia-al-tag">${esc(t('ac_urgent'))}</span>` : '');
+    const score = sd ? `<span class="ia-al-score"><span class="ia-al-meter" aria-hidden="true"><i style="width:${sd.pct}%"></i></span><span class="ia-al-scoret">${esc(sd.meta)}</span></span>${sd.note ? `<span class="ia-al-note">${esc(sd.note)}</span>` : ''}` : '';
+    n.innerHTML = `<span class="ia-al-ico${sd ? ' emo' : ''}">${sd ? `<span aria-hidden="true">${sd.emoji}</span>` : ic(ICON[cat] || 'l-msg')}</span>
+      <div class="ia-al-body">${tag}<strong class="ia-al-title">${esc(title)}</strong><span class="ia-al-text">${esc(detail)}</span>${score}<time class="ia-al-time" datetime="${new Date().toISOString()}">${esc(clock(Date.now()))}</time></div>
       <div class="ia-al-act">${o.read ? `<button type="button" class="btn ia-al-read">${esc(t('ac_read'))}</button>` : ''}<button type="button" class="btn solid ia-al-x">${esc(t('ac_dismiss'))}</button></div>`;
     const edge = document.createElement('div'); edge.className = `ia-al-edge c-${cfg.color}`; edge.setAttribute('aria-hidden', 'true');
     const flash = (S.flash || o.force) && !reduced();
@@ -146,6 +163,20 @@
     } catch { try { new Notification(title, { body }); return true; } catch { return false; } }
   }
 
+  // The words for a recognised sound. Below SURE the banner says "Possible sound" because the model is only guessing.
+  const soundName = (cat, label) => (cat === 'other' && label ? t('ac_o_' + label) : t('ac_c_' + cat));
+  function soundCopy(cat, o) {
+    const score = Math.max(0, Math.min(1, Number(o.score) || 0)), pct = Math.round(score * 100), sure = score >= SURE, name = soundName(cat, o.label);
+    const level = t(score >= 0.8 ? 'ac_lvl_high' : score >= SURE ? 'ac_lvl_med' : 'ac_lvl_low');
+    return {
+      emoji: (SOUNDS[cat] && SOUNDS[cat].emoji) || '\u{1F50A}', name, pct, sure,
+      title: t(sure ? 'ac_s_detected' : 'ac_s_possible', { sound: name }),
+      sub: t(sure ? 'ac_s_sub_sure' : 'ac_s_sub_unsure', { sound: name }),
+      meta: t('ac_s_score', { n: pct, level }),
+      note: URGENT.has(cat) ? t('ac_s_note') : ''
+    };
+  }
+
   /* ---------- the one entry point everything uses ---------- */
   // o: { text, title, source, force, vib, system, record }
   function fire(cat, o = {}) {
@@ -155,17 +186,18 @@
     if (!S.enabled && !force) { out.skipped = 'off'; return out; }
     const urgent = URGENT.has(cat) || force;
     const cfg = urgent && !o.plain ? S.profiles.emergency : cfgOf();
-    const title = o.title || t('ac_c_' + cat);
-    const detail = o.text || t('ac_d_' + cat);
+    const snd = o.score !== undefined ? soundCopy(cat, o) : null;
+    const title = snd ? snd.title : (o.title || t('ac_c_' + cat));
+    const detail = snd ? snd.sub : (o.text || t('ac_d_' + cat));
     const voiceOn = o.voice !== undefined ? !!o.voice : cfg.voice;
-    const speakIt = () => IA.speak(`${title}. ${detail}`, '', IA.prefs.lang, true);
-    const b = showBanner(cat, title, detail, cfg, { urgent, force });
+    const speakIt = () => IA.speak(snd ? snd.title : `${title}. ${detail}`, '', IA.prefs.lang, true);
+    const b = showBanner(cat, title, detail, cfg, { urgent, force, sound: snd });
     out.methods.push('banner'); out.flashing = b.flashing;
     const vib = o.vib !== undefined ? !!o.vib : cfg.vib;
     if (vib && canVibrate()) { try { if (navigator.vibrate(urgent ? [400, 150, 400, 150, 400] : [200, 100, 200]) !== false) out.methods.push('vibration'); } catch { /* blocked */ } }
     if (voiceOn) { try { speakIt(); out.methods.push('voice'); } catch { /* no voice */ } }
     if (S.bg && notifPerm() === 'granted' && (document.hidden || o.system)) systemNotify(title, detail, cat).then((ok) => { if (ok) { const h = S.history[0]; if (h && !h.methods.includes('system')) { h.methods.push('system'); save(); renderHistory(); } } });
-    if (o.record !== false) record(cat, out.methods.slice(), o.source);
+    if (o.record !== false) record(cat, out.methods.slice(), o.source, snd ? { score: snd.pct, sure: snd.sure, label: o.label || '' } : null);
     return out;
   }
   // Used by the Daily Planner reminders and the Emergency Centre "Flash screen" button.
@@ -209,6 +241,7 @@
   // A small always-visible control while the microphone is in use, on every page.
   let pill = null;
   function renderPill() {
+    try { renderMicChip(); } catch { /* page not ready */ }
     if (!M.users.size) { if (pill) { pill.remove(); pill = null; } return; }
     if (!pill) {
       pill = document.createElement('div'); pill.className = 'ac-pill'; pill.setAttribute('role', 'status');
@@ -222,15 +255,25 @@
 
   /* ---------- sound recognition (on device) ---------- */
   const recSupported = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext) && typeof WebAssembly === 'object');
-  const R = { state: 'idle', clf: null, proc: null, ring: null, pos: 0, filled: 0, timer: 0, busy: false, last: {}, cool: {}, token: 0 };
+  const RATE = 16000; // YAMNet listens at 16 kHz, mono
+  const R = { state: 'idle', model: 'idle', clf: null, proc: null, ring: null, pos: 0, filled: 0, timer: 0, busy: false, last: {}, streak: {}, cool: {}, token: 0, events: [], live: null, raw: null, quiet: false };
   async function loadModel() {
     if (R.clf) return R.clf;
-    const mp = await import('/vendor/mediapipe/audio_bundle.mjs');
-    const files = await mp.FilesetResolver.forAudioTasks('/vendor/mediapipe/wasm');
-    R.clf = await mp.AudioClassifier.createFromOptions(files, { baseOptions: { modelAssetPath: '/vendor/yamnet/yamnet.tflite' }, maxResults: -1, scoreThreshold: 0 });
+    R.model = 'loading'; renderLive();
+    try {
+      const mp = await import('/vendor/mediapipe/audio_bundle.mjs');
+      const files = await mp.FilesetResolver.forAudioTasks('/vendor/mediapipe/wasm');
+      R.clf = await mp.AudioClassifier.createFromOptions(files, { baseOptions: { modelAssetPath: '/vendor/yamnet/yamnet.tflite' }, maxResults: -1, scoreThreshold: 0 });
+      R.model = 'ready';
+    } catch (e) { R.model = 'error'; throw e; } finally { renderLive(); }
     return R.clf;
   }
   function setRec(state, note) { R.state = state; renderSounds(note); }
+  // Turns the microphone's own sample rate (44.1 or 48 kHz) into 16 kHz by averaging, so high tones do not fold back into the range.
+  function makeResampler(inRate, push) {
+    const ratio = inRate / RATE; let acc = 0, cnt = 0, idx = 0, next = ratio;
+    return (d) => { for (let i = 0; i < d.length; i++) { acc += d[i]; cnt++; idx++; if (idx >= next) { push(acc / cnt); acc = 0; cnt = 0; next += ratio; } } };
+  }
   async function startSounds() {
     if (R.state === 'listening' || R.state === 'loading') return;
     if (!recSupported()) { setRec('unsupported'); return; }
@@ -241,54 +284,73 @@
     setRec('asking');
     try { await micAcquire('rec'); } catch (e) { if (tok === R.token) setRec(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'nomic'); return; }
     if (tok !== R.token) { micRelease('rec'); return; }
-    const ctx = M.ctx, sr = ctx.sampleRate;
-    R.ring = new Float32Array(Math.ceil(sr * 3)); R.pos = 0; R.filled = 0; R.last = {}; R.heard = '';
-    R.proc = ctx.createScriptProcessor(4096, 1, 1); // runs in memory only; the samples are copied into a short loop and overwritten
-    R.proc.onaudioprocess = (e) => {
-      const d = e.inputBuffer.getChannelData(0), n = R.ring.length;
-      for (let i = 0; i < d.length; i++) { R.ring[R.pos] = d[i]; R.pos = (R.pos + 1) % n; }
-      R.filled = Math.min(n, R.filled + d.length);
-    };
+    const ctx = M.ctx;
+    R.ring = new Float32Array(RATE * 3); R.pos = 0; R.filled = 0; R.last = {}; R.streak = {}; R.live = null; R.raw = null; R.quiet = false;
+    const push = (v) => { R.ring[R.pos] = v; R.pos = (R.pos + 1) % R.ring.length; if (R.filled < R.ring.length) R.filled++; };
+    const feed = makeResampler(ctx.sampleRate, push);
+    R.proc = ctx.createScriptProcessor(4096, 1, 1); // runs in memory only; samples go into a three-second loop that is overwritten
+    R.proc.onaudioprocess = (e) => feed(e.inputBuffer.getChannelData(0));
     const mute = ctx.createGain(); mute.gain.value = 0; M.src.connect(R.proc); R.proc.connect(mute); mute.connect(ctx.destination); R.mute = mute;
-    R.timer = setInterval(classifyTick, 1000);
+    R.timer = setInterval(classifyTick, HOP);
     setRec('listening');
   }
   function stopSounds() {
     R.token++; clearInterval(R.timer); R.timer = 0;
     if (R.proc) { try { R.proc.disconnect(); } catch { /* gone */ } R.proc.onaudioprocess = null; R.proc = null; }
     if (R.mute) { try { R.mute.disconnect(); } catch { /* gone */ } R.mute = null; }
-    R.ring = null; R.filled = 0;
+    R.ring = null; R.filled = 0; R.live = null; R.raw = null; R.streak = {};
     if (M.users.has('rec')) micRelease('rec');
-    if (R.state !== 'idle') setRec('idle');
+    if (R.state !== 'idle') setRec('idle'); else renderLive();
   }
   function classifyTick() {
     if (R.state !== 'listening' || !R.ring || R.busy) return;
-    const sr = M.ctx ? M.ctx.sampleRate : 16000, want = Math.floor(sr * 1.5);
+    const want = Math.floor(RATE * WIN);
     if (R.filled < want) return;
-    const buf = new Float32Array(want), n = R.ring.length; let start = (R.pos - want + n) % n, sum = 0;
+    const buf = new Float32Array(want), n = R.ring.length; const start = (R.pos - want + n) % n; let sum = 0;
     for (let i = 0; i < want; i++) { const v = R.ring[(start + i) % n]; buf[i] = v; sum += v * v; }
     const rms = Math.sqrt(sum / want); R.dbg = { rms, top: [] };
-    if (rms < 0.003) { R.last = {}; return; } // silence: nothing to classify
-    R.busy = true;
+    if (rms < 0.003) { R.last = {}; R.streak = {}; R.live = null; R.raw = null; R.quiet = true; renderLive(); return; } // silence: nothing to classify
+    R.quiet = false; R.busy = true;
     try {
-      const res = R.clf.classify(buf, sr), scores = {};
+      const res = R.clf.classify(buf, RATE), scores = {};
       (res || []).forEach((r) => ((r.classifications && r.classifications[0] && r.classifications[0].categories) || []).forEach((c) => { scores[c.categoryName] = Math.max(scores[c.categoryName] || 0, c.score); }));
       R.dbg.top = Object.entries(scores).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ':' + v.toFixed(2)); R.dbg.n = Object.keys(scores).length;
       handleScores(scores);
     } catch (e) { R.dbg.err = String(e); /* one bad window is skipped */ } finally { R.busy = false; }
   }
-  // scores: { 'AudioSet label': 0..1 }. A sound needs two windows in a row (or one very strong one) before an alert.
+  // The best score for one alert type, and (for "other sounds") which specific sound it was.
+  function catScore(k, scores) {
+    const d = SOUNDS[k]; let best = { s: 0, label: '' };
+    const groups = k === 'other' ? Object.entries(d.sub) : [['', d.labels]];
+    groups.forEach(([sub, labels]) => Object.keys(labels).forEach((nm) => { const v = labels[nm] * (scores[nm] || 0); if (v > best.s) best = { s: v, label: sub }; }));
+    return best;
+  }
+  // scores: { 'AudioSet label': 0..1 } for one window. A sound has to agree for several windows in a row (or be very strong) before an alert.
+  // Returns the alert type that fired, or ''. Labels the model does not give us are never invented.
   function handleScores(scores) {
-    const now = Date.now();
+    const now = Date.now(), cands = []; let top = null;
     Object.keys(SOUNDS).forEach((k) => {
-      const d = SOUNDS[k]; if (!S.sounds[k]) return;
-      const sc = Math.max(0, ...d.names.map((nm) => scores[nm] || 0));
-      const prev = R.last[k] || 0; R.last[k] = sc;
-      const hit = (sc >= d.min && prev >= d.min * 0.75) || sc >= d.min + 0.25;
-      if (!hit || now - (R.cool[k] || 0) < (d.urgent ? 10000 : 20000)) return;
-      R.cool[k] = now; fire(k, { source: 'sound' });
-      R.heard = t('ac_snd_heard', { sound: t('ac_c_' + k), time: clock(now) }); say('acSndStatus', R.heard);
+      const d = SOUNDS[k]; if (!S.sounds[k]) { R.streak[k] = 0; return; }
+      const r = catScore(k, scores); R.last[k] = r.s;
+      R.streak[k] = r.s >= d.min ? (R.streak[k] || 0) + 1 : 0;
+      if (!top || r.s > top.s) top = { cat: k, s: r.s, label: r.label };
+      // A generic "alarm" or "bell" waits while a more specific alarm-like sound (fire, smoke, siren, doorbell, phone, horn) is still being confirmed.
+      if (k === 'other' && ['alarm', 'alarmclock', 'bell'].includes(r.label) && ['fire', 'smoke', 'siren', 'doorbell', 'phone', 'horn'].some((x) => S.sounds[x] && catScore(x, scores).s >= SOUNDS[x].min * 0.8)) { R.streak[k] = 0; return; }
+      const ready = d.need ? R.streak[k] >= d.need : (R.streak[k] >= 2 || r.s >= d.min + 0.25);
+      if (ready && r.s >= d.min && now - (R.cool[k] || 0) >= (d.cool || 20000)) cands.push({ k, s: r.s, label: r.label, urgent: !!d.urgent });
     });
+    // what the model hears right now, in plain words (for the live display)
+    R.live = top && top.s >= 0.25 ? { cat: top.cat, label: top.label, score: top.s } : null;
+    const rawTop = Object.entries(scores).filter(([nm]) => nm !== 'Silence').sort((a, b) => b[1] - a[1])[0];
+    R.raw = rawTop ? { label: rawTop[0], score: rawTop[1] } : null;
+    let fired = '';
+    if (cands.length) {
+      cands.sort((a, b) => (b.urgent - a.urgent) || (b.s - a.s));
+      const c = cands[0]; R.cool[c.k] = now; R.streak[c.k] = 0; fired = c.k;
+      fire(c.k, { source: 'sound', score: c.s, label: c.label });
+      R.events.unshift({ cat: c.k, label: c.label, score: c.s, at: now }); R.events = R.events.slice(0, 8);
+    }
+    renderLive(); return fired;
   }
 
   /* ---------- loudness monitor (no recognition) ---------- */
@@ -374,15 +436,49 @@
     const b = el('acToggle'); b.textContent = t(S.enabled ? 'ac_disable' : 'ac_enable'); b.setAttribute('aria-pressed', String(S.enabled)); b.classList.toggle('solid', !S.enabled);
     say('acProfileName', pName(S.active)); say('acRecent', recentText());
   }
+  const LIVE_TXT = { idle: 'ac_lv_off', unsupported: 'ac_lv_unsup', loading: 'ac_lv_load', asking: 'ac_lv_ask', listening: 'ac_lv_on', error: 'ac_lv_err', denied: 'ac_lv_denied', nomic: 'ac_lv_nomic' };
   function renderSounds(note) {
     if (!el('acListen')) return;
     $$('input[name=acSnd]').forEach((i) => { i.checked = !!S.sounds[i.value]; });
+    const keys = Object.keys(SOUNDS); say('acChooseN', t('ac_choose_n', { n: keys.filter((k) => S.sounds[k]).length, m: keys.length }));
     const b = el('acListen'), on = R.state === 'listening';
     b.textContent = t(on ? 'ac_listen_off' : 'ac_listen_on'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('solid', !on);
     b.disabled = R.state === 'unsupported' || R.state === 'loading' || R.state === 'asking';
     const msg = { idle: '', unsupported: t('ac_snd_unsupported'), loading: t('ac_snd_loading'), asking: t('ac_asking'), listening: t('ac_snd_listening'), error: t('ac_snd_error'), denied: t('ac_denied'), nomic: t('ac_nomic') }[R.state] || '';
-    say('acSndStatus', note || (R.state === 'listening' && R.heard ? R.heard : msg));
+    say('acSndStatus', note || msg);
     if (!recSupported()) say('acSndStatus', t('ac_snd_unsupported'));
+    renderMicChip(); renderLive();
+  }
+  function renderMicChip() {
+    if (!el('acChipMic')) return;
+    micPermission().then((p) => say('acChipMic', t('ac_chip_mic', { s: M.users.size ? t('ac_mp_granted_live') : t('ac_mp_' + p) })));
+  }
+  // The live display: what the model hears right now, its score, and the list of recent detections.
+  function renderLive() {
+    if (!el('acNow')) return;
+    const on = R.state === 'listening', card = el('acNow');
+    say('acChipModel', t('ac_chip_model', { s: t('ac_mdl_' + R.model) }));
+    say('acChipLive', t('ac_chip_live', { s: t(LIVE_TXT[R.state] || 'ac_lv_off') }));
+    el('acLiveCard').dataset.on = on ? '1' : '0';
+    let emo = '\u{1F3A7}', name = t('ac_now_idle'), sub = '', pct = 0, st = 'idle';
+    if (on && R.quiet) { st = 'quiet'; emo = '\u{1F507}'; name = t('ac_now_quiet'); sub = t('ac_now_quiet_p'); }
+    else if (on && R.live) {
+      const sure = R.live.score >= SURE; st = sure ? 'sure' : 'maybe'; emo = SOUNDS[R.live.cat].emoji; pct = Math.round(R.live.score * 100);
+      name = soundName(R.live.cat, R.live.label); sub = t(sure ? 'ac_now_sure' : 'ac_now_maybe', { n: pct });
+    } else if (on) {
+      st = 'none'; emo = '\u{1F442}'; name = t('ac_now_none');
+      sub = R.raw && R.raw.score >= 0.2 ? t('ac_now_closest', { label: R.raw.label, n: Math.round(R.raw.score * 100) }) : t('ac_now_none_p');
+    }
+    card.dataset.st = st; say('acNowEmo', emo); say('acNowName', name); say('acNowSub', sub);
+    el('acNowBar').style.width = pct + '%'; el('acNowMeter').hidden = !pct;
+    const ul = el('acEvents'); ul.innerHTML = '';
+    if (!R.events.length) ul.innerHTML = `<li class="ac-hist-empty">${esc(t('ac_ev_empty'))}</li>`;
+    R.events.forEach((e) => {
+      const sure = e.score >= SURE, pc = Math.round(e.score * 100), li = document.createElement('li');
+      li.innerHTML = `<span class="ac-emo" aria-hidden="true">${SOUNDS[e.cat].emoji}</span><span class="ac-hist-body"><strong>${esc(soundName(e.cat, e.label))}${URGENT.has(e.cat) ? ` <span class="ia-al-tag">${esc(t('ac_urgent'))}</span>` : ''}</strong><time datetime="${new Date(e.at).toISOString()}">${esc(clock(e.at))}</time></span><span class="ac-hist-m"><span class="ac-chip">${esc(t(sure ? 'ac_ev_detected' : 'ac_ev_possible'))}</span><span class="ac-chip">${esc(t('ac_ev_score', { n: pc }))}</span></span>`;
+      ul.appendChild(li);
+    });
+    el('acEvClear').disabled = !R.events.length;
   }
   function renderNotifs() {
     if (!el('acPermTxt')) return;
@@ -430,7 +526,7 @@
       ul.appendChild(li);
     });
   }
-  function renderAll() { renderHero(); renderSounds(); renderNotifs(); renderPending(); renderProfiles(); renderLoud(); renderHistory(); }
+  function renderAll() { renderHero(); renderSounds(); renderMicChip(); renderNotifs(); renderPending(); renderProfiles(); renderLoud(); renderHistory(); }
 
   // hero
   el('acToggle').onclick = () => {
@@ -444,8 +540,9 @@
   };
 
   // sound recognition
+  el('acEvClear').onclick = () => { R.events = []; renderLive(); };
   el('acListen').onclick = () => { if (R.state === 'listening') stopSounds(); else startSounds(); };
-  $$('input[name=acSnd]').forEach((i) => i.addEventListener('change', () => { S.sounds[i.value] = i.checked; save(); }));
+  $$('input[name=acSnd]').forEach((i) => i.addEventListener('change', () => { S.sounds[i.value] = i.checked; R.streak[i.value] = 0; save(); renderSounds(); }));
 
   // notifications
   $$('input[name=acSrc]').forEach((i) => i.addEventListener('change', () => { S.src[i.value] = i.checked; save(); renderNotifs(); if (i.checked && (i.value === 'web' || i.value === 'message')) pollNotes(); }));
@@ -501,6 +598,6 @@
   document.addEventListener('ia:lang', () => { renderAll(); renderPill(); });
   document.addEventListener('ia:prefs', () => { if (IA.view === 'alerts') renderProfiles(); });
   document.addEventListener('ia:auth', () => { if (IA.view === 'alerts') renderNotifs(); });
-  IA.alerts = { fire, handleScores, pollNotes, dismiss, state: () => S, recState: () => R.state, debug: () => R.dbg, micUsers: () => [...M.users] }; // used by tests
+  IA.alerts = { fire, handleScores, pollNotes, events: () => R.events, live: () => ({ live: R.live, raw: R.raw, quiet: R.quiet, model: R.model }), dismiss, state: () => S, recState: () => R.state, debug: () => R.dbg, micUsers: () => [...M.users] }; // used by tests
   renderAll();
 })();

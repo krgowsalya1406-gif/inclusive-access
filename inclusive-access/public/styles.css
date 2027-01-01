@@ -2001,3 +2001,44 @@ html[data-theme="dark"] .ia-al-tag { color: #000; }
 html[data-motion="reduce"] .ia-al-edge.flash { animation: none; opacity: 1; }
 @media (max-width: 860px) { .ac-status { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .ia-al { flex-wrap: wrap; } .ia-al-act { width: 100%; } .ia-al-act .btn { flex: 1; } .ia-al-ico { width: 2.6rem; height: 2.6rem; } }
+
+/* ---- Visual Alerts: live AI sound recognition ---- */
+.ac-live { margin-bottom: 1rem; gap: .8rem; }
+.ac-live-head { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.ac-live-head .btn-row { margin: 0; }
+.ac-chips-st { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.ac-chips-st li { border: 1px solid var(--line); background: var(--tint); border-radius: 999px; padding: .25rem .8rem; font-size: .92rem; font-weight: 600; }
+.ac-live-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: stretch; }
+.ac-now { border: 2px solid var(--line); border-radius: 16px; padding: .9rem 1.1rem; background: var(--tint); display: flex; flex-direction: column; gap: .5rem; min-height: 9.5rem; }
+.ac-now[data-st="sure"] { border-color: var(--brand); } .ac-now[data-st="maybe"] { border-style: dashed; border-color: var(--brand); }
+.ac-now-k { margin: 0; color: var(--muted); font-size: .9rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.ac-now-row { display: flex; align-items: center; gap: 1rem; }
+.ac-now-emo { font-size: 3rem; line-height: 1; flex: none; }
+.ac-now-name { margin: 0; font-size: clamp(1.5rem, 4vw, 2.3rem); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.ac-now-sub { margin: .15rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.ac-now-meter { margin: 0; }
+.ac-events-box { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.ac-events-box .ac-hist { max-height: 15rem; overflow: auto; }
+.ac-emo { display: inline-grid; place-items: center; flex: none; width: 2.1rem; height: 2.1rem; border-radius: 10px; background: var(--tint); font-size: 1.15rem; margin-right: .3rem; }
+.ac-choose { border: 1px solid var(--line); border-radius: 14px; padding: .6rem .9rem; }
+.ac-choose summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.ac-choose summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.ac-choose-n { color: var(--muted); font-weight: 500; }
+.ac-chipgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .5rem; margin-top: .6rem; }
+.ac-chipbox { position: relative; display: block; }
+.ac-chipbox input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ac-chipbox-t { display: flex; align-items: center; gap: .4rem; border: 1.5px solid var(--line); border-radius: 12px; padding: .45rem .6rem; min-height: 44px; background: var(--surface); font-weight: 600; }
+.ac-chipbox input:checked + .ac-chipbox-t { border-color: var(--brand); background: var(--tint); box-shadow: inset 0 0 0 1px var(--brand); }
+.ac-chipbox input:checked + .ac-chipbox-t::after { content: "\2713"; margin-left: auto; color: var(--brand); font-weight: 800; }
+.ac-chipbox input:focus-visible + .ac-chipbox-t { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ia-al.snd .ia-al-title { text-transform: uppercase; letter-spacing: .02em; }
+.ia-al-ico.emo { font-size: 2rem; } .ia-al.big .ia-al-ico.emo { font-size: 3rem; }
+.ia-al-score { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.ia-al-meter { display: inline-block; width: 7rem; height: .6rem; border-radius: 99px; background: rgba(127, 127, 127, .35); overflow: hidden; border: 1px solid currentColor; }
+.ia-al-meter i { display: block; height: 100%; background: var(--ac); }
+.ia-al.hc .ia-al-meter i { background: #fff; }
+.ia-al-scoret { font-weight: 700; }
+.ia-al-note { font-size: .9rem; opacity: .9; }
+.ia-al.full .ia-al-score { justify-content: center; }
+@media (max-width: 860px) { .ac-live-grid { grid-template-columns: 1fr; } .ac-live-head .ac-big { width: 100%; } }
+html[data-contrast="high"] .ia-al-tag { color: #000; }

@@ -73,6 +73,7 @@ app.get('/api/health', async (req, res) => {
 // Third-party browser libraries are served from this site (installed with npm), never from a CDN
 const nm = (p) => path.join(__dirname, 'node_modules', p);
 const vendor = { maxAge: '7d' };
+app.use('/vendor/mediapipe', express.static(nm('@mediapipe/tasks-audio'), vendor)); // on-device sound recognition (the model is public/vendor/yamnet)
 app.use('/vendor/tesseract', express.static(nm('tesseract.js/dist'), vendor));
 app.use('/vendor/tesseract-core', express.static(nm('tesseract.js-core'), vendor));
 app.use('/vendor/tessdata', express.static(nm('@tesseract.js-data/eng/4.0.0_best_int'), vendor));

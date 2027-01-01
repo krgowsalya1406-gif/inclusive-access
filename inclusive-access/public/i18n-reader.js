@@ -162,3 +162,7 @@ if (I18N.hi) Object.assign(I18N.hi, {
 Object.assign(I18N.en, { rd2_retry: 'Try again', rd2_desc_busy: 'The AI is looking at your photo...' });
 Object.assign(I18N.ta, { rd2_retry: 'மீண்டும் முயற்சி', rd2_desc_busy: 'AI உங்கள் புகைப்படத்தைப் பார்க்கிறது...' });
 Object.assign(I18N.hi, { rd2_retry: 'फिर कोशिश करें', rd2_desc_busy: 'AI आपकी फ़ोटो देख रहा है...' });
+
+Object.assign(I18N.en, { rd2_ocr_ai: 'Read with AI (sends photo)', rd2_ai_reading: 'The AI is reading the text in your photo...', rd2_ai_done: 'The AI read this text from your photo. Check it and fix any mistakes.', rd2_ai_none: 'The AI could not find any readable text in this photo.' });
+Object.assign(I18N.ta, { rd2_ocr_ai: 'AI மூலம் படிக்க (புகைப்படம் அனுப்பப்படும்)', rd2_ai_reading: 'AI உங்கள் புகைப்படத்தில் உள்ள எழுத்தைப் படிக்கிறது...', rd2_ai_done: 'AI உங்கள் புகைப்படத்திலிருந்து இந்த எழுத்தைப் படித்தது. சரிபார்த்து தவறுகளைத் திருத்துங்கள்.', rd2_ai_none: 'இந்தப் புகைப்படத்தில் படிக்கக்கூடிய எழுத்து எதுவும் AI-க்குக் கிடைக்கவில்லை.' });
+Object.assign(I18N.hi, { rd2_ocr_ai: 'AI से पढ़ें (फ़ोटो भेजी जाएगी)', rd2_ai_reading: 'AI आपकी फ़ोटो में लिखा टेक्स्ट पढ़ रहा है...', rd2_ai_done: 'AI ने आपकी फ़ोटो से यह टेक्स्ट पढ़ा। इसे जाँचें और गलतियाँ ठीक करें।', rd2_ai_none: 'AI को इस फ़ोटो में पढ़ने लायक कोई टेक्स्ट नहीं मिला।' });

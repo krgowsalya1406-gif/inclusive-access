@@ -121,6 +121,7 @@
   /* ================= World Reader ================= */
   const rd = { blob: null, stream: null };
   const RD_MAX = 15 * 1024 * 1024;
+  function hideOcrAI() { const b = $('#rdOcrAI'); if (b) b.hidden = true; }
   function clearDescription() { const d = $('#rdDesc'); if (d) d.value = ''; const r = $('#rdDescRetry'); if (r) r.hidden = true; }
   const rdSay = (msg, kind = 'info', html = false) => { const s = $('#rdStatus'); s.dataset.kind = kind; if (html) s.innerHTML = msg; else s.textContent = msg; };
   const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
@@ -129,7 +130,7 @@
     $('#rdDrop').dataset.has = '1';
     $('#rdPrevCap').textContent = `${name || t('rd2_camera_photo')} · ${fmtSize(blob.size)}`;
   }
-  function setReaderImage(blob, name) { rd.blob = blob; clearDescription(); rdShowPhoto(blob, name); rdSay(t('forms_ready'), 'ok'); }
+  function setReaderImage(blob, name) { rd.blob = blob; clearDescription(); hideOcrAI(); rdShowPhoto(blob, name); rdSay(t('forms_ready'), 'ok'); }
   function rdTakeFile(f) {
     if (!f) return false;
     if (!imgOk.test(f.type)) { rdSay(t('forms_type'), 'err'); return false; }
@@ -142,7 +143,7 @@
   $('#rdReplace').onclick = () => $('#rdFile').click();
   $('#rdTake').onclick = () => $('#rdCam').click();
   $('#rdRemove').onclick = () => {
-    rd.blob = null; closeCamera(); clearDescription();
+    rd.blob = null; closeCamera(); clearDescription(); hideOcrAI();
     const img = $('#rdPrev'); if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); delete img.dataset.url; } img.removeAttribute('src');
     $('#rdPrevBox').hidden = true; $('#rdDrop').dataset.has = '0'; $('#rdFile').value = ''; $('#rdCam').value = '';
     rdSay(t('rd2_removed'), 'info'); $('#rdChoose').focus();
@@ -176,12 +177,33 @@
     const btn = $('#rdGo'); busy(btn, true); rdSay(spinner(t('rd2_reading')), 'busy', true); clearTranslation();
     try {
       const r = await runOcr(rd.blob, $('#rdLang').value, progUi('#rdProg', '#rdProgBar', '#rdProgTxt'));
+      // The Tamil model adds invisible joiners after the dot on a letter; they break copy and speech, so they are removed.
+      // Very low confidence means the engine was only guessing at noise, so nothing is shown rather than made-up text.
+      const unreadable = r.confidence < 35 || (r.text.replace(/[^\p{L}\p{N}]/gu, '').length < 2);
+      if (unreadable) r.text = ''; else r.text = r.text.replace(/\u200c/g, '');
       $('#rdText').value = r.text; $('#rdText').lang = r.text ? scriptLang(r.text) : '';
       rdSay(!r.text ? t('ocr_none') : r.confidence < 60 ? t('ocr_low') : t('reader_done'), !r.text || r.confidence < 60 ? 'err' : 'ok');
+      $('#rdOcrAI').hidden = !!r.text && r.confidence >= 60;   // weak or empty result: offer to read it with the AI instead
       if (r.text) { logActivity('reader', t('act_reader')); $('#rdText').focus(); if (IA.prefs.readingMode === 'focus') openFocus(sentences(r.text), t('nav_reader')); }
-    } catch (e) { console.error(e); rdSay(ocrError(e), 'err'); }
+    } catch (e) { console.error(e); rdSay(ocrError(e), 'err'); $('#rdOcrAI').hidden = false; }
     finally { busy(btn, false); }
   };
+  // Optional second try: the photo is sent to the AI service only when this button is pressed.
+  async function readWithAI() {
+    if (!rd.blob) { rdSay(t('forms_need_file'), 'err'); return; }
+    const blob = rd.blob, btn = $('#rdOcrAI'); busy(btn, true); rdSay(spinner(t('rd2_ai_reading')), 'busy', true);
+    try {
+      const c = await toCanvas(blob, 1600);
+      const r = await api('/vision', { method: 'POST', body: { image: c.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg', lang: IA.prefs.lang, detail: 'text' } });
+      if (rd.blob !== blob) return;   // a different photo was chosen meanwhile
+      if (r.noText || !r.description) { rdSay(t('rd2_ai_none'), 'err'); return; }
+      clearTranslation();
+      $('#rdText').value = r.description; $('#rdText').lang = scriptLang(r.description);
+      rdSay(t('rd2_ai_done'), 'ok'); btn.hidden = true; logActivity('reader', t('act_reader')); $('#rdText').focus();
+    } catch (e) { if (rd.blob === blob) rdSay(e.message || t('img_fail'), 'err'); }
+    finally { busy(btn, false); }
+  }
+  $('#rdOcrAI').onclick = readWithAI;
   $('#rdText').addEventListener('input', () => { const v = $('#rdText').value; $('#rdText').lang = v ? scriptLang(v) : ''; });
   $('#rdListen').onclick = () => { const v = $('#rdText').value.trim(); v ? IA.speak(v, t('nav_reader'), scriptLang(v, IA.prefs.lang)) : toast(t('nothing_copy')); };
   $('#rdCopy').onclick = async () => { const v = $('#rdText').value; if (!v.trim()) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('ast_copied')); } catch { toast(t('copy_failed')); } };

@@ -41,7 +41,9 @@ router.post('/', wrap(async (req, res) => {
   if (!looksLike(mime, buf)) return fail(res, 400, 'mismatch', 'The file does not match its image type.');
   const language = LANGS[lang] || 'English';
   const again = req.body.again === true;
-  const prompt = (detail === 'short'
+  const prompt = detail === 'text'
+    ? 'Read all the text that is visible in this image and write it out exactly as it appears: signs, boards, labels, vehicle destination displays, printed pages, screens and handwriting, even small or partly hidden text. Keep the original language and script (do not translate), and keep line breaks so the order of the lines is clear. Write only the text itself: no description, no comments, no quotation marks. Never guess a word that cannot be read and never invent text. If no text can be read in the image, reply with exactly NO_TEXT.'
+    : (detail === 'short'
     ? 'Write alt text for this image for a screen reader: one short, meaningful sentence under 125 characters. Say what matters most. Do not start with "image of" or "picture of". No extra detail.'
     : 'Describe this image for a blind or low-vision person, in simple, plain words, using only what is really visible. Start with one sentence that sums up the scene and says whether it is indoors or outdoors. Then cover, where relevant: the surroundings and environment; the objects and furniture visible; the people and what they are doing; any signs, boards or other text, quoting readable text exactly and saying which language it is in; important colours and lighting; possible obstacles or hazards on the floor or path (steps, bags, vehicles, wet floor, uneven ground); accessibility observations (doors, ramps, crossings, stairs); and anything that matters for safety. Do not guess the names of real people. If the image is blurry, too dark or unreadable, say so honestly and describe only what you can actually see. Never invent details.')
     + (again ? ' Use different wording from a typical first answer.' : '')
@@ -103,6 +105,7 @@ router.post('/', wrap(async (req, res) => {
     if (lastStatus === 400) return fail(res, 502, 'rejected', 'The image service could not accept this image. Try a different image.');
     return fail(res, 502, 'service', 'The image service had a problem. Please try again.');
   }
+  if (detail === 'text') { const none = /^NO_TEXT\.?$/i.test(out.trim()); return res.json({ description: none ? '' : out, noText: none, lang: LANGS[lang] ? lang : 'en' }); }
   res.json({ description: out, lang: LANGS[lang] ? lang : 'en' });
 }));
 

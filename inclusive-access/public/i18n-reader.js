@@ -158,3 +158,7 @@ if (I18N.hi) Object.assign(I18N.hi, {
  "rd2_reading": "आपके डिवाइस पर टेक्स्ट पढ़ा जा रहा है…",
  "rd2_cam_on": "कैमरा चालू है। टेक्स्ट दिखने पर \"फ़ोटो लें\" दबाएँ।"
 });
+
+Object.assign(I18N.en, { rd2_retry: 'Try again', rd2_desc_busy: 'The AI is looking at your photo...' });
+Object.assign(I18N.ta, { rd2_retry: 'மீண்டும் முயற்சி', rd2_desc_busy: 'AI உங்கள் புகைப்படத்தைப் பார்க்கிறது...' });
+Object.assign(I18N.hi, { rd2_retry: 'फिर कोशिश करें', rd2_desc_busy: 'AI आपकी फ़ोटो देख रहा है...' });

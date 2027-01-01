@@ -121,6 +121,7 @@
   /* ================= World Reader ================= */
   const rd = { blob: null, stream: null };
   const RD_MAX = 15 * 1024 * 1024;
+  function clearDescription() { const d = $('#rdDesc'); if (d) d.value = ''; const r = $('#rdDescRetry'); if (r) r.hidden = true; }
   const rdSay = (msg, kind = 'info', html = false) => { const s = $('#rdStatus'); s.dataset.kind = kind; if (html) s.innerHTML = msg; else s.textContent = msg; };
   const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
   function rdShowPhoto(blob, name) {
@@ -128,7 +129,7 @@
     $('#rdDrop').dataset.has = '1';
     $('#rdPrevCap').textContent = `${name || t('rd2_camera_photo')} · ${fmtSize(blob.size)}`;
   }
-  function setReaderImage(blob, name) { rd.blob = blob; rdShowPhoto(blob, name); rdSay(t('forms_ready'), 'ok'); }
+  function setReaderImage(blob, name) { rd.blob = blob; clearDescription(); rdShowPhoto(blob, name); rdSay(t('forms_ready'), 'ok'); }
   function rdTakeFile(f) {
     if (!f) return false;
     if (!imgOk.test(f.type)) { rdSay(t('forms_type'), 'err'); return false; }
@@ -141,7 +142,7 @@
   $('#rdReplace').onclick = () => $('#rdFile').click();
   $('#rdTake').onclick = () => $('#rdCam').click();
   $('#rdRemove').onclick = () => {
-    rd.blob = null; closeCamera();
+    rd.blob = null; closeCamera(); clearDescription();
     const img = $('#rdPrev'); if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); delete img.dataset.url; } img.removeAttribute('src');
     $('#rdPrevBox').hidden = true; $('#rdDrop').dataset.has = '0'; $('#rdFile').value = ''; $('#rdCam').value = '';
     rdSay(t('rd2_removed'), 'info'); $('#rdChoose').focus();
@@ -208,17 +209,20 @@
   $('#rdListenTrans').onclick = () => { const v = $('#rdTrans').value.trim(); v ? IA.speak(v, t('rd2_tr_h'), $('#rdTrans').dataset.lang || scriptLang(v)) : toast(t('nothing_copy')); };
   $('#rdCopyTrans').onclick = async () => { const v = $('#rdTrans').value; if (!v) return toast(t('nothing_copy')); try { await navigator.clipboard.writeText(v); toast(t('ast_copied')); } catch { toast(t('copy_failed')); } };
   $('#rdListenDesc').onclick = () => { const v = $('#rdDesc').value.trim(); v ? IA.speak(v, t('rd2_desc_h')) : toast(t('nothing_copy')); };
-  $('#rdDescribe').onclick = async () => {
+  async function describePhoto() {
     if (!rd.blob) { rdSay(t('forms_need_file'), 'err'); $('#rdChoose').focus(); return; }
-    const btn = $('#rdDescribe'); busy(btn, true); rdSay(spinner(t('img_working')), 'busy', true);
+    const blob = rd.blob, btn = $('#rdDescribe'), retry = $('#rdDescRetry'); busy(btn, true); busy(retry, true); retry.hidden = true;
+    $('#rdDesc').value = ''; $('#rdDesc').placeholder = t('rd2_desc_busy'); rdSay(spinner(t('img_working')), 'busy', true);
     try {
-      const c = await toCanvas(rd.blob, 1600);
+      const c = await toCanvas(blob, 1600);
       const dataUrl = c.toDataURL('image/jpeg', 0.85);
       const r = await api('/vision', { method: 'POST', body: { image: dataUrl.split(',')[1], mime: 'image/jpeg', lang: IA.prefs.lang, detail: 'full' } });
+      if (rd.blob !== blob) return;   // a different photo was chosen meanwhile
       $('#rdDesc').value = r.description; rdSay(t('img_done'), 'ok'); logActivity('reader', t('act_reader')); $('#rdDesc').focus();
-    } catch (e) { rdSay(e.message, 'err'); }
-    finally { busy(btn, false); }
-  };
+    } catch (e) { if (rd.blob === blob) { rdSay(e.message || 'The description could not be made. Please try again.', 'err'); retry.hidden = false; } }
+    finally { busy(btn, false); busy(retry, false); $('#rdDesc').placeholder = t('rd2_desc_ph'); }
+  }
+  $('#rdDescribe').onclick = describePhoto; $('#rdDescRetry').onclick = describePhoto;
 
   /* ================= Focus reader (one piece at a time) ================= */
   const fd = { pieces: [], i: 0, label: '' };

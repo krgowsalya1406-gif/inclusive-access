@@ -109,6 +109,12 @@ const PREF_RULES = {
   simpleMode: (v) => typeof v === 'boolean',
   needs: (v) => Array.isArray(v) && v.length <= 5 && v.every((x) => ['visual', 'hearing', 'speech', 'cognitive', 'physical'].includes(x)),
   readingMode: (v) => ['normal', 'focus'].includes(v),
+  // Passport: letter spacing, custom colours, link look and cursor size
+  letterSpacing: (v) => typeof v === 'number' && v >= 0 && v <= 0.2,
+  bgColor: (v) => v === '' || (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)),
+  textColor: (v) => v === '' || (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)),
+  linkStyle: (v) => ['default', 'underline', 'bold', 'highlight'].includes(v),
+  cursorSize: (v) => ['normal', 'large', 'xlarge'].includes(v),
   // Notification preferences: which categories to receive, and quiet hours
 };
 router.put('/preferences', requireAuth, wrap(async (req, res) => {

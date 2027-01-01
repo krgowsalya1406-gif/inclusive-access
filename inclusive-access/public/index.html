@@ -49,6 +49,13 @@
 <symbol id="l-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></g></symbol>
 <symbol id="l-siren" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1M2 12h1M12 2v1M4.93 4.93l.7.7M19.07 4.93l-.7.7"/></g></symbol>
 <symbol id="l-flame" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.2 2 2.5C11 8.5 11 5.5 12 3z"/></g></symbol>
+<symbol id="l-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+<symbol id="l-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></g></symbol>
+<symbol id="l-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></g></symbol>
+<symbol id="l-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></g></symbol>
+<symbol id="l-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g></symbol>
+<symbol id="l-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6"/></g></symbol>
+<symbol id="l-cursor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></g></symbol>
 <symbol id="l-pulse" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></g></symbol>
 <symbol id="l-smile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></g></symbol>
 <symbol id="l-person" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></g></symbol>
@@ -988,40 +995,116 @@
 
     <!-- ================= ACCESSIBILITY PASSPORT ================= -->
     <div class="view" id="view-passport" data-view="passport" hidden>
-      <header class="page-head"><h1 id="h-passport" tabindex="-1" data-i18n="nav_passport">Accessibility Passport</h1>
-        <p class="lead small" data-i18n="pp_lead">Tell the site how you like to read and listen once. It is applied on every page, and you can change it at any time.</p></header>
-      <p id="ppWhere" class="notice" role="status"></p>
-      <section class="section" aria-labelledby="ppNeedsTitle">
-        <fieldset class="needs"><legend id="ppNeedsTitle" data-i18n="pp_needs">What would help you? (optional)</legend>
-          <label><input type="checkbox" name="ppNeed" value="visual" /> <span data-i18n="need_visual">Seeing</span></label>
-          <label><input type="checkbox" name="ppNeed" value="hearing" /> <span data-i18n="need_hearing">Hearing</span></label>
-          <label><input type="checkbox" name="ppNeed" value="speech" /> <span data-i18n="need_speech">Speaking</span></label>
-          <label><input type="checkbox" name="ppNeed" value="cognitive" /> <span data-i18n="need_cognitive">Reading, memory or focus</span></label>
-          <label><input type="checkbox" name="ppNeed" value="physical" /> <span data-i18n="need_physical">Moving or using a mouse</span></label>
+      <header class="pp-hero">
+        <span class="pp-hero-ic" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-access"/></svg></span>
+        <div class="pp-hero-txt">
+          <h1 id="h-passport" tabindex="-1" data-i18n="nav_passport">Accessibility Passport</h1>
+          <p class="pp-sub" data-i18n="pp2_sub">Your digital experience, your way.</p>
+          <p id="ppWhere" class="pp-how" role="status"></p>
+        </div>
+        <p class="pp-saved" id="ppSaved" role="status" aria-live="polite" data-state="device"><span class="pp-saved-ic" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-check"/></svg></span><span><strong data-i18n="pp2_saved">Saved</strong> <small id="ppSavedTxt"></small></span></p>
+      </header>
+
+      <section class="pp-sec" aria-labelledby="ppNeedsTitle">
+        <div class="pp-sec-h"><h2 id="ppNeedsTitle" data-i18n="pp2_needs">Accessibility needs</h2><span class="pp-badge" data-i18n="pp2_optional">Optional</span></div>
+        <p class="pp-sec-p" data-i18n="pp2_needs_p">Choose any that apply. They are only used to suggest settings, and you can skip this.</p>
+        <fieldset class="pp-needs"><legend class="sr" data-i18n="pp2_select_all">Select all that apply</legend>
+          <label class="pp-need"><input type="checkbox" name="ppNeed" value="visual" /><span class="pp-need-card"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-eye"/></svg></span><span class="pp-need-t" data-i18n="pp2_n_visual"></span><span class="pp-need-d" data-i18n="pp2_n_visual_d"></span><span class="pp-tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-check"/></svg></span></span></label>
+          <label class="pp-need"><input type="checkbox" name="ppNeed" value="hearing" /><span class="pp-need-card"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-ear"/></svg></span><span class="pp-need-t" data-i18n="pp2_n_hearing"></span><span class="pp-need-d" data-i18n="pp2_n_hearing_d"></span><span class="pp-tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-check"/></svg></span></span></label>
+          <label class="pp-need"><input type="checkbox" name="ppNeed" value="speech" /><span class="pp-need-card"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-msg"/></svg></span><span class="pp-need-t" data-i18n="pp2_n_speech"></span><span class="pp-need-d" data-i18n="pp2_n_speech_d"></span><span class="pp-tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-check"/></svg></span></span></label>
+          <label class="pp-need"><input type="checkbox" name="ppNeed" value="cognitive" /><span class="pp-need-card"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-book"/></svg></span><span class="pp-need-t" data-i18n="pp2_n_cognitive"></span><span class="pp-need-d" data-i18n="pp2_n_cognitive_d"></span><span class="pp-tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-check"/></svg></span></span></label>
+          <label class="pp-need"><input type="checkbox" name="ppNeed" value="physical" /><span class="pp-need-card"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-access"/></svg></span><span class="pp-need-t" data-i18n="pp2_n_physical"></span><span class="pp-need-d" data-i18n="pp2_n_physical_d"></span><span class="pp-tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-check"/></svg></span></span></label>
         </fieldset>
-        <div id="ppPlan" class="plan" aria-live="polite"></div>
-        <div class="btn-row"><button type="button" class="btn solid" id="ppApply" data-i18n="pp_apply">Apply these suggestions</button></div>
+        <div id="ppSuggest" class="pp-suggest" hidden>
+          <h3 data-i18n="pp2_plan">Suggested settings</h3>
+          <div id="ppPlan" class="plan" aria-live="polite"></div>
+          <div class="btn-row"><button type="button" class="btn solid" id="ppApply" data-i18n="pp_apply">Apply these suggestions</button></div>
+        </div>
       </section>
-      <section class="section tinted settings-grid" aria-labelledby="ppSetTitle">
-        <h2 id="ppSetTitle" data-i18n="pp_settings">My settings</h2>
-        <div class="field"><label for="ppSize"><span data-i18n="text_size">Text size</span>: <output id="ppSizeOut"></output></label><input id="ppSize" type="range" min="0.8" max="2" step="0.1" /></div>
-        <div class="field"><label for="ppLang" data-i18n="language">Language</label><select id="ppLang"></select></div>
-        <div class="field"><label for="ppVoice" data-i18n="pp_voice">Voice for reading aloud</label><select id="ppVoice"></select></div>
-        <div class="field"><label for="ppRate"><span data-i18n="rate_label">Reading speed</span>: <output id="ppRateOut"></output></label><input id="ppRate" type="range" min="0.5" max="2" step="0.1" /></div>
-        <div class="field"><label for="ppReading" data-i18n="pp_reading">Reading style</label><select id="ppReading"><option value="normal" data-i18n="pp_reading_normal">Normal page</option><option value="focus" data-i18n="pp_reading_focus">One piece at a time</option></select></div>
-        <label class="switch"><input type="checkbox" id="ppContrast" /> <span data-i18n="contrast">High contrast</span></label>
-        <label class="switch"><input type="checkbox" id="ppSimple" /> <span data-i18n="smart_mode_on">Use the simple interface</span></label>
-        <label class="switch"><input type="checkbox" id="ppMotion" /> <span data-i18n="motion">Reduce motion</span></label>
-        <label class="switch"><input type="checkbox" id="ppDyslexia" /> <span data-i18n="dyslexia">Easy-read font</span></label>
-        <p class="hint"><a href="#/settings" data-i18n="pp_more">More settings: colours, line spacing, theme</a></p>
+
+      <section class="pp-sec" aria-labelledby="ppSetTitle">
+        <div class="pp-sec-h"><h2 id="ppSetTitle" data-i18n="pp2_personalise">Personalise your experience</h2></div>
+        <p class="pp-sec-p" data-i18n="pp2_personalise_p">Every change applies to the whole website straight away.</p>
+        <div class="pp-grid">
+          <div class="pp-card" aria-labelledby="ppDispT">
+            <h3 id="ppDispT" class="pp-card-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-text"/></svg></span><span data-i18n="pp2_display">Display</span></h3>
+            <div class="pp-field"><label for="ppSize"><span data-i18n="text_size">Text size</span> <output id="ppSizeOut" class="pp-out"></output></label>
+              <div class="pp-range"><span aria-hidden="true" class="pp-a pp-a-s">A</span><input id="ppSize" type="range" min="0.8" max="2" step="0.1" /><span aria-hidden="true" class="pp-a pp-a-l">A</span></div></div>
+            <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="pp2_contrast"></span><small data-i18n="pp2_contrast_d"></small></span><input type="checkbox" role="switch" id="ppContrast" /><span class="pp-track" aria-hidden="true"></span></label>
+            <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="pp2_simple"></span><small data-i18n="pp2_simple_d"></small></span><input type="checkbox" role="switch" id="ppSimple" /><span class="pp-track" aria-hidden="true"></span></label>
+            <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="pp2_motion"></span><small data-i18n="pp2_motion_d"></small></span><input type="checkbox" role="switch" id="ppMotion" /><span class="pp-track" aria-hidden="true"></span></label>
+            <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="pp2_easyfont"></span><small data-i18n="pp2_easyfont_d"></small></span><input type="checkbox" role="switch" id="ppDyslexia" /><span class="pp-track" aria-hidden="true"></span></label>
+          </div>
+          <div class="pp-card" aria-labelledby="ppVoiceT">
+            <h3 id="ppVoiceT" class="pp-card-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-globe"/></svg></span><span data-i18n="pp2_langvoice">Language &amp; Voice</span></h3>
+            <fieldset class="pp-fs"><legend data-i18n="language">Language</legend><div id="ppLang" class="pp-seg"></div></fieldset>
+            <div class="pp-field"><label for="ppVoice" data-i18n="pp2_voice">Voice for reading aloud</label><select id="ppVoice"></select></div>
+            <div class="pp-field"><label for="ppRate"><span data-i18n="rate_label">Reading speed</span> <output id="ppRateOut" class="pp-out"></output></label>
+              <div class="pp-range"><span aria-hidden="true" class="pp-a pp-a-s"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-volume"/></svg></span><input id="ppRate" type="range" min="0.5" max="2" step="0.1" /><span aria-hidden="true" class="pp-a pp-a-l"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-volume"/></svg></span></div></div>
+            <div class="btn-row"><button type="button" class="btn ghost" id="ppTest"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-volume"/></svg> <span data-i18n="pp2_test">Test voice</span></button></div>
+          </div>
+          <div class="pp-card" aria-labelledby="ppReadT">
+            <h3 id="ppReadT" class="pp-card-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-book"/></svg></span><span data-i18n="pp2_reading">Reading preferences</span></h3>
+            <fieldset class="pp-fs"><legend data-i18n="pp2_readstyle">Reading style</legend><div class="pp-opts">
+              <label class="pp-opt"><input type="radio" name="ppReadStyle" value="normal" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_rs_normal"></span><small data-i18n="pp2_rs_normal_d"></small></span></label>
+              <label class="pp-opt"><input type="radio" name="ppReadStyle" value="focus" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_rs_easy"></span><small data-i18n="pp2_rs_easy_d"></small></span></label>
+            </div></fieldset>
+            <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="pp2_dys"></span><small data-i18n="pp2_dys_d"></small></span><input type="checkbox" role="switch" id="ppDyslexia2" /><span class="pp-track" aria-hidden="true"></span></label>
+            <div class="pp-field"><label for="ppLine"><span data-i18n="lh_label">Line spacing</span> <output id="ppLineOut" class="pp-out"></output></label><input id="ppLine" type="range" min="1.2" max="2.6" step="0.1" /></div>
+            <div class="pp-field"><label for="ppLetter"><span data-i18n="pp2_letter">Letter spacing</span> <output id="ppLetterOut" class="pp-out"></output></label><input id="ppLetter" type="range" min="0" max="0.15" step="0.01" /></div>
+            <p class="pp-sample" data-i18n="pp2_sample">Reading should feel comfortable. This sample shows your text size, spacing and font.</p>
+          </div>
+        </div>
+        <p class="pp-more"><a href="#/settings" data-i18n="pp2_more">More options: colour palette, read aloud automatically and sounds</a></p>
       </section>
-      <section class="section" aria-labelledby="ppMoveTitle">
-        <h2 id="ppMoveTitle" data-i18n="pp_move">Back up or share your passport</h2>
-        <div class="btn-row"><button type="button" class="btn ghost" id="ppDownload" data-i18n="pp_download">Download my passport</button></div>
-        <div class="field"><label for="ppImport" data-i18n="pp_import">Load a passport file</label><input id="ppImport" type="file" accept="application/json,.json" /></div>
+
+      <section class="pp-sec">
+        <details class="pp-adv" id="ppAdv">
+          <summary><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-sliders"/></svg></span><span><strong data-i18n="pp2_adv">Advanced settings</strong><small data-i18n="pp2_adv_p">Colours, links and cursor. Optional.</small></span></summary>
+          <div class="pp-grid pp-adv-grid">
+            <fieldset class="pp-fs"><legend data-i18n="theme_label">Theme</legend><div class="pp-opts">
+              <label class="pp-opt"><input type="radio" name="ppTheme" value="light" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="theme_light"></span></span></label>
+              <label class="pp-opt"><input type="radio" name="ppTheme" value="dark" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="theme_dark"></span></span></label>
+              <label class="pp-opt"><input type="radio" name="ppTheme" value="system" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="theme_system"></span></span></label>
+            </div></fieldset>
+            <div class="pp-fs pp-colours">
+              <div class="pp-colour"><label for="ppBg" data-i18n="pp2_bg">Background colour</label><input type="color" id="ppBg" value="#f7f5ff" /></div>
+              <div class="pp-colour"><label for="ppFg" data-i18n="pp2_fg">Text colour</label><input type="color" id="ppFg" value="#1b1535" /></div>
+              <button type="button" class="btn ghost" id="ppColReset" data-i18n="pp2_col_reset">Reset colours</button>
+              <p id="ppColNote" class="hint" role="status" aria-live="polite"></p>
+            </div>
+            <fieldset class="pp-fs"><legend data-i18n="pp2_links">Link appearance</legend><div class="pp-opts">
+              <label class="pp-opt"><input type="radio" name="ppLinks" value="default" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_l_default"></span></span></label>
+              <label class="pp-opt"><input type="radio" name="ppLinks" value="underline" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_l_underline"></span></span></label>
+              <label class="pp-opt"><input type="radio" name="ppLinks" value="bold" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_l_bold"></span></span></label>
+              <label class="pp-opt"><input type="radio" name="ppLinks" value="highlight" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_l_highlight"></span></span></label>
+            </div><p class="pp-sample-l"><a href="#/passport" data-i18n="pp2_l_sample">Sample link</a></p></fieldset>
+            <fieldset class="pp-fs" id="ppCursorFs"><legend data-i18n="pp2_cursor">Cursor size</legend><div class="pp-opts">
+              <label class="pp-opt"><input type="radio" name="ppCursor" value="normal" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_c_normal"></span></span></label>
+              <label class="pp-opt"><input type="radio" name="ppCursor" value="large" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_c_large"></span></span></label>
+              <label class="pp-opt"><input type="radio" name="ppCursor" value="xlarge" /><span class="pp-opt-card"><span class="pp-opt-t" data-i18n="pp2_c_xl"></span></span></label>
+            </div><p id="ppCursorNote" class="hint" hidden data-i18n="pp2_cursor_na">Cursor size is not available on touch screens or in this browser.</p></fieldset>
+          </div>
+        </details>
+      </section>
+
+      <section class="pp-sec" aria-labelledby="ppMoveTitle">
+        <div class="pp-sec-h"><h2 id="ppMoveTitle" data-i18n="pp2_manage">Passport management</h2></div>
+        <p class="pp-sec-p" data-i18n="pp2_manage_p">Back up your passport, move it to another device, or control your data.</p>
+        <div class="pp-acts">
+          <div class="pp-act"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-download"/></svg></span><h3 data-i18n="pp2_dl">Download my passport</h3><p data-i18n="pp2_dl_d">Save your choices as a file.</p><button type="button" class="btn ghost" id="ppDownload" data-i18n="pp2_dl">Download my passport</button></div>
+          <div class="pp-act"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-upload"/></svg></span><h3 data-i18n="pp2_imp">Import passport file</h3><p data-i18n="pp2_imp_d">Load your choices from a passport file.</p>
+            <label class="btn ghost pp-file"><input id="ppImport" type="file" accept="application/json,.json" /><span data-i18n="pp2_imp_btn">Choose a file</span></label></div>
+          <div id="ppAccount" class="pp-account" hidden>
+            <div class="pp-act"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-copy"/></svg></span><h3 data-i18n="pp2_data">Download my data</h3><p data-i18n="pp2_data_d">Everything held about your account.</p><button type="button" class="btn ghost" id="ppExport" data-i18n="pp2_data">Download my data</button></div>
+            <div class="pp-act danger"><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-trash"/></svg></span><h3 data-i18n="pp2_del">Delete my account</h3><p data-i18n="pp2_del_d">Remove your account and all your data for good.</p><button type="button" class="btn danger" id="ppDelOpen" data-i18n="pp2_del">Delete my account</button></div>
+          </div>
+          <p id="ppGuest" class="pp-act pp-guest" hidden><span class="pp-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-lock"/></svg></span><span data-i18n="pp2_guest">Log in to download your data or delete your account.</span></p>
+        </div>
         <p id="ppMoveStatus" class="hint" role="status" aria-live="polite"></p>
       </section>
-      <section class="section" aria-labelledby="ppPrivTitle">
+
+      <section class="pp-sec pp-priv" aria-labelledby="ppPrivTitle">
         <h2 id="ppPrivTitle" data-i18n="pp_privacy">Your privacy</h2>
         <ul class="plain-list">
           <li data-i18n="pp_priv1">Your passport holds display and voice choices only. It holds no health or diagnosis details.</li>
@@ -1029,17 +1112,17 @@
           <li data-i18n="pp_priv3">Photos and forms you scan are read on your device. They are not saved on this site.</li>
           <li data-i18n="pp_priv4">Your history shows only what kind of tool you used and when, never what was in it.</li>
         </ul>
-        <div id="ppAccount" hidden>
-          <div class="btn-row"><button type="button" class="btn ghost" id="ppExport" data-i18n="pp_export">Download all my data</button></div>
-          <form id="ppDelForm" class="stack" novalidate>
-            <h3 data-i18n="pp_delete">Delete my account</h3>
-            <p class="hint" data-i18n="pp_delete_hint">This removes your account, saved items, cards, history and settings for good. It cannot be undone.</p>
-            <div class="field"><label for="ppDelPass" data-i18n="pp_delete_pass">Enter your password to confirm</label><input id="ppDelPass" type="password" autocomplete="current-password" /></div>
-            <button type="submit" class="btn danger" data-i18n="pp_delete_go">Delete everything</button>
-            <p id="ppDelStatus" class="hint" role="status" aria-live="polite"></p>
-          </form>
-        </div>
       </section>
+
+      <dialog id="ppDelDlg" class="dlg" aria-labelledby="ppDelT">
+        <form id="ppDelForm" class="stack" novalidate>
+          <h2 id="ppDelT" data-i18n="pp2_del_title">Delete your account?</h2>
+          <p data-i18n="pp2_del_warn">This permanently removes your account, saved items, cards, history and settings. It cannot be undone.</p>
+          <div class="field"><label for="ppDelPass" data-i18n="pp2_del_pass">Enter your password to confirm</label><input id="ppDelPass" type="password" autocomplete="current-password" /></div>
+          <p id="ppDelStatus" class="hint" role="alert" aria-live="assertive"></p>
+          <div class="btn-row"><button type="button" class="btn ghost" id="ppDelCancel" data-i18n="cancel">Cancel</button><button type="submit" class="btn danger" id="ppDelGo" data-i18n="pp_delete_go">Delete everything</button></div>
+        </form>
+      </dialog>
     </div>
 
     <!-- ================= ACCESSIBLE ROUTES ================= -->

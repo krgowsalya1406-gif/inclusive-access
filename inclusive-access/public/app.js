@@ -25,7 +25,7 @@
     const l = (navigator.language || 'en').slice(0, 2).toLowerCase();
     return I18N[l] && l !== 'langs' && l !== 'speech' ? l : 'en';
   };
-  const defaults = { fontScale: 1, lineHeight: 1.6, contrast: false, dyslexia: false, spacing: false, reduceMotion: false, theme: 'system', cb: 'none', ttsRate: 1, ttsVoice: '', autoRead: false, muteSounds: false, simpleMode: false, readingMode: 'normal', needs: [] };
+  const defaults = { fontScale: 1, lineHeight: 1.6, contrast: false, dyslexia: false, spacing: false, reduceMotion: false, theme: 'system', cb: 'none', ttsRate: 1, ttsVoice: '', autoRead: false, muteSounds: false, simpleMode: false, readingMode: 'normal', needs: [], letterSpacing: 0, bgColor: '', textColor: '', linkStyle: 'default', cursorSize: 'normal' };
   const storedPrefs = store.get('ia_prefs', {});
   let prefs = { ...defaults, lang: detectLang(), state: '', ...storedPrefs };
   if (storedPrefs.lineHeight === undefined && storedPrefs.spacing) prefs.lineHeight = 2; // older versions used one 'wide spacing' switch
@@ -56,15 +56,27 @@
     root.style.setProperty('--lh', prefs.lineHeight);
     root.dataset.contrast = prefs.contrast ? 'high' : 'normal';
     root.dataset.dyslexia = prefs.dyslexia ? 'on' : 'off';
-    root.dataset.spacing = prefs.spacing ? 'wide' : 'normal';
     root.dataset.motion = prefs.reduceMotion ? 'reduce' : 'auto';
     root.dataset.theme = resolvedTheme();
     root.dataset.cb = prefs.cb || 'none';
+    const ls = +prefs.letterSpacing || (prefs.spacing ? 0.04 : 0);
+    root.style.setProperty('--ls', ls + 'em'); root.dataset.spacing = ls > 0 ? 'wide' : 'normal';
+    root.dataset.links = prefs.linkStyle || 'default';
+    root.dataset.cursor = prefs.cursorSize || 'normal';
+    // Custom colours from the Accessibility Passport (paused while high contrast is on, which has its own colours)
+    const bg = /^#[0-9a-f]{6}$/i.test(prefs.bgColor) ? prefs.bgColor : '', fg = /^#[0-9a-f]{6}$/i.test(prefs.textColor) ? prefs.textColor : '';
+    const custom = !prefs.contrast && (bg || fg);
+    ['--paper', '--surface', '--tint', '--ink', '--muted'].forEach((v) => root.style.removeProperty(v));
+    if (custom) {
+      if (bg) { root.style.setProperty('--paper', bg); root.style.setProperty('--surface', bg); root.style.setProperty('--tint', fg ? `color-mix(in srgb, ${bg} 92%, ${fg})` : `color-mix(in srgb, ${bg} 94%, #808080)`); }
+      if (fg) { root.style.setProperty('--ink', fg); root.style.setProperty('--muted', bg ? `color-mix(in srgb, ${fg} 80%, ${bg})` : fg); }
+    }
+    root.dataset.customColours = custom ? 'on' : 'off';
     root.dataset.simple = prefs.simpleMode ? 'on' : 'off';
     $('#sizeOut').textContent = Math.round(prefs.fontScale * 100) + '%';
     $('#optContrast').checked = prefs.contrast;
     $('#optDyslexia').checked = prefs.dyslexia;
-    $('#optSpacing').checked = prefs.spacing;
+    $('#optSpacing').checked = ls > 0;
     $('#optMotion').checked = prefs.reduceMotion;
     $('#optAutoRead').checked = !!prefs.autoRead; $('#optMute').checked = !!prefs.muteSounds;
     $('#lhRange').value = prefs.lineHeight; $('#lhOut').textContent = Number(prefs.lineHeight).toFixed(1);
@@ -80,7 +92,8 @@
   let syncTimer;
   function savePrefs() {
     store.set('ia_prefs', prefs); applyPrefs();
-    if (token) { clearTimeout(syncTimer); syncTimer = setTimeout(() => api('/auth/preferences', { method: 'PUT', body: prefs }).catch(() => {}), 600); }
+    const saved = (state) => document.dispatchEvent(new CustomEvent('ia:prefsaved', { detail: state }));
+    if (token) { saved('saving'); clearTimeout(syncTimer); syncTimer = setTimeout(() => api('/auth/preferences', { method: 'PUT', body: prefs }).then(() => saved('account')).catch(() => saved('error')), 600); } else saved('device');
   }
   const setSize = (delta) => { prefs.fontScale = Math.min(2, Math.max(0.8, +(prefs.fontScale + delta).toFixed(2))); savePrefs(); };
   $('#sizeUp').onclick = () => setSize(0.1);
@@ -88,7 +101,7 @@
   $('#optAutoRead').addEventListener('change', (e) => { prefs.autoRead = e.target.checked; savePrefs(); });
   $('#optMute').addEventListener('change', (e) => { prefs.muteSounds = e.target.checked; if (prefs.muteSounds) stopSpeaking(); savePrefs(); });
   [['#optContrast', 'contrast'], ['#optDyslexia', 'dyslexia'], ['#optSpacing', 'spacing'], ['#optMotion', 'reduceMotion']]
-    .forEach(([sel, key]) => $(sel).addEventListener('change', (e) => { prefs[key] = e.target.checked; savePrefs(); }));
+    .forEach(([sel, key]) => $(sel).addEventListener('change', (e) => { prefs[key] = e.target.checked; if (key === 'spacing') prefs.letterSpacing = e.target.checked ? Math.max(0.04, +prefs.letterSpacing || 0) : 0; savePrefs(); }));
   $('#lhRange').addEventListener('input', (e) => { prefs.lineHeight = +e.target.value; savePrefs(); });
   $$('input[name=theme]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { prefs.theme = r.value; savePrefs(); } }));
   $('#cbSel').addEventListener('change', (e) => { prefs.cb = e.target.value; savePrefs(); });

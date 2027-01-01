@@ -324,7 +324,7 @@
   };
   const selectedNeeds = () => $$('input[name=ppNeed]:checked').map((i) => i.value);
   const merged = (needs) => needs.reduce((m, n) => { for (const [k, v] of Object.entries(NEED_PLAN[n].set)) m[k] = typeof v === 'number' ? Math.max(m[k] || 0, v) : v; return m; }, {});
-  const prefLabel = (k, v) => `${t('pl_' + k)}: ${typeof v === 'boolean' ? t(v ? 'on' : 'off') : k === 'fontScale' ? Math.round(v * 100) + '%' : k === 'readingMode' ? t('pp_reading_' + v) : v}`;
+  const prefLabel = (k, v) => `${t('pl_' + k)}: ${typeof v === 'boolean' ? t(v ? 'on' : 'off') : k === 'fontScale' ? Math.round(v * 100) + '%' : k === 'readingMode' ? t(v === 'focus' ? 'pp2_rs_easy' : 'pp2_rs_normal') : v}`;
   function renderPlan() {
     const needs = selectedNeeds(); const box = $('#ppPlan');
     box.innerHTML = needs.map((n) => {
@@ -332,72 +332,143 @@
       const tools = NEED_PLAN[n].tools.map((x) => `<li><a href="#/${x}">${esc(t('nav_' + x))}</a></li>`);
       return `<p class="plan-h"><strong>${esc(t('need_' + n))}</strong></p><ul>${sets.join('')}${NEED_PLAN[n].note ? `<li>${esc(t(NEED_PLAN[n].note))}</li>` : ''}${tools.join('')}</ul>`;
     }).join('');
+    $('#ppSuggest').hidden = !needs.length;
     $('#ppApply').hidden = !needs.some((n) => Object.keys(NEED_PLAN[n].set).length);
   }
   $$('input[name=ppNeed]').forEach((i) => i.addEventListener('change', () => { setPref('needs', selectedNeeds()); renderPlan(); }));
   $('#ppApply').onclick = () => {
-    const set = merged(selectedNeeds()); Object.assign(IA.prefs, set); IA.prefs.needs = selectedNeeds(); IA.savePrefs(); toast(t('pp_applied')); logActivity('passport', t('act_passport'));
+    const set = merged(selectedNeeds()); Object.assign(IA.prefs, set); if (set.spacing && !IA.prefs.letterSpacing) IA.prefs.letterSpacing = 0.04; IA.prefs.needs = selectedNeeds(); IA.savePrefs(); toast(t('pp_applied')); logActivity('passport', t('act_passport'));
   };
+
+  /* ---- saved status ---- */
+  let savedState = 'device';
+  function showSaved(state) {
+    savedState = state; const box = $('#ppSaved'); if (!box) return;
+    const sub = { device: 'pp2_saved_dev', account: 'pp2_saved_acc', saving: 'pp2_saving', error: 'pp2_saved_err' }[state] || 'pp2_saved_dev';
+    box.dataset.state = state; $('#ppSavedTxt').textContent = t(sub);
+    if (state === 'error') toast(t('pp2_saved_err'));
+  }
+  document.addEventListener('ia:prefsaved', (e) => showSaved(e.detail));
+
+  /* ---- language, voice ---- */
+  function fillLang() {
+    const langs = Object.entries(I18N.langs);
+    $('#ppLang').innerHTML = langs.map(([k, name]) => `<label class="pp-seg-o"><input type="radio" name="ppLangR" value="${esc(k)}" /><span>${esc(name)}</span></label>`).join('');
+    $$('input[name=ppLangR]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { const s = $('#langSel'); s.value = r.value; s.dispatchEvent(new Event('change')); } }));
+  }
   function fillPpVoices() {
     const mine = IA.voicesForLang(), all = IA.voices(); const opt = (v) => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`;
-    $('#ppVoice').innerHTML = `<option value="">${esc(t('voice_auto'))}</option>` + mine.map(opt).join('') + all.filter((v) => !mine.includes(v)).map(opt).join('');
+    $('#ppVoice').innerHTML = `<option value="">${esc(t(all.length ? 'voice_auto' : 'pp2_voice_none'))}</option>` + mine.map(opt).join('') + all.filter((v) => !mine.includes(v)).map(opt).join('');
     $('#ppVoice').value = all.some((v) => v.voiceURI === IA.prefs.ttsVoice) ? IA.prefs.ttsVoice : '';
   }
+  $('#ppTest').onclick = () => { IA.stopSpeaking(); IA.speak(t('pp2_test_say'), '', IA.prefs.lang); };
+
+  /* ---- colours (checked for readable contrast before they are saved) ---- */
+  const rgbOf = (s) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(s); return m ? [+m[1], +m[2], +m[3]] : [0, 0, 0]; };
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const toHex = (rgb) => '#' + rgb.map((c) => c.toString(16).padStart(2, '0')).join('');
+  function syncColours() {
+    const p = IA.prefs, cs = getComputedStyle(document.body);
+    $('#ppBg').value = p.bgColor || toHex(rgbOf(cs.backgroundColor)); $('#ppFg').value = p.textColor || toHex(rgbOf(cs.color));
+    const note = $('#ppColNote');
+    if (p.contrast) note.textContent = t('pp2_col_hc');
+    else if (p.bgColor || p.textColor) note.textContent = t('pp2_col_ok', { r: ratio(rgbOf(cs.backgroundColor), rgbOf(cs.color)).toFixed(1) });
+    else note.textContent = '';
+  }
+  function setColour(key, input) {
+    const cs = getComputedStyle(document.body), next = input.value;
+    const bg = key === 'bgColor' ? hexRgb(next) : rgbOf(cs.backgroundColor), fg = key === 'textColor' ? hexRgb(next) : rgbOf(cs.color);
+    const r = ratio(bg, fg);
+    if (r < 4.5) { $('#ppColNote').textContent = t('pp2_col_bad', { r: r.toFixed(1) }); toast(t('pp2_col_bad', { r: r.toFixed(1) })); input.value = IA.prefs[key] || toHex(key === 'bgColor' ? rgbOf(cs.backgroundColor) : rgbOf(cs.color)); return; }
+    setPref(key, next); $('#ppColNote').textContent = t('pp2_col_ok', { r: r.toFixed(1) });
+  }
+  $('#ppBg').onchange = () => setColour('bgColor', $('#ppBg'));
+  $('#ppFg').onchange = () => setColour('textColor', $('#ppFg'));
+  $('#ppColReset').onclick = () => { IA.prefs.bgColor = ''; IA.prefs.textColor = ''; IA.savePrefs(); syncColours(); toast(t('pp2_col_reset_done')); };
+
+  /* ---- syncing the page with the preferences ---- */
+  const cursorOk = () => window.matchMedia('(pointer: fine)').matches && window.CSS && CSS.supports('cursor', 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/%3E") 0 0, auto');
+  const radio = (name, v) => { $$(`input[name=${name}]`).forEach((r) => { r.checked = r.value === v; }); };
   function syncPassport() {
-    const p = IA.prefs;
+    const p = IA.prefs, ls = +p.letterSpacing || (p.spacing ? 0.04 : 0);
     $$('input[name=ppNeed]').forEach((i) => { i.checked = (p.needs || []).includes(i.value); });
     $('#ppSize').value = p.fontScale; $('#ppSizeOut').textContent = Math.round(p.fontScale * 100) + '%';
     $('#ppRate').value = p.ttsRate; $('#ppRateOut').textContent = Number(p.ttsRate).toFixed(1) + 'x';
-    $('#ppLang').innerHTML = $('#langSel').innerHTML; $('#ppLang').value = p.lang;
-    $('#ppReading').value = p.readingMode || 'normal';
-    $('#ppContrast').checked = p.contrast; $('#ppSimple').checked = !!p.simpleMode; $('#ppMotion').checked = p.reduceMotion; $('#ppDyslexia').checked = p.dyslexia;
+    if (!$('#ppLang input')) fillLang(); radio('ppLangR', p.lang);
+    radio('ppReadStyle', p.readingMode || 'normal'); radio('ppTheme', p.theme); radio('ppLinks', p.linkStyle || 'default'); radio('ppCursor', p.cursorSize || 'normal');
+    $('#ppLine').value = p.lineHeight; $('#ppLineOut').textContent = Number(p.lineHeight).toFixed(1);
+    $('#ppLetter').value = ls; $('#ppLetterOut').textContent = ls ? '+' + Math.round(ls * 100) / 100 + ' em' : t('pp2_letter_default');
+    $('#ppContrast').checked = p.contrast; $('#ppSimple').checked = !!p.simpleMode; $('#ppMotion').checked = p.reduceMotion; $('#ppDyslexia').checked = p.dyslexia; $('#ppDyslexia2').checked = p.dyslexia;
     $('#smSimple').checked = !!p.simpleMode; $('#smFocusPref').checked = p.readingMode === 'focus';
-    $('#ppWhere').textContent = t(IA.user ? 'sync_account' : 'sync_device');
-    $('#ppAccount').hidden = !IA.user; fillPpVoices(); renderPlan();
+    $('#ppWhere').textContent = t(IA.user ? 'pp2_where_acc' : 'pp2_where_dev');
+    $('#ppAccount').hidden = !IA.user; $('#ppGuest').hidden = !!IA.user;
+    const ok = cursorOk(); $$('input[name=ppCursor]').forEach((r) => { r.disabled = !ok; }); $('#ppCursorNote').hidden = ok;
+    showSaved(IA.user ? 'account' : 'device'); syncColours(); fillPpVoices(); renderPlan();
   }
   $('#ppSize').oninput = (e) => setPref('fontScale', +e.target.value);
   $('#ppRate').oninput = (e) => setPref('ttsRate', +e.target.value);
   $('#ppVoice').onchange = (e) => setPref('ttsVoice', e.target.value);
-  $('#ppReading').onchange = (e) => setPref('readingMode', e.target.value);
-  $('#ppLang').onchange = (e) => { const s = $('#langSel'); s.value = e.target.value; s.dispatchEvent(new Event('change')); };
+  $$('input[name=ppReadStyle]').forEach((r) => r.addEventListener('change', () => { if (r.checked) setPref('readingMode', r.value); }));
+  $$('input[name=ppTheme]').forEach((r) => r.addEventListener('change', () => { if (r.checked) setPref('theme', r.value); }));
+  $$('input[name=ppLinks]').forEach((r) => r.addEventListener('change', () => { if (r.checked) setPref('linkStyle', r.value); }));
+  $$('input[name=ppCursor]').forEach((r) => r.addEventListener('change', () => { if (r.checked) setPref('cursorSize', r.value); }));
+  $('#ppLine').oninput = (e) => setPref('lineHeight', +e.target.value);
+  $('#ppLetter').oninput = (e) => { const v = +e.target.value; IA.prefs.spacing = v > 0; IA.prefs.letterSpacing = v; IA.savePrefs(); };
   $('#ppContrast').onchange = (e) => setPref('contrast', e.target.checked);
   $('#ppSimple').onchange = (e) => setPref('simpleMode', e.target.checked);
   $('#ppMotion').onchange = (e) => setPref('reduceMotion', e.target.checked);
   $('#ppDyslexia').onchange = (e) => setPref('dyslexia', e.target.checked);
-  const PASSPORT_KEYS = { fontScale: (v) => typeof v === 'number' && v >= 0.8 && v <= 2, lineHeight: (v) => typeof v === 'number' && v >= 1.2 && v <= 2.6, contrast: (v) => typeof v === 'boolean', dyslexia: (v) => typeof v === 'boolean', spacing: (v) => typeof v === 'boolean', reduceMotion: (v) => typeof v === 'boolean', theme: (v) => ['light', 'dark', 'system'].includes(v), cb: (v) => ['none', 'rg', 'by', 'mono'].includes(v), lang: (v) => !!I18N.langs[v], ttsRate: (v) => typeof v === 'number' && v >= 0.5 && v <= 2, simpleMode: (v) => typeof v === 'boolean', readingMode: (v) => ['normal', 'focus'].includes(v), needs: (v) => Array.isArray(v) && v.every((x) => NEED_PLAN[x]) };
+  $('#ppDyslexia2').onchange = (e) => setPref('dyslexia', e.target.checked);
+
+  /* ---- passport file: versioned JSON ---- */
+  const hexOk = (v) => v === '' || (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v));
+  const PASSPORT_KEYS = { fontScale: (v) => typeof v === 'number' && v >= 0.8 && v <= 2, lineHeight: (v) => typeof v === 'number' && v >= 1.2 && v <= 2.6, letterSpacing: (v) => typeof v === 'number' && v >= 0 && v <= 0.2, contrast: (v) => typeof v === 'boolean', dyslexia: (v) => typeof v === 'boolean', spacing: (v) => typeof v === 'boolean', reduceMotion: (v) => typeof v === 'boolean', theme: (v) => ['light', 'dark', 'system'].includes(v), cb: (v) => ['none', 'rg', 'by', 'mono'].includes(v), lang: (v) => !!I18N.langs[v], ttsRate: (v) => typeof v === 'number' && v >= 0.5 && v <= 2, simpleMode: (v) => typeof v === 'boolean', readingMode: (v) => ['normal', 'focus'].includes(v), needs: (v) => Array.isArray(v) && v.every((x) => NEED_PLAN[x]), bgColor: hexOk, textColor: hexOk, linkStyle: (v) => ['default', 'underline', 'bold', 'highlight'].includes(v), cursorSize: (v) => ['normal', 'large', 'xlarge'].includes(v) };
+  const PASSPORT_VERSION = 2; // version 1 files (before colours, links and cursor) are still accepted
   $('#ppDownload').onclick = () => {
-    const prefs = {}; for (const k of Object.keys(PASSPORT_KEYS)) prefs[k] = IA.prefs[k];
-    download('accessibility-passport.json', new Blob([JSON.stringify({ app: 'inclusive-access-passport', version: 1, preferences: prefs }, null, 2)], { type: 'application/json' }));
+    const prefs = {}; for (const k of Object.keys(PASSPORT_KEYS)) if (IA.prefs[k] !== undefined) prefs[k] = IA.prefs[k];
+    download('accessibility-passport.json', new Blob([JSON.stringify({ app: 'inclusive-access-passport', version: PASSPORT_VERSION, exportedAt: new Date().toISOString(), preferences: prefs }, null, 2)], { type: 'application/json' }));
+    $('#ppMoveStatus').textContent = t('pp2_dl_ok'); toast(t('pp2_dl_ok'));
   };
   $('#ppImport').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; const st = $('#ppMoveStatus');
     try {
       if (f.size > 20000) throw new Error('big');
       const j = JSON.parse(await f.text());
-      if (j.app !== 'inclusive-access-passport' || !j.preferences || typeof j.preferences !== 'object') throw new Error('shape');
+      if (j.app !== 'inclusive-access-passport' || !j.preferences || typeof j.preferences !== 'object' || Array.isArray(j.preferences)) throw new Error('shape');
+      if (!Number.isInteger(j.version) || j.version < 1 || j.version > PASSPORT_VERSION) throw new Error('version');
       const ok = {}; for (const [k, v] of Object.entries(j.preferences)) if (PASSPORT_KEYS[k] && PASSPORT_KEYS[k](v)) ok[k] = v;
       if (!Object.keys(ok).length) throw new Error('empty');
-      const lang = ok.lang; delete ok.lang; Object.assign(IA.prefs, ok); IA.savePrefs();
-      if (lang && lang !== IA.prefs.lang) $('#ppLang').onchange({ target: { value: lang } });
-      st.textContent = t('pp_imported', { n: Object.keys(ok).length + (lang ? 1 : 0) });
-    } catch { st.textContent = t('pp_import_bad'); }
+      if (!(await IA.confirmDlg(t('pp2_imp_q', { n: Object.keys(ok).length })))) { e.target.value = ''; return; }
+      const lang = ok.lang; delete ok.lang; Object.assign(IA.prefs, ok); if ('letterSpacing' in ok) IA.prefs.spacing = ok.letterSpacing > 0; IA.savePrefs();
+      if (lang && lang !== IA.prefs.lang) { const s = $('#langSel'); s.value = lang; s.dispatchEvent(new Event('change')); }
+      syncPassport(); const msg = t('pp_imported', { n: Object.keys(ok).length + (lang ? 1 : 0) }); st.textContent = msg; toast(msg);
+    } catch (err) { st.textContent = t(err.message === 'version' ? 'pp2_imp_newer' : 'pp_import_bad'); toast(st.textContent); }
     e.target.value = '';
   };
   $('#ppExport').onclick = async () => {
     try {
       const res = await fetch('/api/auth/export', { headers: { Authorization: 'Bearer ' + IA.token } });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || t('err_generic'));
-      download('inclusive-access-my-data.json', await res.blob());
-    } catch (err) { toast(err.message); }
+      download('inclusive-access-my-data.json', await res.blob()); toast(t('pp2_data_ok')); $('#ppMoveStatus').textContent = t('pp2_data_ok');
+    } catch (err) { toast(err.message); $('#ppMoveStatus').textContent = err.message; }
   };
+
+  /* ---- delete account: a confirmation window that asks for the password ---- */
+  const delDlg = $('#ppDelDlg');
+  $('#ppDelOpen').onclick = () => { $('#ppDelPass').value = ''; $('#ppDelStatus').textContent = ''; delDlg.showModal(); $('#ppDelPass').focus(); };
+  $('#ppDelCancel').onclick = () => { $('#ppDelPass').value = ''; delDlg.close(); $('#ppDelOpen').focus(); };
   $('#ppDelForm').addEventListener('submit', async (e) => {
     e.preventDefault(); const pw = $('#ppDelPass').value; const st = $('#ppDelStatus');
     if (!pw) { st.textContent = t('pp_delete_need'); $('#ppDelPass').focus(); return; }
+    const go = $('#ppDelGo'); go.disabled = true;
     try {
       await api('/auth/me', { method: 'DELETE', body: { password: pw } });
-      IA.setToken(null); IA.user = null; ['ia_cards', 'ia_bridge', 'ia_checks'].forEach((k) => store.set(k, null)); $('#ppDelPass').value = '';
+      IA.setToken(null); IA.user = null; ['ia_cards', 'ia_bridge', 'ia_checks'].forEach((k) => store.set(k, null)); $('#ppDelPass').value = ''; delDlg.close();
       toast(t('pp_deleted')); IA.navigate('home');
-    } catch (err) { st.textContent = err.message; }
+    } catch (err) { st.textContent = err.message; $('#ppDelPass').focus(); }
+    finally { go.disabled = false; }
   });
 
   /* Accessible Routes now lives in routes.js. */

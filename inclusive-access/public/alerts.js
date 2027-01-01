@@ -490,6 +490,7 @@
   }
   function renderPending() {
     const ul = el('acPending'); if (!ul) return; ul.innerHTML = '';
+    if (!S.pending.length) ul.innerHTML = `<li class="ac-hist-empty">${esc(t('ac_pending_empty'))}</li>`;
     S.pending.forEach((p) => {
       const left = Math.max(0, Math.round((p.due - Date.now()) / 1000)), m = Math.floor(left / 60), s = left % 60;
       const li = document.createElement('li');

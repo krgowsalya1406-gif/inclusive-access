@@ -1677,7 +1677,7 @@
           <p class="pp-how" data-i18n="ac_lead">See important sounds and website notifications as clear banners, with optional vibration and voice.</p></div>
       </header>
 
-      <section class="ac-card ac-status" id="acHero" aria-labelledby="acStatT">
+      <section class="ac-card ac-status ac-span" id="acHero" aria-labelledby="acStatT">
         <div class="ac-status-main">
           <h2 id="acStatT" class="sr" data-i18n="ac_status_h">Status</h2>
           <p class="ac-state" id="acState" role="status" aria-live="polite"><span class="ac-dot" aria-hidden="true"></span><span id="acStateTxt"></span></p>
@@ -1691,46 +1691,69 @@
           <p id="acTestNote" class="hint" role="status" aria-live="polite"></p></div>
       </section>
 
+      <div class="ac-grid">
         <section class="ac-card ac-live" id="acLiveCard" data-on="0" aria-labelledby="acSndT">
-          <div class="ac-live-head">
-            <h2 id="acSndT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-ear"/></svg></span><span data-i18n="ac_live_h">Live sound recognition</span></h2>
-            <div class="btn-row"><button type="button" class="btn solid ac-big" id="acListen" aria-pressed="false"></button></div>
-          </div>
+          <h2 id="acSndT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-ear"/></svg></span><span data-i18n="ac_live_h">Live sound recognition</span></h2>
           <p class="ac-p" data-i18n="ac_live_p">Start listening and your device names the sounds it hears, right away. The AI runs inside this browser, so your audio never leaves your device.</p>
           <ul class="ac-chips-st" aria-label="Status"><li id="acChipMic"></li><li id="acChipModel"></li><li id="acChipLive"></li></ul>
-          <p id="acSndStatus" class="ac-line" role="status" aria-live="polite"></p>
-          <div class="ac-live-grid">
-            <div class="ac-now" id="acNow" data-st="idle">
-              <p class="ac-now-k" data-i18n="ac_now_h">Hearing now</p>
-              <div class="ac-now-row"><span class="ac-now-emo" id="acNowEmo" aria-hidden="true"></span><div class="ac-now-txt"><p class="ac-now-name" id="acNowName"></p><p class="ac-now-sub" id="acNowSub"></p></div></div>
-              <div class="meter ac-now-meter" id="acNowMeter" hidden aria-hidden="true"><div class="bar" id="acNowBar"></div></div>
-            </div>
-            <div class="ac-events-box">
-              <div class="ac-hist-top"><h3 class="ac-h3" data-i18n="ac_ev_h">Recent detections</h3><button type="button" class="btn ghost sm" id="acEvClear" data-i18n="ac_ev_clear">Clear list</button></div>
-              <ul class="ac-hist" id="acEvents"></ul>
-            </div>
+          <div class="ac-now" id="acNow" data-st="idle">
+            <p class="ac-now-k" data-i18n="ac_now_h">Hearing now</p>
+            <div class="ac-now-row"><span class="ac-now-emo" id="acNowEmo" aria-hidden="true"></span><div class="ac-now-txt"><p class="ac-now-name" id="acNowName"></p><p class="ac-now-sub" id="acNowSub"></p></div></div>
+            <div class="meter ac-now-meter" id="acNowMeter" hidden aria-hidden="true"><div class="bar" id="acNowBar"></div></div>
           </div>
-          <details class="ac-choose">
-            <summary><span data-i18n="ac_choose">Sounds to listen for</span> <span class="ac-choose-n" id="acChooseN"></span></summary>
-            <p class="ac-p" data-i18n="ac_choose_p">Switch off sounds you do not want alerts for. The AI only names sounds from this list.</p>
-            <div class="ac-chipgrid"><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="fire" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🔥</span><span data-i18n="ac_c_fire">Fire alarm</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="smoke" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">💨</span><span data-i18n="ac_c_smoke">Smoke alarm</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="siren" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🚨</span><span data-i18n="ac_c_siren">Emergency siren</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="doorbell" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🔔</span><span data-i18n="ac_c_doorbell">Doorbell</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="knock" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🚪</span><span data-i18n="ac_c_knock">Door knocking</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="baby" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">👶</span><span data-i18n="ac_c_baby">Baby crying</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="dog" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🐕</span><span data-i18n="ac_c_dog">Dog barking</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="horn" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🚗</span><span data-i18n="ac_c_horn">Vehicle horn</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="glass" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">💥</span><span data-i18n="ac_c_glass">Glass breaking</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="phone" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">📞</span><span data-i18n="ac_c_phone">Telephone ringing</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="scream" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">😱</span><span data-i18n="ac_c_scream">Human scream</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="applause" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">👏</span><span data-i18n="ac_c_applause">Applause</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="machinery" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">⚙️</span><span data-i18n="ac_c_machinery">Machinery sounds</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="water" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">💧</span><span data-i18n="ac_c_water">Water running</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="other" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🔊</span><span data-i18n="ac_c_other">Other supported sounds</span></span></label></div>
-          </details>
-          <p class="ac-fine"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-lock"/></svg> <span data-i18n="ac_sounds_priv">Recognition runs on this device. Audio is never recorded, saved or uploaded.</span></p>
-          <p class="ac-fine"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-siren"/></svg> <span data-i18n="ac_sounds_warn">Recognition is not perfect. It can miss sounds or mistake others, so do not rely on it for your safety.</span></p>
+          <div class="ac-foot">
+            <p id="acSndStatus" class="ac-line" role="status" aria-live="polite"></p>
+            <div class="btn-row"><button type="button" class="btn solid" id="acListen" aria-pressed="false"></button></div>
+            <p class="ac-fine"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-lock"/></svg> <span data-i18n="ac_sounds_priv">Recognition runs on this device. Audio is never recorded, saved or uploaded.</span></p>
+          </div>
         </section>
 
-      <div class="ac-grid">
+        <section class="ac-card" aria-labelledby="acEvT">
+          <h2 id="acEvT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-history"/></svg></span><span data-i18n="ac_ev_h">Recent detections</span></h2>
+          <p class="ac-p" data-i18n="ac_ev_p">The newest sounds the AI has named while you were listening.</p>
+          <ul class="ac-hist ac-scroll" id="acEvents"></ul>
+          <div class="ac-foot">
+            <div class="btn-row"><button type="button" class="btn ghost" id="acEvClear" data-i18n="ac_ev_clear">Clear list</button></div>
+            <p class="ac-fine"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-siren"/></svg> <span data-i18n="ac_sounds_warn">Recognition is not perfect. It can miss sounds or mistake others, so do not rely on it for your safety.</span></p>
+          </div>
+        </section>
 
+        <section class="ac-card" aria-labelledby="acChT">
+          <h2 id="acChT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-ear"/></svg></span><span data-i18n="ac_choose">Sounds to listen for</span></h2>
+          <p class="ac-p" data-i18n="ac_choose_p">Switch off sounds you do not want alerts for. The AI only names sounds from this list.</p>
+          <div class="ac-chipgrid"><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="fire" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🔥</span><span data-i18n="ac_c_fire">Fire alarm</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="smoke" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">💨</span><span data-i18n="ac_c_smoke">Smoke alarm</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="siren" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🚨</span><span data-i18n="ac_c_siren">Emergency siren</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="doorbell" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🔔</span><span data-i18n="ac_c_doorbell">Doorbell</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="knock" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🚪</span><span data-i18n="ac_c_knock">Door knocking</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="baby" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">👶</span><span data-i18n="ac_c_baby">Baby crying</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="dog" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🐕</span><span data-i18n="ac_c_dog">Dog barking</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="horn" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🚗</span><span data-i18n="ac_c_horn">Vehicle horn</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="glass" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">💥</span><span data-i18n="ac_c_glass">Glass breaking</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="phone" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">📞</span><span data-i18n="ac_c_phone">Telephone ringing</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="scream" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">😱</span><span data-i18n="ac_c_scream">Human scream</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="applause" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">👏</span><span data-i18n="ac_c_applause">Applause</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="machinery" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">⚙️</span><span data-i18n="ac_c_machinery">Machinery sounds</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="water" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">💧</span><span data-i18n="ac_c_water">Water running</span></span></label><label class="ac-chipbox"><input type="checkbox" name="acSnd" value="other" /><span class="ac-chipbox-t"><span class="ac-emo" aria-hidden="true">🔊</span><span data-i18n="ac_c_other">Other supported sounds</span></span></label></div>
+          <div class="ac-foot"><p class="ac-fine" id="acChooseN" role="status"></p></div>
+        </section>
+
+        <section class="ac-card" aria-labelledby="acLoudT">
+                    <h2 id="acLoudT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-volume"/></svg></span><span data-i18n="ac_loud">Sound monitoring</span></h2>
+          <p class="ac-p" data-i18n="ac_loud_p">Measures how loud it is. It does not know what made the sound.</p>
+          <p class="ac-perm-row"><span data-i18n="ac_mic_perm">Microphone permission</span>: <strong id="acPerm"></strong></p>
+          <p class="ac-level"><strong id="acLevelNum">0</strong><span aria-hidden="true">%</span><span class="sr"> / 100</span> <span id="acMeterLbl" data-i18n="al2_level">Loudness</span></p>
+          <div class="meter ac-meter" id="acMeter" role="meter" aria-labelledby="acMeterLbl" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="acLevel"></div><span class="ac-thr" id="acThrMark" aria-hidden="true"></span></div>
+          <div class="pp-field"><label for="acThr"><span data-i18n="ac_thr">Alert above this loudness</span> <output id="acThrOut" class="pp-out" for="acThr">50</output></label><input id="acThr" type="range" min="10" max="90" value="50" /></div>
+          <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="ac_sudden"></span></span><input type="checkbox" role="switch" id="acSudden" /><span class="pp-track" aria-hidden="true"></span></label>
+
+          <div class="ac-foot">
+          <div class="btn-row"><button type="button" class="btn solid" id="acMic" aria-pressed="false"></button></div>
+          <p id="acLoudStatus" class="ac-line" role="status" aria-live="polite"></p>
+          <p class="ac-fine"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-lock"/></svg> <span data-i18n="ac_loud_priv">Audio is measured live on this device. It is never recorded, saved or uploaded.</span></p>
+          </div>
+        </section>
 
         <section class="ac-card" aria-labelledby="acNotT">
-          <h2 id="acNotT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></span><span data-i18n="ac_notifs">Notification alerts</span></h2>
+                    <h2 id="acNotT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></span><span data-i18n="ac_notifs">Notification alerts</span></h2>
           <p class="ac-p" data-i18n="ac_notifs_p">Choose which events on this website show a visual alert.</p>
-          <div class="ac-list"><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_web"></span><small data-i18n="ac_s_web"></small></span><input type="checkbox" role="switch" name="acSrc" value="web" /><span class="pp-track" aria-hidden="true"></span></label><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-msg"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_message"></span><small data-i18n="ac_s_message"></small></span><input type="checkbox" role="switch" name="acSrc" value="message" /><span class="pp-track" aria-hidden="true"></span></label><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_reminder"></span><small data-i18n="ac_s_reminder"></small></span><input type="checkbox" role="switch" name="acSrc" value="reminder" /><span class="pp-track" aria-hidden="true"></span></label><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-history"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_timer"></span><small data-i18n="ac_s_timer"></small></span><input type="checkbox" role="switch" name="acSrc" value="timer" /><span class="pp-track" aria-hidden="true"></span></label><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-pencil"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_custom"></span><small data-i18n="ac_s_custom"></small></span><input type="checkbox" role="switch" name="acSrc" value="custom" /><span class="pp-track" aria-hidden="true"></span></label></div>
-          <div class="ac-perm">
-            <p id="acPermTxt" class="ac-line" role="status" aria-live="polite"></p>
-            <button type="button" class="btn" id="acPermBtn" data-i18n="ac_perm_btn">Allow system notifications</button>
-            <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="ac_bg"></span><small data-i18n="ac_bg_d"></small></span><input type="checkbox" role="switch" id="acBg" /><span class="pp-track" aria-hidden="true"></span></label>
+                    <div class="ac-list"><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_web"></span><small data-i18n="ac_s_web"></small></span><input type="checkbox" role="switch" name="acSrc" value="web" /><span class="pp-track" aria-hidden="true"></span></label><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-msg"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_message"></span><small data-i18n="ac_s_message"></small></span><input type="checkbox" role="switch" name="acSrc" value="message" /><span class="pp-track" aria-hidden="true"></span></label><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_reminder"></span><small data-i18n="ac_s_reminder"></small></span><input type="checkbox" role="switch" name="acSrc" value="reminder" /><span class="pp-track" aria-hidden="true"></span></label><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-history"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_timer"></span><small data-i18n="ac_s_timer"></small></span><input type="checkbox" role="switch" name="acSrc" value="timer" /><span class="pp-track" aria-hidden="true"></span></label><label class="pp-toggle"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-pencil"/></svg></span><span class="pp-toggle-t"><span data-i18n="ac_c_custom"></span><small data-i18n="ac_s_custom"></small></span><input type="checkbox" role="switch" name="acSrc" value="custom" /><span class="pp-track" aria-hidden="true"></span></label></div>
+          <div class="ac-foot">
+                      <p id="acNotStatus" class="ac-line" role="status" aria-live="polite"></p>
+                      <p class="ac-fine" data-i18n="ac_notifs_warn">This page only shows alerts from this website. It cannot see calls or notifications from other apps on your phone. Timers and reminders work while this site is open in a tab.</p>
           </div>
+        </section>
+
+        <section class="ac-card" aria-labelledby="acTimT">
+          <h2 id="acTimT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg></span><span data-i18n="ac_timers">Timers and reminders</span></h2>
+          <p class="ac-p" data-i18n="ac_timers_p">They alert you here while this website is open in a tab.</p>
           <div class="ac-forms">
             <form id="acTimerForm" class="ac-mini" novalidate><label for="acTimerMin" data-i18n="ac_timer_l">Timer (minutes)</label>
               <div class="ac-row"><input id="acTimerMin" type="number" inputmode="numeric" min="1" max="720" value="5" /><button type="submit" class="btn" data-i18n="ac_timer_go">Start timer</button></div></form>
@@ -1739,15 +1762,23 @@
               <div class="ac-row"><label class="sr" for="acRemMin" data-i18n="ac_rem_min">In how many minutes</label><input id="acRemMin" type="number" inputmode="numeric" min="1" max="1440" value="30" aria-describedby="acRemHint" /><button type="submit" class="btn" data-i18n="ac_rem_go">Remind me</button></div>
               <p id="acRemHint" class="ac-fine" data-i18n="ac_rem_hint">Minutes from now, 1 to 1440.</p></form>
           </div>
-          <ul id="acPending" class="ac-pending" aria-label="Waiting timers and reminders" data-i18n-aria="ac_pending_aria"></ul>
-          <p id="acNotStatus" class="ac-line" role="status" aria-live="polite"></p>
-          <p class="ac-fine" data-i18n="ac_notifs_warn">This page only shows alerts from this website. It cannot see calls or notifications from other apps on your phone. Timers and reminders work while this site is open in a tab.</p>
+                    <ul id="acPending" class="ac-pending ac-scroll" aria-label="Waiting timers and reminders" data-i18n-aria="ac_pending_aria"></ul>
+          <div class="ac-perm ac-foot">
+            <p id="acPermTxt" class="ac-line" role="status" aria-live="polite"></p>
+            <button type="button" class="btn" id="acPermBtn" data-i18n="ac_perm_btn">Allow system notifications</button>
+            <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="ac_bg"></span><small data-i18n="ac_bg_d"></small></span><input type="checkbox" role="switch" id="acBg" /><span class="pp-track" aria-hidden="true"></span></label>
+          </div>
         </section>
 
         <section class="ac-card" aria-labelledby="acProfT">
-          <h2 id="acProfT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg></span><span data-i18n="ac_profiles">Alert profiles</span></h2>
-          <div class="ac-profs" id="acProfs" role="group" aria-labelledby="acProfT"><button type="button" class="ac-prof" data-prof="home" aria-pressed="false"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg></span><span class="ac-prof-n" data-i18n="ac_p_home"></span><small data-i18n="ac_pd_home"></small></button><button type="button" class="ac-prof" data-prof="study" aria-pressed="false"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg></span><span class="ac-prof-n" data-i18n="ac_p_study"></span><small data-i18n="ac_pd_study"></small></button><button type="button" class="ac-prof" data-prof="outdoor" aria-pressed="false"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></span><span class="ac-prof-n" data-i18n="ac_p_outdoor"></span><small data-i18n="ac_pd_outdoor"></small></button><button type="button" class="ac-prof" data-prof="emergency" aria-pressed="false"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-siren"/></svg></span><span class="ac-prof-n" data-i18n="ac_p_emergency"></span><small data-i18n="ac_pd_emergency"></small></button></div>
-          <h3 class="ac-h3"><span data-i18n="ac_customise">Customise</span>: <span id="acEditName"></span></h3>
+                    <h2 id="acProfT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg></span><span data-i18n="ac_profiles">Alert profiles</span></h2>
+          <p class="ac-p" data-i18n="ac_profiles_p">Pick one. It decides how every alert looks and which extras it uses.</p>
+                    <div class="ac-profs" id="acProfs" role="group" aria-labelledby="acProfT"><button type="button" class="ac-prof" data-prof="home" aria-pressed="false"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg></span><span class="ac-prof-n" data-i18n="ac_p_home"></span><small data-i18n="ac_pd_home"></small></button><button type="button" class="ac-prof" data-prof="study" aria-pressed="false"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg></span><span class="ac-prof-n" data-i18n="ac_p_study"></span><small data-i18n="ac_pd_study"></small></button><button type="button" class="ac-prof" data-prof="outdoor" aria-pressed="false"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></span><span class="ac-prof-n" data-i18n="ac_p_outdoor"></span><small data-i18n="ac_pd_outdoor"></small></button><button type="button" class="ac-prof" data-prof="emergency" aria-pressed="false"><span class="ac-ico"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-siren"/></svg></span><span class="ac-prof-n" data-i18n="ac_p_emergency"></span><small data-i18n="ac_pd_emergency"></small></button></div>
+          <div class="ac-foot"><p class="ac-fine" data-i18n="ac_profiles_note">Urgent sounds always use the Emergency look.</p></div>
+        </section>
+
+        <section class="ac-card" aria-labelledby="acCustT">
+          <h2 id="acCustT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg></span><span data-i18n="ac_customise">Customise</span>: <span id="acEditName"></span></h2>
           <div class="ac-form">
             <div class="pp-field"><label for="acPos" data-i18n="ac_pos">Banner position</label><select id="acPos"><option value="top" data-i18n="ac_pos_top">Top</option><option value="center" data-i18n="ac_pos_center">Centre</option><option value="bottom" data-i18n="ac_pos_bottom">Bottom</option></select></div>
             <div class="pp-field"><label for="acColor" data-i18n="ac_color">Banner colour</label><select id="acColor"><option value="amber" data-i18n="ac_col_amber">Amber</option><option value="red" data-i18n="ac_col_red">Red</option><option value="blue" data-i18n="ac_col_blue">Blue</option><option value="green" data-i18n="ac_col_green">Green</option><option value="white" data-i18n="ac_col_white">White</option></select></div>
@@ -1757,31 +1788,20 @@
             <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="ac_vib"></span><small id="acVibNote"></small></span><input type="checkbox" role="switch" id="acVib" /><span class="pp-track" aria-hidden="true"></span></label>
             <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="ac_voice"></span><small id="acVoiceNote"></small></span><input type="checkbox" role="switch" id="acVoice" /><span class="pp-track" aria-hidden="true"></span></label>
           </div>
-          <div class="btn-row"><button type="button" class="btn" id="acProfTest" data-i18n="ac_prof_test">Test this profile</button><button type="button" class="btn ghost" id="acProfReset" data-i18n="ac_prof_reset">Reset to default</button></div>
-          <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="ac_flash"></span><small data-i18n="ac_flash_d"></small></span><input type="checkbox" role="switch" id="acFlash" /><span class="pp-track" aria-hidden="true"></span></label>
-          <p id="acProfStatus" class="ac-line" role="status" aria-live="polite"></p>
+          <div class="ac-foot">
+                      <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="ac_flash"></span><small data-i18n="ac_flash_d"></small></span><input type="checkbox" role="switch" id="acFlash" /><span class="pp-track" aria-hidden="true"></span></label>
+                      <div class="btn-row"><button type="button" class="btn" id="acProfTest" data-i18n="ac_prof_test">Test this profile</button><button type="button" class="btn ghost" id="acProfReset" data-i18n="ac_prof_reset">Reset to default</button></div>
+                      <p id="acProfStatus" class="ac-line" role="status" aria-live="polite"></p>
+          </div>
         </section>
 
-        <section class="ac-card" aria-labelledby="acLoudT">
-          <h2 id="acLoudT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-volume"/></svg></span><span data-i18n="ac_loud">Sound monitoring</span></h2>
-          <p class="ac-p" data-i18n="ac_loud_p">Measures how loud it is. It does not know what made the sound.</p>
-          <p class="ac-perm-row"><span data-i18n="ac_mic_perm">Microphone permission</span>: <strong id="acPerm"></strong></p>
-          <p class="ac-level"><strong id="acLevelNum">0</strong><span aria-hidden="true">%</span><span class="sr"> / 100</span> <span id="acMeterLbl" data-i18n="al2_level">Loudness</span></p>
-          <div class="meter ac-meter" id="acMeter" role="meter" aria-labelledby="acMeterLbl" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="acLevel"></div><span class="ac-thr" id="acThrMark" aria-hidden="true"></span></div>
-          <div class="pp-field"><label for="acThr"><span data-i18n="ac_thr">Alert above this loudness</span> <output id="acThrOut" class="pp-out" for="acThr">50</output></label><input id="acThr" type="range" min="10" max="90" value="50" /></div>
-          <label class="pp-toggle"><span class="pp-toggle-t"><span data-i18n="ac_sudden"></span></span><input type="checkbox" role="switch" id="acSudden" /><span class="pp-track" aria-hidden="true"></span></label>
-          <div class="btn-row"><button type="button" class="btn solid" id="acMic" aria-pressed="false"></button></div>
-          <p id="acLoudStatus" class="ac-line" role="status" aria-live="polite"></p>
-          <p class="ac-fine"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-lock"/></svg> <span data-i18n="ac_loud_priv">Audio is measured live on this device. It is never recorded, saved or uploaded.</span></p>
-        </section>
-      </div>
-
-      <section class="ac-card ac-hist-card" aria-labelledby="acHistT">
+      <section class="ac-card ac-hist-card ac-span" aria-labelledby="acHistT">
         <div class="ac-hist-top"><h2 id="acHistT" class="ac-h"><span class="pp-ico sm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#l-history"/></svg></span><span data-i18n="ac_history">Alert history</span></h2>
           <div class="btn-row"><button type="button" class="btn ghost" id="acHistAll" aria-expanded="false" hidden></button><button type="button" class="btn ghost" id="acHistClear" data-i18n="ac_hist_clear">Clear history</button></div></div>
         <p class="ac-fine" data-i18n="ac_hist_note">Kept on this device only. It stores the type, time and method, never your reminder text or any audio.</p>
         <ol class="ac-hist" id="acHist"></ol>
       </section>
+      </div>
     </div>
 
     <div class="view" id="view-captions" data-view="captions" hidden>

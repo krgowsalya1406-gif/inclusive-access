@@ -295,3 +295,8 @@ Object.assign(I18N.hi, {
  "ast_e_cut": "उत्तर बीच में रुक गया। फिर कोशिश करें।",
  "ast_err": "सहायक तक पहुँचा नहीं जा सका। कनेक्शन जाँचें और फिर कोशिश करें।"
 });
+
+/* The chat box was removed: this page now only holds the Simplify Difficult Text tool. Tamil and Hindi wording needs a native review. */
+Object.assign(I18N.en, { "ast_lead": "Turn difficult text, such as a government letter or form, into simple words." });
+Object.assign(I18N.ta, { "ast_lead": "அரசுக் கடிதம் அல்லது படிவம் போன்ற கடினமான உரையை எளிய சொற்களாக மாற்றுங்கள்." });
+Object.assign(I18N.hi, { "ast_lead": "सरकारी पत्र या फ़ॉर्म जैसे कठिन पाठ को आसान शब्दों में बदलें।" });

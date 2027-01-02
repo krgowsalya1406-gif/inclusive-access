@@ -227,68 +227,8 @@
           <p class="lead small" data-i18n="ast_lead">Ask about schemes, jobs, scholarships and rights, learn how to use this site, or turn difficult text into simple words.</p></div>
       </header>
       <div class="ast-wrap" id="assistant">
-        <div class="ast-tabs" role="tablist" aria-label="Assistant sections" data-i18n-aria="ast_tabs">
-          <button type="button" role="tab" class="ast-tab" id="astTabChat" aria-selected="true" aria-controls="astChatPanel"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg><span data-i18n="ast_tab_chat">Chat</span></button>
-          <button type="button" role="tab" class="ast-tab" id="astTabSimp" aria-selected="false" aria-controls="astSimpPanel" tabindex="-1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="ast_tab_simp">Simplify Difficult Text</span></button>
-        </div>
-
-        <!-- ===== Chat ===== -->
-        <section class="ast-card ast-chat" id="astChatPanel" role="tabpanel" aria-labelledby="astTabChat">
-          <div class="ast-shell">
-            <aside class="ast-side" id="astSide" aria-labelledby="astSideH" data-open="false">
-              <div class="ast-side-h"><h3 id="astSideH" data-i18n="ast_chats">Your chats</h3>
-                <button type="button" class="ast-ib ast-sideclose" id="astSideClose"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span class="sr" data-i18n="ast_hist_close">Close chat list</span></button></div>
-              <button type="button" class="btn solid ast-newside" id="astNewSide"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span data-i18n="ast_new_chat">New chat</span></button>
-              <ul class="ast-hl" id="astHistList" aria-label="Saved chats" data-i18n-aria="ast_chats"></ul>
-              <p class="ast-side-note" id="astHistNote" data-i18n="ast_hist_note">Chats are saved only in this browser, on this device.</p>
-              <button type="button" class="btn ghost danger ast-histall" id="astHistAll"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="ast_hist_all">Delete all chats</span></button>
-            </aside>
-            <div class="ast-scrim" id="astScrim" hidden></div>
-            <div class="ast-main">
-              <div class="ast-bar">
-                <span class="ast-av" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
-                <div class="ast-bar-t"><h2 id="aiTitle" data-i18n="ast_name">Inclusive Access Assistant</h2><p class="ast-state" id="astState" data-i18n="ast_ready">Ready to help.</p></div>
-                <div class="ast-bar-b">
-                  <button type="button" class="btn ghost ast-histbtn" id="astHistBtn" aria-controls="astSide" aria-expanded="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-list"/></svg><span data-i18n="ast_chats">Your chats</span></button>
-                  <button type="button" class="btn ghost" id="astNew"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span data-i18n="ast_new_chat">New chat</span></button>
-                  <button type="button" class="btn ghost danger" id="astClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="ast_clear">Clear chat</span></button>
-                </div>
-              </div>
-              <div id="chatLog" class="ast-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabindex="0">
-                <div class="ast-welcome" id="astWelcome">
-                  <span class="ast-av ast-av-big" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
-                  <h3 data-i18n="ast_hello_h">Hello! How can I help you today?</h3>
-                  <p data-i18n="ast_hello_p">Talk to me like you would to a person. You can write in English, Tamil or Hindi, attach a letter or form to have it explained, or pick an example below.</p>
-                  <div class="ast-sugs" role="group" aria-label="Suggested questions" data-i18n-aria="chips_label">
-                    <button type="button" class="ast-sug" data-sug="ast_q1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-id"/></svg><span data-i18n="ast_q1">How do I get a disability certificate?</span></button>
-                    <button type="button" class="ast-sug" data-sug="ast_q2"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="ast_q2">My child needs help with education. What support is there?</span></button>
-                    <button type="button" class="ast-sug" data-sug="ast_q3"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span data-i18n="ast_q3">I saw a homeless person on the road. How can I help?</span></button>
-                    <button type="button" class="ast-sug" data-sug="ast_q4"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-translate"/></svg><span data-i18n="ast_q4">Help me explain my problem in English. I will type it in Tamil.</span></button>
-                    <button type="button" class="ast-sug" data-sug="ast_q5"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span data-i18n="ast_q5">Which government schemes and scholarships can I apply for?</span></button>
-                    <button type="button" class="ast-sug" data-act="attach"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clip"/></svg><span data-i18n="ast_q6">Explain a government letter or form in simple words</span></button>
-                  </div>
-                </div>
-              </div>
-              <form id="chatForm" class="ast-composer" autocomplete="off">
-                <label for="chatInput" class="sr" data-i18n="ast_label">Your message</label>
-                <div class="ast-att" id="astAtt" hidden></div>
-                <div class="ast-box">
-                  <button type="button" class="ast-ib" id="chatAttach" aria-describedby="astAttHint"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clip"/></svg><span class="sr" data-i18n="ast_attach">Attach a photo, PDF or text file</span></button>
-                  <input type="file" id="chatFile" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,.txt" hidden />
-                  <textarea id="chatInput" rows="1" maxlength="4000" data-i18n-ph="ast_ph" placeholder="Message the assistant…" aria-describedby="astKeys"></textarea>
-                  <button type="button" class="ast-ib" id="chatMic" aria-pressed="false" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span class="sr" data-i18n="ast_mic">Speak your question</span></button>
-                  <button type="submit" class="ast-send" id="chatSend" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-send"/></svg><span class="sr" data-i18n="ast_send">Send message</span></button>
-                </div>
-                <p class="ast-foot"><span id="astKeys" data-i18n="ast_keys">Enter to send, Shift+Enter for a new line.</span> <span id="astAttHint" data-i18n="ast_att_hint">You can attach a photo, PDF or text file (up to 6 MB).</span> <span id="astCount" aria-hidden="true"></span></p>
-                <p class="ast-foot ast-disc" data-i18n="ast_foot">The assistant is an AI and can make mistakes. For schemes, money, dates and emergencies, always confirm with the official office or website.</p>
-                <p id="astMicStatus" class="sr" role="status" aria-live="polite"></p>
-              </form>
-            </div>
-          </div>
-        </section>
-
         <!-- ===== Simplify difficult text ===== -->
-        <section class="ast-card ast-simp" id="astSimpPanel" role="tabpanel" aria-labelledby="astTabSimp" hidden>
+        <section class="ast-card ast-simp" id="astSimpPanel">
           <div class="ast-bar">
             <span class="ast-ci" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-book"/></svg></span>
             <div class="ast-bar-t"><h2 id="simpTitle" data-i18n="as_simp_h">Simplify Difficult Text</h2><p class="ast-state" data-i18n="as_simp_lead">Paste a letter, form or notice. The assistant rewrites it in short sentences and everyday words, keeping the meaning.</p></div>

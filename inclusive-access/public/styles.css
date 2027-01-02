@@ -2214,3 +2214,6 @@ html[data-motion="reduce"] .ast-msg.streaming .ast-txt > :last-child::after { an
 @media (prefers-reduced-motion: reduce) { .lv-progress .bar { transition: none; } }
 html[data-motion="reduce"] .lv-progress .bar { transition: none; }
 @media (max-width: 24rem) { .pl-cats { grid-template-columns: repeat(auto-fill, minmax(min(100%, 5rem), 1fr)); } .pl-cat-b { font-size: .74em; } }
+
+.pl-sync { grid-column: 1 / -1; margin: 0; font-size: .85em; }
+.pl-sync[data-state="error"] { color: var(--danger); }

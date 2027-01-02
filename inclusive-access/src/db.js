@@ -230,6 +230,15 @@ CREATE TABLE IF NOT EXISTS feedback_notes (
   created_at  TIMESTAMP NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS feedback_notes_fb ON feedback_notes (feedback_id);
+CREATE TABLE IF NOT EXISTS planner_items (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_id    TEXT NOT NULL,
+  kind       TEXT NOT NULL,
+  data       TEXT NOT NULL DEFAULT '{}',
+  updated_at BIGINT NOT NULL DEFAULT 0,
+  deleted    BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (user_id, item_id)
+);
 CREATE TABLE IF NOT EXISTS checker_scans (
   id         SERIAL PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

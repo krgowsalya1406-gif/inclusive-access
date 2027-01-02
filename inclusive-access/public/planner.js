@@ -10,8 +10,18 @@
   const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const LOC = { en: 'en-IN', ta: 'ta-IN', hi: 'hi-IN' };
   const loc = () => LOC[IA.prefs.lang] || 'en-IN';
-  const ld = () => ({ tasks: [], ...store.get('ia_life', {}) });
-  const update = (fn) => { const s = ld(); fn(s); store.set('ia_life', s); return s; };
+  const ld = () => ({ tasks: [], routines: [], tomb: {}, ...store.get('ia_life', {}) });
+  /* every change is stamped (u = time of change) and every delete leaves a marker, so the account copy can be merged without duplicates */
+  const KEYS = { task: 'tasks', routine: 'routines' };
+  const META = ['u', 'su'];
+  const snap = (s) => { const m = {}; Object.keys(KEYS).forEach((kind) => (s[KEYS[kind]] || []).forEach((k) => { m[k.id] = [kind, JSON.stringify(k, (key, v) => (META.includes(key) ? undefined : v))]; })); return m; };
+  const listeners = [];
+  const update = (fn) => {
+    const s = ld(), a = snap(s); fn(s); const b = snap(s), now = Date.now(); s.tomb = s.tomb || {};
+    Object.keys(KEYS).forEach((kind) => (s[KEYS[kind]] || []).forEach((k) => { if (!a[k.id] || a[k.id][1] !== b[k.id][1]) { k.u = Math.max(now, (k.u || 0) + 1); delete s.tomb[k.id]; } }));
+    Object.keys(a).forEach((id) => { if (!b[id]) s.tomb[id] = { kind: a[id][0], u: now }; });
+    store.set('ia_life', s); listeners.forEach((f) => f(s)); return s;
+  };
 
   const CATS = [['morning', '🌅'], ['personal', '🪥'], ['health', '💊'], ['study', '📚'], ['work', '💼'], ['travel', '🚌'], ['household', '🧹'], ['shopping', '🛒'], ['communication', '📞'], ['rest', '😴'], ['other', '⭐']];
   const OLD = { '🌅': 'morning', '🍚': 'morning', '🪥': 'personal', '🚿': 'personal', '👕': 'personal', '💊': 'health', '📚': 'study', '🚌': 'travel', '🧹': 'household', '🛒': 'shopping', '📞': 'communication', '😴': 'rest' };
@@ -23,11 +33,13 @@
   /* does this task belong on this date? (daily, weekdays, weekends, chosen days, or a single date) */
   const appliesOn = (k, d = new Date()) => {
     const w = d.getDay();
+    if ((k.skip || []).includes(day(d))) return false;
     switch (k.repeat) {
       case 'daily': return true;
       case 'weekdays': return w >= 1 && w <= 5;
       case 'weekends': return w === 0 || w === 6;
       case 'custom': return (k.days || []).includes(w);
+      case 'weekly': return !!k.date && k.date <= day(d) && new Date(k.date + 'T12:00:00').getDay() === w;
       default: return k.date === day(d);
     }
   };
@@ -243,6 +255,7 @@
     });
   }
   IA.checkReminders = checkReminders;
+  IA.pl = { ld, update, day, appliesOn, uid, norm: (x) => String(x).trim().toLowerCase(), onChange: (f) => listeners.push(f), rerender: () => { if (IA.view === 'planner') renderAll(); }, KEYS };
   setInterval(() => { checkReminders(); if (day() !== lastDay) { lastDay = day(); if (IA.view === 'planner') renderAll(); } }, 15000);
 
   /* ---------- wiring ---------- */

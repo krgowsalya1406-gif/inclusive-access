@@ -30,6 +30,7 @@ app.use('/api/vision', express.json({ limit: '8mb' }));
 app.use('/api/feedback', express.json({ limit: '1.6mb' })); // optional screenshot
 app.use('/api/barriers', express.json({ limit: '1.2mb' })); // optional report photo (about 700 KB)
 app.use(['/api/learning', '/api/jobs/profile/resume'], express.json({ limit: '2.4mb' })); // a base64 file up to 1.5 MB
+app.use('/api/planner', express.json({ limit: '600kb' })); // the whole plan is sent in one sync
 app.use(express.json({ limit: '50kb' }));
 
 const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false });
@@ -62,6 +63,7 @@ app.use('/api/forum', require('./src/routes/forum'));
 app.use('/api/notifications', require('./src/routes/notifications'));
 app.use('/api/learning', require('./src/routes/learning'));
 app.use('/api/jobs', require('./src/routes/jobs'));
+app.use('/api/planner', require('./src/routes/planner'));
 
 // Health check for Render and uptime monitors: no secrets, no user data
 app.get('/api/health', async (req, res) => {

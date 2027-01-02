@@ -1439,14 +1439,19 @@
       <div class="pl-wrap">
         <div class="pl-main">
           <section class="pl-top" aria-labelledby="plGreet">
-            <div class="pl-top-l"><p class="pl-date" id="plDate"></p><h2 id="plGreet" class="pl-greet"></h2></div>
-            <button type="button" class="btn solid pl-add" id="plAddBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> <span data-i18n="pl_add_btn">Add task</span></button>
-            <div class="pl-prog">
-              <p class="pl-count" id="plCount"></p>
-              <progress id="plBarP" max="100" value="0" aria-labelledby="plProg"></progress>
-              <p id="plProg" class="pl-prog-t" role="status" aria-live="polite"></p>
+            <div class="pl-sky" id="plSky" data-phase="day">
+              <span class="pl-stars" aria-hidden="true"></span><span class="pl-cloud c1" aria-hidden="true"></span><span class="pl-cloud c2" aria-hidden="true"></span>
+              <span class="pl-orb" id="plOrb" aria-hidden="true"><span class="pl-orb-i" id="plOrbI">☀️</span></span>
+              <div class="pl-sky-t"><p class="pl-date" id="plDate"></p><h2 id="plGreet" class="pl-greet"></h2><p class="pl-motive" id="plMotive"></p></div>
             </div>
-            <p class="pl-motive" id="plMotive"></p>
+            <div class="pl-stats">
+              <div class="pl-prog">
+                <p class="pl-count" id="plCount"></p>
+                <progress id="plBarP" max="100" value="0" aria-labelledby="plProg"></progress>
+                <p id="plProg" class="pl-prog-t" role="status" aria-live="polite"></p>
+              </div>
+              <button type="button" class="btn solid pl-add" id="plAddBtn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> <span data-i18n="pl_add_btn">Add task</span></button>
+            </div>
             <p class="pl-sync meta" id="plSync" role="status" aria-live="polite"></p>
           </section>
 

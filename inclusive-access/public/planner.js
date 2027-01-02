@@ -74,6 +74,17 @@
   const say = (m) => { $('#plLive').textContent = ''; setTimeout(() => { $('#plLive').textContent = m; }, 30); };
 
   /* ---------- overview ---------- */
+  /* the sun (5 am to 7 pm) or moon (7 pm to 5 am) travels over the arch as the day goes */
+  function skyUpdate() {
+    const sky = $('#plSky'); if (!sky) return; const n = new Date(), m = n.getHours() * 60 + n.getMinutes();
+    const isDay = m >= 300 && m < 1140; let f = isDay ? (m - 300) / 840 : ((m >= 1140 ? m - 1140 : m + 300)) / 600;
+    f = Math.min(1, Math.max(0, f)); const a = Math.PI * (1 - f);
+    sky.dataset.phase = isDay ? (m < 420 || m >= 1020 ? 'dusk' : 'day') : 'night';
+    sky.style.setProperty('--ox', (50 + 43 * Math.cos(a)).toFixed(1) + '%'); sky.style.setProperty('--oy', (6 + 62 * Math.sin(a)).toFixed(1) + '%');
+    $('#plOrbI').textContent = isDay ? '☀️' : '🌙';
+  }
+  setInterval(() => { if (IA.view === 'planner') skyUpdate(); }, 60000);
+
   function renderOverview(list) {
     const today = day(), done = list.filter((k) => (k.done || {})[today]).length, n = list.length, pct = n ? Math.round(done / n * 100) : 0, h = new Date().getHours();
     $('#plDate').textContent = new Date().toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -81,6 +92,7 @@
     $('#plCount').innerHTML = `<span class="pl-big">${done}</span> <span class="pl-of">${esc(t('pl_of', { n }))}</span>`;
     $('#plBarP').value = pct; $('#plBarP').setAttribute('aria-valuetext', `${pct}%`);
     $('#plProg').textContent = !n ? t('pl_none_today') : done === n ? t('pl_all_done') : t('pl_done_n', { d: done, n }) + ` (${pct}%)`;
+    skyUpdate();
     $('#plMotive').textContent = t(!n ? 'pl_m_none' : done === n ? 'pl_m_all' : done === 0 ? 'pl_m_zero' : pct < 50 ? 'pl_m_low' : 'pl_m_high');
   }
 

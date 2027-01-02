@@ -11,7 +11,8 @@ const usable = (m) => /^gemini-/i.test(m) && !NOT_CHAT.test(m);
 
 const badUntil = new Map();        // model -> time until which it is tried last
 const noThinking = new Set();      // models that refuse the thinking setting
-const noSearch = new Set();        // models that refuse Google Search grounding
+const noSearch = new Set();
+const searchCool = new Map();    // model -> time until which Google Search grounding is skipped (its own quota ran out)        // models that refuse Google Search grounding
 const now = () => Date.now();
 
 function models() {
@@ -49,7 +50,7 @@ async function streamAnswer(opts) {
     if (gone.has(model)) continue;
     const left = totalMs - (now() - started);
     if (left < 4000) break;
-    const wantSearch = !!opts.search && !noSearch.has(model);
+    const wantSearch = !!opts.search && !noSearch.has(model) && !((searchCool.get(model) || 0) > now());
     const gen = { temperature: opts.temperature ?? 0.5, maxOutputTokens: opts.maxOut || 2048 };
     if (opts.json) gen.responseMimeType = 'application/json';
     if (!noThinking.has(model)) gen.thinkingConfig = { thinkingLevel: 'low' };
@@ -75,6 +76,7 @@ async function streamAnswer(opts) {
         if ([400, 403].includes(r.status) && wantSearch && /search|ground|tool/i.test(msg)) { noSearch.add(model); queue.unshift(model); continue; }
         if (r.status === 404) { gone.add(model); demote(model, 6 * 3600000); continue; }
         if ([401, 403].includes(r.status) || (r.status === 400 && /api key/i.test(msg))) throw new GeminiError('key', 'The Gemini API key on the server is not valid or is not allowed to use this service.', r.status);
+        if (r.status === 429 && wantSearch) { searchCool.set(model, now() + 10 * 60000); queue.unshift(model); continue; } // the grounding quota is separate and small: answer without it
         if ([429, 500, 502, 503, 504].includes(r.status)) { if (r.status === 429) run429++; demote(model); continue; }
         throw new GeminiError('service', 'The AI service rejected the request.', r.status);
       }

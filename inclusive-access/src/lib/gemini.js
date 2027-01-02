@@ -36,9 +36,15 @@ async function streamAnswer(opts) {
   let lastStatus = 0, lastMsg = '', blocked = false, sawEmpty = false;
   const queue = [...models(), ...models()]; // a second pass is the only retry
   const gone = new Set();
-  let guard = 0;
+  let guard = 0, run429 = 0, waited = false;
   while (queue.length && guard++ < 16) {
     if (opts.signal && opts.signal.aborted) throw new GeminiError('aborted', 'Stopped.');
+    // every model just said "quota": that is usually a per-minute limit, so wait a few seconds once before the second pass
+    if (run429 >= models().length && !waited && totalMs - (now() - started) > 15000) {
+      waited = true; run429 = 0;
+      await new Promise((res) => { const tm = setTimeout(res, 6000); if (opts.signal) opts.signal.addEventListener('abort', () => { clearTimeout(tm); res(); }, { once: true }); });
+      if (opts.signal && opts.signal.aborted) throw new GeminiError('aborted', 'Stopped.');
+    }
     const model = queue.shift();
     if (gone.has(model)) continue;
     const left = totalMs - (now() - started);
@@ -69,7 +75,7 @@ async function streamAnswer(opts) {
         if ([400, 403].includes(r.status) && wantSearch && /search|ground|tool/i.test(msg)) { noSearch.add(model); queue.unshift(model); continue; }
         if (r.status === 404) { gone.add(model); demote(model, 6 * 3600000); continue; }
         if ([401, 403].includes(r.status) || (r.status === 400 && /api key/i.test(msg))) throw new GeminiError('key', 'The Gemini API key on the server is not valid or is not allowed to use this service.', r.status);
-        if ([429, 500, 502, 503, 504].includes(r.status)) { demote(model); continue; }
+        if ([429, 500, 502, 503, 504].includes(r.status)) { if (r.status === 429) run429++; demote(model); continue; }
         throw new GeminiError('service', 'The AI service rejected the request.', r.status);
       }
       const decoder = new TextDecoder(); let buf = '';

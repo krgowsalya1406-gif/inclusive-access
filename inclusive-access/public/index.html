@@ -97,6 +97,9 @@
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-translate" viewBox="0 0 24 24"><path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5.5 7M12 6c-.5 3-3 6-7 8M13 20l4-9 4 9M14.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M19 16v4M17 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -1449,6 +1452,13 @@
 
           <section class="pl-today" aria-labelledby="plTodayT">
             <h2 id="plTodayT" class="pl-h" data-i18n="pl_today">Today</h2>
+            <div class="pl-tools" id="plTools" role="search">
+              <div class="pl-search"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><label class="sr" for="plQ" data-i18n="pl_search">Search tasks</label><input id="plQ" type="search" autocomplete="off" maxlength="60" data-i18n-ph="pl_search_ph" placeholder="Search tasks" /></div>
+              <select id="plFStat" aria-label="Show" data-fl="stat"></select>
+              <select id="plFCat" aria-label="Type" data-fl="cat"></select>
+              <select id="plFPrio" aria-label="Priority" data-fl="prio"></select>
+              <button type="button" class="btn ghost sm" id="plFClear" hidden data-i18n="pl_f_clear">Clear filters</button>
+            </div>
             <div id="plList" class="pl-sections"></div>
           </section>
         </div>
@@ -1491,7 +1501,7 @@
           <div class="pl-two">
             <div class="field"><label for="plTime" data-i18n="pl_time">Time (optional)</label><input id="plTime" type="time" /></div>
             <div class="field"><label for="plRepeat" data-i18n="pl_repeat">How often</label><select id="plRepeat">
-              <option value="once" data-i18n="pl_once">Today only</option><option value="daily" data-i18n="pl_daily">Every day</option>
+              <option value="once" data-i18n="pl_once">Today only</option><option value="daily" data-i18n="pl_daily">Every day</option><option value="weekly" data-i18n="pl_weekly">Every week (same day)</option>
               <option value="weekdays" data-i18n="pl_weekdays">Weekdays (Mon to Fri)</option><option value="weekends" data-i18n="pl_weekends">Weekends (Sat and Sun)</option>
               <option value="custom" data-i18n="pl_custom">Choose days</option></select></div>
           </div>
@@ -1499,6 +1509,21 @@
           <fieldset class="pl-fs"><legend data-i18n="pl_prio">Priority</legend><div id="plPrio" class="pl-prio"></div></fieldset>
           <div class="field"><label for="plNotes" data-i18n="pl_notes">Notes (optional)</label><textarea id="plNotes" rows="2" maxlength="200"></textarea></div>
           <div class="btn-row"><button class="btn solid" type="submit" id="plSave" data-i18n="pl_save">Save task</button><button type="button" class="btn ghost" id="plCancelEdit" hidden data-i18n="cancel">Cancel</button></div>
+        </form>
+      </dialog>
+
+      <dialog id="plMoreDlg" class="pl-dlg pl-sheet" aria-labelledby="plMoreT">
+        <div class="pl-dlg-h"><h2 id="plMoreT" class="pl-h"></h2><button type="button" class="pl-x" id="plMoreClose" aria-label="Cancel" data-i18n-aria="cancel"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div>
+        <div class="pl-sheet-b" id="plMoreBody"></div>
+      </dialog>
+      <dialog id="plMoveDlg" class="pl-dlg pl-sheet" aria-labelledby="plMoveT">
+        <div class="pl-dlg-h"><h2 id="plMoveT" class="pl-h" data-i18n="pl_resched">Reschedule</h2><button type="button" class="pl-x" id="plMoveClose" aria-label="Cancel" data-i18n-aria="cancel"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div>
+        <form id="plMoveForm" class="pl-sheet-b" novalidate>
+          <p class="meta" id="plMoveWhat"></p>
+          <div class="pl-two"><div class="field"><label for="plMoveDate" data-i18n="pl_date">Date</label><input id="plMoveDate" type="date" required /></div>
+          <div class="field"><label for="plMoveTime" data-i18n="pl_time">Time (optional)</label><input id="plMoveTime" type="time" /></div></div>
+          <p class="pl-err" id="plMoveErr" role="alert"></p>
+          <div class="btn-row"><button class="btn solid" type="submit" data-i18n="pl_resched_go">Move task</button><button type="button" class="btn ghost" id="plMoveCancel" data-i18n="cancel">Cancel</button></div>
         </form>
       </dialog>
       <p id="plLive" class="sr" role="status" aria-live="polite"></p>

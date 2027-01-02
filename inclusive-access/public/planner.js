@@ -27,6 +27,7 @@
   const OLD = { '🌅': 'morning', '🍚': 'morning', '🪥': 'personal', '🚿': 'personal', '👕': 'personal', '💊': 'health', '📚': 'study', '🚌': 'travel', '🧹': 'household', '🛒': 'shopping', '📞': 'communication', '😴': 'rest' };
   const catOf = (k) => k.cat || OLD[k.icon] || 'other';
   const iconOf = (k) => k.icon || (CATS.find((c) => c[0] === catOf(k)) || CATS[10])[1];
+  const MAXT = 150;
   const PRIO = [['low', '▽'], ['medium', '◆'], ['high', '▲']];
   const DAYS = [[1, 'mon'], [2, 'tue'], [3, 'wed'], [4, 'thu'], [5, 'fri'], [6, 'sat'], [0, 'sun']];
 
@@ -68,6 +69,8 @@
 
   /* ---------- state ---------- */
   let editId = null, tplKey = null, lastDay = day();
+  const flt = { q: '', stat: 'all', cat: 'all', prio: 'all' };
+  const filtering = () => !!(flt.q || flt.stat !== 'all' || flt.cat !== 'all' || flt.prio !== 'all');
   const say = (m) => { $('#plLive').textContent = ''; setTimeout(() => { $('#plLive').textContent = m; }, 30); };
 
   /* ---------- overview ---------- */
@@ -84,8 +87,9 @@
   /* ---------- the list ---------- */
   function taskHtml(k, today) {
     const d = !!(k.done || {})[today], p = k.prio || 'medium', pi = (PRIO.find((x) => x[0] === p) || PRIO[1])[1];
-    const rep = { daily: 'pl_daily', weekdays: 'pl_weekdays', weekends: 'pl_weekends', custom: 'pl_custom', once: 'pl_once' }[k.repeat] || 'pl_once';
+    const rep = { daily: 'pl_daily', weekdays: 'pl_weekdays', weekends: 'pl_weekends', weekly: 'pl_weekly', custom: 'pl_custom', once: 'pl_once' }[k.repeat] || 'pl_once';
     return `<li class="pl-task prio-${p}${d ? ' is-done' : ''}" data-id="${esc(k.id)}">
+      <button type="button" class="pl-grip" data-grip="${esc(k.id)}" aria-label="${esc(t('pl_reorder', { t: k.title }))}" title="${esc(t('pl_reorder_h'))}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grip"/></svg></button>
       <label class="pl-tick"><input type="checkbox" data-tick="${esc(k.id)}" ${d ? 'checked' : ''} /><span class="pl-box" aria-hidden="true"></span>
         <span class="pl-ic" aria-hidden="true">${esc(iconOf(k))}</span>
         <span class="pl-tt"><span class="pl-name">${esc(k.title)}</span>
@@ -94,21 +98,44 @@
         <span class="pl-tb">${k.time ? `<span class="pl-time">${esc(k.time)}</span>` : '<span class="pl-time pl-notime" aria-hidden="true"></span>'}
         <span class="pl-badge p-${p}"><span aria-hidden="true">${pi}</span> <span class="pl-bt">${esc(t('pl_p_' + p))}</span></span></span></label>
       <div class="pl-acts"><button type="button" class="pl-ib" data-edit="${esc(k.id)}" title="${esc(t('pl_edit'))}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span class="sr">${esc(t('pl_edit'))} ${esc(k.title)}</span></button>
-        <button type="button" class="pl-ib danger" data-deltask="${esc(k.id)}" title="${esc(t('pl_del'))}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="sr">${esc(t('pl_del'))} ${esc(k.title)}</span></button></div></li>`;
+        <button type="button" class="pl-ib danger" data-deltask="${esc(k.id)}" title="${esc(t('pl_del'))}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="sr">${esc(t('pl_del'))} ${esc(k.title)}</span></button>
+        <button type="button" class="pl-ib" data-more="${esc(k.id)}" title="${esc(t('pl_more'))}" aria-haspopup="dialog"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-more"/></svg><span class="sr">${esc(t('pl_more_for', { t: k.title }))}</span></button></div></li>`;
+  }
+  const passes = (k, today) => {
+    if (flt.q && !(k.title + ' ' + (k.notes || '')).toLowerCase().includes(flt.q.toLowerCase())) return false;
+    if (flt.cat !== 'all' && catOf(k) !== flt.cat) return false;
+    if (flt.prio !== 'all' && (k.prio || 'medium') !== flt.prio) return false;
+    const d = !!(k.done || {})[today];
+    if (flt.stat === 'todo' && d) return false;
+    if (flt.stat === 'done' && !d) return false;
+    return true;
+  };
+  const sortItems = (items) => { const pr = { high: 0, medium: 1, low: 2 }; return items.sort((a, b) => ((a.order > 0 ? 0 : 1) - (b.order > 0 ? 0 : 1)) || (a.order > 0 && b.order > 0 ? a.order - b.order : 0) || (a.time || '99:99').localeCompare(b.time || '99:99') || pr[a.prio || 'medium'] - pr[b.prio || 'medium']); };
+  function renderTools(n) {
+    $('#plTools').hidden = !ld().tasks.length;
+    const fill = (sel, opts, cur) => { const e = $(sel); const html = opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(''); if (e.dataset.h !== html) { e.innerHTML = html; e.dataset.h = html; } e.value = cur; };
+    fill('#plFStat', [['all', t('pl_f_all')], ['todo', t('pl_f_todo')], ['done', t('pl_f_done')]], flt.stat);
+    fill('#plFCat', [['all', t('pl_f_cats')], ...CATS.map(([id]) => [id, t('pl_c_' + id)])], flt.cat);
+    fill('#plFPrio', [['all', t('pl_f_prios')], ...PRIO.map(([id]) => [id, t('pl_p_' + id)])], flt.prio);
+    $('#plFClear').hidden = !filtering();
   }
   function renderList() {
-    const list = todays(), today = day();
-    const by = {}; list.forEach((k) => { (by[sectionOf(k)] = by[sectionOf(k)] || []).push(k); });
-    const pr = { high: 0, medium: 1, low: 2 };
+    const list = todays(), today = day(), shown = list.filter((k) => passes(k, today));
+    const by = {}; shown.forEach((k) => { (by[sectionOf(k)] = by[sectionOf(k)] || []).push(k); });
     let html = SECTIONS.map(([id]) => {
-      const items = (by[id] || []).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || pr[a.prio || 'medium'] - pr[b.prio || 'medium']);
+      const items = sortItems(by[id] || []);
       if (!items.length) return '';
       const dn = items.filter((k) => (k.done || {})[today]).length;
-      return `<section class="pl-sec" aria-labelledby="plS-${id}"><h3 id="plS-${id}" class="pl-sec-h"><span class="pl-sec-ic" aria-hidden="true">${{ morning: '🌅', afternoon: '☀️', evening: '🌇', night: '🌙', anytime: '🕒' }[id]}</span> ${esc(t('pl_s_' + id))} <span class="pl-sec-n">${dn}/${items.length}</span></h3><ul class="pl-tasks">${items.map((k) => taskHtml(k, today)).join('')}</ul></section>`;
+      return `<section class="pl-sec" aria-labelledby="plS-${id}"><h3 id="plS-${id}" class="pl-sec-h"><span class="pl-sec-ic" aria-hidden="true">${{ morning: '🌅', afternoon: '☀️', evening: '🌇', night: '🌙', anytime: '🕒' }[id]}</span> ${esc(t('pl_s_' + id))} <span class="pl-sec-n">${dn}/${items.length}</span></h3><ul class="pl-tasks" data-sec="${id}">${items.map((k) => taskHtml(k, today)).join('')}</ul></section>`;
     }).join('');
-    if (!html) html = `<div class="pl-empty"><p class="pl-empty-ic" aria-hidden="true">🗓️</p><h3>${esc(t('pl_empty_h'))}</h3><p>${esc(t('pl_empty_p'))}</p><div class="btn-row"><button type="button" class="btn solid" data-empty-add>${esc(t('pl_add_btn'))}</button></div></div>`;
-    $('#plList').innerHTML = html; renderOverview(list);
+    if (!html && list.length && filtering()) html = `<div class="pl-empty"><p class="pl-empty-ic" aria-hidden="true">🔍</p><h3>${esc(t('pl_nomatch_h'))}</h3><p>${esc(t('pl_nomatch_p'))}</p><div class="btn-row"><button type="button" class="btn solid" data-clear-filters>${esc(t('pl_f_clear'))}</button></div></div>`;
+    else if (!html) html = `<div class="pl-empty"><p class="pl-empty-ic" aria-hidden="true">🗓️</p><h3>${esc(t('pl_empty_h'))}</h3><p>${esc(t('pl_empty_p'))}</p><div class="btn-row"><button type="button" class="btn solid" data-empty-add>${esc(t('pl_add_btn'))}</button></div></div>`;
+    $('#plList').innerHTML = html; renderTools(); renderOverview(list);
   }
+  $('#plQ').addEventListener('input', () => { flt.q = $('#plQ').value.trim(); renderList(); });
+  $$('#plTools select').forEach((e) => e.addEventListener('change', () => { flt[e.dataset.fl] = e.value; renderList(); }));
+  const clearFilters = () => { Object.assign(flt, { q: '', stat: 'all', cat: 'all', prio: 'all' }); $('#plQ').value = ''; renderList(); say(t('pl_f_cleared')); };
+  $('#plFClear').onclick = () => { clearFilters(); $('#plQ').focus(); };
 
   /* ---------- the form ---------- */
   function buildForm() {
@@ -139,23 +166,25 @@
   $('#plRepeat').addEventListener('change', () => { $('#plDaysFs').hidden = $('#plRepeat').value !== 'custom'; });
   $('#plAddBtn').onclick = () => { resetForm(); focusForm(); };
   $('#plCancelEdit').onclick = () => { resetForm(); closeForm(); };
+  async function delTask(k, from) {
+    if (!(await IA.confirmDlg(t('pl_del_q', { t: k.title })))) { if (from) from.focus(); return; }
+    update((s) => { s.tasks = s.tasks.filter((x) => x.id !== k.id); }); if (editId === k.id) resetForm();
+    renderList(); toast(t('pl_deleted')); say(t('pl_deleted')); const h = $('#plTodayT'); h.tabIndex = -1; h.focus();
+  }
+  function startEdit(k) {
+    resetForm(); editId = k.id; $('#plTitle').value = k.title; $('#plTime').value = k.time || ''; $('#plRepeat').value = ['once', 'daily', 'weekly', 'weekdays', 'weekends', 'custom'].includes(k.repeat) ? k.repeat : 'once';
+    $('#plDaysFs').hidden = k.repeat !== 'custom'; $$('input[name="plDay"]').forEach((c) => { c.checked = (k.days || []).includes(Number(c.value)); });
+    const c = document.querySelector(`input[name="plCat"][value="${catOf(k)}"]`); if (c) c.checked = true;
+    const pr = document.querySelector(`input[name="plPr"][value="${k.prio || 'medium'}"]`); if (pr) pr.checked = true;
+    $('#plNotes').value = k.notes || ''; $('#plFormT').textContent = t('pl_edit_h'); $('#plSave').textContent = t('pl_save_changes'); $('#plCancelEdit').hidden = false; $('#plFormCard').classList.add('is-edit'); focusForm();
+  }
   $('#plList').addEventListener('click', async (e) => {
     const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-deltask]');
     if (e.target.closest('[data-empty-add]')) { resetForm(); focusForm(); return; }
-    if (ed) {
-      const k = ld().tasks.find((x) => x.id === ed.dataset.edit); if (!k) return;
-      resetForm(); editId = k.id; $('#plTitle').value = k.title; $('#plTime').value = k.time || ''; $('#plRepeat').value = k.repeat === 'daily' || k.repeat === 'once' || ['weekdays', 'weekends', 'custom'].includes(k.repeat) ? k.repeat : 'once';
-      $('#plDaysFs').hidden = k.repeat !== 'custom'; $$('input[name="plDay"]').forEach((c) => { c.checked = (k.days || []).includes(Number(c.value)); });
-      const c = document.querySelector(`input[name="plCat"][value="${catOf(k)}"]`); if (c) c.checked = true;
-      const p = document.querySelector(`input[name="plPr"][value="${k.prio || 'medium'}"]`); if (p) p.checked = true;
-      $('#plNotes').value = k.notes || ''; $('#plFormT').textContent = t('pl_edit_h'); $('#plSave').textContent = t('pl_save_changes'); $('#plCancelEdit').hidden = false; $('#plFormCard').classList.add('is-edit'); focusForm();
-    }
-    if (dl) {
-      const k = ld().tasks.find((x) => x.id === dl.dataset.deltask); if (!k) return;
-      if (!(await IA.confirmDlg(t('pl_del_q', { t: k.title })))) { dl.focus(); return; }
-      update((s) => { s.tasks = s.tasks.filter((x) => x.id !== k.id); }); if (editId === k.id) resetForm();
-      renderList(); toast(t('pl_deleted')); say(t('pl_deleted')); const h = $('#plTodayT'); h.tabIndex = -1; h.focus();
-    }
+    if (ed) { const k = ld().tasks.find((x) => x.id === ed.dataset.edit); if (k) startEdit(k); }
+    if (e.target.closest('[data-clear-filters]')) { clearFilters(); $('#plQ').focus(); return; }
+    const mo = e.target.closest('[data-more]'); if (mo) { openMore(mo.dataset.more, mo); return; }
+    if (dl) { const k = ld().tasks.find((x) => x.id === dl.dataset.deltask); if (k) await delTask(k, dl); }
   });
   $('#plList').addEventListener('change', (e) => {
     const tk = e.target.closest('[data-tick]'); if (!tk) return; const id = tk.dataset.tick, on = tk.checked; let title = '';
@@ -171,15 +200,97 @@
     if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { toast(t('pl_e_time')); $('#plTime').focus(); return; }
     const s0 = ld();
     if (s0.tasks.some((k) => k.id !== editId && k.title.toLowerCase() === title.toLowerCase() && (k.time || '') === time && k.repeat === repeat)) { $('#plTitleErr').textContent = t('pl_e_dup'); $('#plTitle').setAttribute('aria-invalid', 'true'); $('#plTitle').focus(); return; }
-    if (!editId && s0.tasks.length >= 80) { $('#plTitleErr').textContent = t('em_max'); $('#plTitle').focus(); return; }
+    if (!editId && s0.tasks.length >= MAXT) { $('#plTitleErr').textContent = t('em_max'); $('#plTitle').focus(); return; }
     const cat = val('plCat') || 'other', rec = { title: title.slice(0, 80), cat, icon: (CATS.find((c) => c[0] === cat) || CATS[10])[1], time, repeat, days: repeat === 'custom' ? days.sort() : [], prio: val('plPr') || 'medium', notes: $('#plNotes').value.trim().slice(0, 200) };
     const was = editId;
     update((s) => {
-      if (was) { const k = s.tasks.find((x) => x.id === was); if (k) { if (rec.repeat === 'once' && k.repeat !== 'once') k.date = day(); Object.assign(k, rec); } }
+      if (was) { const k = s.tasks.find((x) => x.id === was); if (k) { if ((rec.repeat === 'once' && k.repeat !== 'once') || (rec.repeat === 'weekly' && k.repeat !== 'weekly')) k.date = day(); Object.assign(k, rec); } }
       else s.tasks.push({ id: uid(), done: {}, date: day(), ...rec });
     });
     resetForm(); renderList(); closeForm(false); toast(t(was ? 'pl_saved' : 'pl_added')); say(t(was ? 'pl_saved' : 'pl_added'));
     const n = was && document.querySelector(`[data-edit="${was}"]`); if (n) n.focus(); else $('#plAddBtn').focus();
+  });
+
+  /* ---------- task actions: duplicate, reschedule, skip today, reorder ---------- */
+  const openDlg = (d) => { if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); } };
+  const closeDlg = (d) => { if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } };
+  const fmtDate = (ds) => new Date(ds + 'T12:00:00').toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' });
+  let moreFor = null, moreBtn = null, moveCtx = null;
+  const sectionIds = (k) => sortItems(todays().filter((x) => sectionOf(x) === sectionOf(k))).map((x) => x.id);
+  function openMore(id, btn, on = day()) {
+    const k = ld().tasks.find((x) => x.id === id); if (!k) return; moreFor = id; moreBtn = btn; moveCtx = { on };
+    const ids = sectionIds(k), i = ids.indexOf(id), acts = [['edit', 'i-edit', t('pl_edit')], ['dup', 'i-copy', t('pl_dup_task')], ['resched', 'i-calendar', t('pl_resched')]];
+    if (k.repeat !== 'once') acts.push(['skip', 'i-x', t('pl_skip_today')]);
+    if (appliesOn(k)) { if (i > 0) acts.push(['up', 'i-grip', t('pl_up')]); if (i >= 0 && i < ids.length - 1) acts.push(['down', 'i-grip', t('pl_down')]); }
+    acts.push(['del', 'i-trash', t('pl_del')]);
+    $('#plMoreT').textContent = k.title;
+    $('#plMoreBody').innerHTML = acts.map(([a, ic, l]) => `<button type="button" class="btn ghost pl-act${a === 'del' ? ' danger' : ''}" data-act="${a}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#${ic}"/></svg> ${esc(l)}</button>`).join('');
+    openDlg($('#plMoreDlg')); const f = $('#plMoreBody button'); if (f) f.focus();
+  }
+  const closeMore = (back = true) => { closeDlg($('#plMoreDlg')); if (back && moreBtn && document.contains(moreBtn)) moreBtn.focus(); };
+  $('#plMoreClose').onclick = () => closeMore();
+  $('#plMoreDlg').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeMore(); });
+  $('#plMoreBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return; const id = moreFor, a = b.dataset.act, on = moveCtx.on;
+    const k = ld().tasks.find((x) => x.id === id); if (!k) return closeMore(false);
+    if (a === 'edit') { closeMore(false); startEdit(k); }
+    else if (a === 'dup') {
+      closeMore(false); const have = new Set(ld().tasks.map((x) => norm(x.title)));
+      if (ld().tasks.length >= MAXT) { toast(t('em_max')); return; }
+      let title = `${k.title.slice(0, 70)} ${t('pl_copy')}`, n = 2; while (have.has(norm(title))) title = `${k.title.slice(0, 66)} ${t('pl_copy')} ${n++}`;
+      const nid = uid(); update((s) => { s.tasks.push({ ...JSON.parse(JSON.stringify(k)), id: nid, title, done: {}, skip: [], order: 0, u: 0, su: 0 }); });
+      renderList(); toast(t('pl_duplicated')); say(t('pl_duplicated')); startEdit(ld().tasks.find((x) => x.id === nid));
+    } else if (a === 'resched') { closeMore(false); openMove(k, on); }
+    else if (a === 'skip') { closeMore(false); update((s) => { const x = s.tasks.find((y) => y.id === id); if (x) x.skip = [...new Set([...(x.skip || []), on])].slice(-200); }); renderList(); toast(t('pl_skipped')); say(t('pl_skipped')); IA.pl.afterChange && IA.pl.afterChange(); }
+    else if (a === 'up' || a === 'down') { const ids = sectionIds(k), i = ids.indexOf(id), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; closeMore(false); reorder(ids); renderList(); const g = document.querySelector(`[data-more="${id}"]`); if (g) g.focus(); say(t('pl_order_saved')); }
+    else if (a === 'del') { closeMore(false); const dl = document.querySelector(`[data-deltask="${id}"]`); if (dl) dl.click(); else delTask(k); }
+  });
+  function reorder(ids) { update((s) => { ids.forEach((id, i) => { const x = s.tasks.find((y) => y.id === id); if (x) x.order = i + 1; }); }); }
+  /* reschedule */
+  function openMove(k, on) {
+    moveCtx = { id: k.id, on }; $('#plMoveErr').textContent = '';
+    $('#plMoveWhat').textContent = k.repeat === 'once' ? t('pl_resched_once', { t: k.title }) : t('pl_resched_rec', { t: k.title, d: fmtDate(on) });
+    $('#plMoveDate').value = k.repeat === 'once' ? (k.date || on) : on; $('#plMoveTime').value = k.time || ''; $('#plMoveDate').min = day();
+    openDlg($('#plMoveDlg')); $('#plMoveDate').focus();
+  }
+  const closeMove = () => { closeDlg($('#plMoveDlg')); if (moreBtn && document.contains(moreBtn)) moreBtn.focus(); };
+  $('#plMoveClose').onclick = closeMove; $('#plMoveCancel').onclick = closeMove;
+  $('#plMoveDlg').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeMove(); });
+  $('#plMoveForm').addEventListener('submit', (e) => {
+    e.preventDefault(); const date = $('#plMoveDate').value, time = $('#plMoveTime').value, k = ld().tasks.find((x) => x.id === moveCtx.id); if (!k) return closeMove();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $('#plMoveErr').textContent = t('pl_e_date'); $('#plMoveDate').focus(); return; }
+    if (date < day()) { $('#plMoveErr').textContent = t('pl_e_past'); $('#plMoveDate').focus(); return; }
+    if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { $('#plMoveErr').textContent = t('pl_e_time'); $('#plMoveTime').focus(); return; }
+    update((s) => {
+      const x = s.tasks.find((y) => y.id === k.id); if (!x) return;
+      if (x.repeat === 'once') { x.date = date; x.time = time; x.done = {}; }
+      else { x.skip = [...new Set([...(x.skip || []), moveCtx.on])].slice(-200); s.tasks.push({ id: uid(), title: x.title, cat: x.cat, icon: x.icon, time, repeat: 'once', days: [], prio: x.prio, notes: x.notes || '', date, done: {}, skip: [], order: 0 }); }
+    });
+    closeDlg($('#plMoveDlg')); renderList(); const m = t('pl_moved', { d: fmtDate(date) }); toast(m); say(m); IA.pl.afterChange && IA.pl.afterChange();
+    const h = $('#plTodayT'); h.tabIndex = -1; h.focus();
+  });
+  /* drag to reorder (mouse, finger, or the arrow keys on the handle) */
+  let drag = null;
+  $('#plList').addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('[data-grip]'); if (!g || (e.button && e.button !== 0)) return; const li = g.closest('li'), ul = li.parentElement;
+    drag = { li, ul, g, start: [...ul.children].map((x) => x.dataset.id).join() }; li.classList.add('is-drag'); try { g.setPointerCapture(e.pointerId); } catch { /* ignore */ } e.preventDefault();
+  });
+  $('#plList').addEventListener('pointermove', (e) => {
+    if (!drag) return; const items = [...drag.ul.children].filter((x) => x !== drag.li);
+    const over = items.find((x) => { const r = x.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom; });
+    if (over) { const r = over.getBoundingClientRect(); drag.ul.insertBefore(drag.li, e.clientY < r.top + r.height / 2 ? over : over.nextSibling); }
+  });
+  const endDrag = () => {
+    if (!drag) return; const { li, ul, start } = drag; drag = null; li.classList.remove('is-drag');
+    const ids = [...ul.children].map((x) => x.dataset.id);
+    if (ids.join() !== start) { reorder(ids); say(t('pl_order_saved')); toast(t('pl_order_saved')); }
+    renderList(); const g = document.querySelector(`[data-grip="${li.dataset.id}"]`); if (g) g.focus();
+  };
+  $('#plList').addEventListener('pointerup', endDrag); $('#plList').addEventListener('pointercancel', endDrag);
+  $('#plList').addEventListener('keydown', (e) => {
+    const g = e.target.closest('[data-grip]'); if (!g || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault();
+    const li = g.closest('li'), ids = [...li.parentElement.children].map((x) => x.dataset.id), i = ids.indexOf(li.dataset.id), j = e.key === 'ArrowUp' ? i - 1 : i + 1;
+    if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; reorder(ids); renderList(); const n = document.querySelector(`[data-grip="${li.dataset.id}"]`); if (n) n.focus(); say(t('pl_order_saved'));
   });
 
   /* ---------- routines ---------- */
@@ -206,7 +317,7 @@
     update((s) => {
       const have = new Set(s.tasks.map((k) => norm(k.title)));
       pick.forEach((i) => { const [cat, title, time, prio] = r.tasks[i];
-        if (have.has(norm(title))) return; if (s.tasks.length >= 80) { full = true; return; }
+        if (have.has(norm(title))) return; if (s.tasks.length >= MAXT) { full = true; return; }
         have.add(norm(title)); added++; s.tasks.push({ id: uid(), done: {}, date: day(), title, cat, icon: (CATS.find((c) => c[0] === cat) || CATS[10])[1], time, repeat: r.repeat, days: [], prio, notes: '' }); });
     });
     tplKey = null; $('#plTplPrev').hidden = true; renderTplGrid(); renderList();
@@ -255,7 +366,7 @@
     });
   }
   IA.checkReminders = checkReminders;
-  IA.pl = { ld, update, day, appliesOn, uid, norm: (x) => String(x).trim().toLowerCase(), onChange: (f) => listeners.push(f), rerender: () => { if (IA.view === 'planner') renderAll(); }, KEYS };
+  IA.pl = { openMore, ld, update, day, appliesOn, uid, norm: (x) => String(x).trim().toLowerCase(), onChange: (f) => listeners.push(f), rerender: () => { if (IA.view === 'planner') renderAll(); }, KEYS };
   setInterval(() => { checkReminders(); if (day() !== lastDay) { lastDay = day(); if (IA.view === 'planner') renderAll(); } }, 15000);
 
   /* ---------- wiring ---------- */

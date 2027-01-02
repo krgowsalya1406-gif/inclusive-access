@@ -51,8 +51,6 @@ const EMAIL = 't' + Date.now() + '@x.com';
   r = await call('/api/saved', {}, token); assert.strictEqual(r.data.resources.length, 0);
 
   r = await call('/api/feedback', { method: 'POST', body: { message: 'Please add more services' } }); assert.strictEqual(r.status, 201);
-  r = await call('/api/ai/chat', { method: 'POST', body: { message: 'scholarship for students', lang: 'ta' } });
-  assert.strictEqual(r.status, 200); assert.ok(r.data.reply);
 
   // ---- local Tamil Nadu / Kanyakumari entries
   r = await call('/api/resources?state=Tamil%20Nadu&q=Kanyakumari');
@@ -101,11 +99,9 @@ const EMAIL = 't' + Date.now() + '@x.com';
   r = await call('/api/auth/login', { method: 'POST', body: { email: EMAIL2, password: 'password1' } }); assert.strictEqual(r.status, 401, 'old password rejected');
   r = await call('/api/auth/login', { method: 'POST', body: { email: EMAIL2, password: 'brandnew123' } }); assert.strictEqual(r.status, 200, 'new password accepted');
 
-  // --- assistant without an AI key: site questions get page links, simplify says what it can do
-  r = await call('/api/ai/chat', { method: 'POST', body: { message: 'What can this website do?', lang: 'en' } });
-  assert.ok(r.data.links.includes('settings') && r.data.links.includes('checker') && r.data.ai === false, 'site question gets links');
-  r = await call('/api/ai/chat', { method: 'POST', body: { message: 'How do I change the text size?', lang: 'en' } });
-  assert.ok(r.data.links.includes('settings'), 'settings link for text size');
+  // --- the AI assistant chat is gone; only the helper modes (simplify, form, steps, translate) remain
+  r = await call('/api/ai/chat', { method: 'POST', body: { message: 'Hello', lang: 'en' } }); assert.strictEqual(r.status, 400, 'chat is removed');
+  r = await call('/api/ai/chat/stream', { method: 'POST', body: { message: 'Hello' } }); assert.strictEqual(r.status, 404, 'stream route is removed');
   r = await call('/api/ai/chat', { method: 'POST', body: { mode: 'simplify', message: 'First sentence here. Second one follows.', lang: 'en' } });
   assert.strictEqual(r.data.reply, 'First sentence here.\nSecond one follows.'); assert.ok(r.data.note);
   r = await call('/api/ai/chat', { method: 'POST', body: { mode: 'simplify', message: '  ' } }); assert.strictEqual(r.status, 400);

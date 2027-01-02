@@ -1,9 +1,9 @@
 /* Service worker: makes the app installable and usable offline.
    - App files: network first, cached copy when offline (so new deploys show up straight away).
    - Directory API (public data only): network first, cached copy when offline.
-   - Login, saved items and the assistant are never cached. */
-const VERSION = 'ia-v79';
-const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/formguardian.js', '/i18n-forms.js', '/i18n-captions.js','/life.js', '/activity.js', '/checker-meta.js', '/checker.js', '/i18n-checker.js', '/alerts.js', '/i18n-alerts.js', '/bridge-data.js', '/bridge.js', '/i18n-bridge.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n-planner.js', '/planner.js', '/i18n-routes.js', '/routes.js', '/i18n-speech.js', '/i18n-notify.js', '/i18n-activity.js', '/i18n-reader.js', '/i18n-assistant.js', '/assistant.js', '/speech-ui.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+   - Login, saved items and the AI features are never cached. */
+const VERSION = 'ia-v80';
+const SHELL = ['/', '/styles.css', '/theme-init.js', '/app.js', '/tools.js', '/modules.js', '/formguardian.js', '/i18n-forms.js', '/i18n-captions.js','/life.js', '/activity.js', '/checker-meta.js', '/checker.js', '/i18n-checker.js', '/alerts.js', '/i18n-alerts.js', '/bridge-data.js', '/bridge.js', '/i18n-bridge.js', '/schemes.js', '/hubs.js', '/emergency.js', '/i18n-emergency.js', '/i18n-life.js', '/i18n-planner.js', '/planner.js', '/i18n-routes.js', '/routes.js', '/i18n-speech.js', '/i18n-notify.js', '/i18n-activity.js', '/i18n-reader.js', '/speech-ui.js', '/i18n.js', '/i18n-tools.js', '/i18n-modules.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
 const API_WARM = ['/api/resources', '/api/resources/states'];
 
 self.addEventListener('install', (e) => {
@@ -49,6 +49,6 @@ self.addEventListener('fetch', (e) => {
     const fallback = url.pathname === '/api/resources/states' ? '/api/resources/states' : '/api/resources';
     return e.respondWith(networkFirst(req, fallback));
   }
-  if (url.pathname.startsWith('/api/')) return; // never cache accounts, saved items or the assistant
+  if (url.pathname.startsWith('/api/')) return; // never cache accounts, saved items or AI answers
   e.respondWith(networkFirst(req, req.mode === 'navigate' ? '/' : null));
 });

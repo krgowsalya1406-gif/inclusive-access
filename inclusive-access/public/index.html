@@ -220,46 +220,6 @@
     </div>
 
     <!-- ================= AI ASSISTANT ================= -->
-    <div class="view" id="view-assistant" data-view="assistant" hidden>
-      <header class="page-head ast-head">
-        <span class="ast-hico" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
-        <div><h1 id="h-assistant" tabindex="-1" data-i18n="nav_assistant">AI assistant</h1>
-          <p class="lead small" data-i18n="ast_lead">Ask about schemes, jobs, scholarships and rights, learn how to use this site, or turn difficult text into simple words.</p></div>
-      </header>
-      <div class="ast-wrap" id="assistant">
-        <!-- ===== Simplify difficult text ===== -->
-        <section class="ast-card ast-simp" id="astSimpPanel">
-          <div class="ast-bar">
-            <span class="ast-ci" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-book"/></svg></span>
-            <div class="ast-bar-t"><h2 id="simpTitle" data-i18n="as_simp_h">Simplify Difficult Text</h2><p class="ast-state" data-i18n="as_simp_lead">Paste a letter, form or notice. The assistant rewrites it in short sentences and everyday words, keeping the meaning.</p></div>
-          </div>
-          <div class="field"><label for="simpIn" data-i18n="as_in">Text to simplify</label>
-            <textarea id="simpIn" class="ast-ta" rows="8" maxlength="4000" data-i18n-ph="as_in_ph" placeholder="Paste or type the difficult text here…"></textarea></div>
-          <div class="ast-simp-row">
-            <button type="button" class="btn ghost large" id="simpPaste"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span data-i18n="as_paste">Paste text</span></button>
-            <button type="button" class="btn ghost large danger" id="simpClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="as_clear">Clear text</span></button>
-            <span id="simpCount" class="hint" aria-hidden="true"></span>
-          </div>
-          <fieldset class="ast-langs"><legend data-i18n="as_lang">Language of the simple version</legend>
-            <label class="rd-opt"><input type="radio" name="simpLang" value="en" /><span data-i18n="as_l_en">English</span></label>
-            <label class="rd-opt"><input type="radio" name="simpLang" value="ta" /><span data-i18n="as_l_ta">Tamil</span></label>
-            <label class="rd-opt"><input type="radio" name="simpLang" value="hi" /><span data-i18n="as_l_hi">Hindi</span></label>
-          </fieldset>
-          <button type="button" class="btn solid large ast-go" id="simpGo"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg><span data-i18n="as_go">Simplify Text</span></button>
-          <p id="simpStatus" class="rd-status" role="status" aria-live="polite" data-kind="info"></p>
-          <div class="ast-out" aria-labelledby="simpOutH">
-            <h3 id="simpOutH" data-i18n="as_out_h">Simple Version</h3>
-            <div class="ast-cmp" role="group" aria-label="Original and simple version side by side" data-i18n-aria="as_compare">
-              <div class="ast-cmp-c"><h4 id="simpOrigH" data-i18n="as_orig_h">Original text</h4><div id="simpOrig" class="ast-orig" tabindex="0" role="region" aria-labelledby="simpOrigH" data-ph="1" data-i18n="as_orig_ph">Your original text appears here after you press Simplify Text.</div></div>
-              <div class="ast-cmp-c ast-cmp-simple"><h4><label for="simpOut" data-i18n="as_out_h">Simple Version</label></h4><textarea id="simpOut" class="ast-ta" rows="8" readonly aria-live="polite" data-i18n-ph="as_out_ph" placeholder="The simple version appears here."></textarea></div>
-            </div>
-            <p class="hint" data-i18n="as_check">Check important dates, amounts and names against the original before you act.</p>
-            <div class="rd-tools"><button type="button" class="btn solid large" id="simpListen"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-speaker"/></svg><span data-i18n="listen">Listen</span></button><button type="button" class="btn ghost large" id="simpCopy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span data-i18n="copy">Copy</span></button></div>
-          </div>
-        </section>
-      </div>
-    </div>
-
     <!-- ================= SPEECH TOOLS ================= -->
     <div class="view" id="view-speech" data-view="speech" hidden>
       <header class="page-head"><h1 id="h-speech" tabindex="-1" data-i18n="nav_speech">Speech tools</h1>
@@ -380,7 +340,7 @@
         </div>
         <div class="panel set-card" id="lang-settings" aria-labelledby="setLang">
           <h2 id="setLang" data-i18n="set_lang">Language</h2>
-          <p class="hint" data-i18n="lang_hint">Changes the whole site, the assistant's answers, voice commands and reading voice.</p>
+          <p class="hint" data-i18n="lang_hint">Changes the whole site, voice commands and reading voice.</p>
           <div class="field"><label for="langSel2" data-i18n="language">Language</label><select id="langSel2"></select></div>
         </div>
       </section>
@@ -544,7 +504,6 @@
           <li class="tool-card" data-keywords="guardian"><span class="tool-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-form"/></svg></span><h3 id="tc-forms" data-i18n="nav_forms">Form Guardian</h3><p data-i18n="tool_forms">Scan a form, get every question explained in plain words, and be guided one step at a time.</p><span class="svc-chip" data-needs="ai"></span><a class="btn solid tool-open" href="#/forms" data-route="forms" aria-describedby="tc-forms"><span data-i18n="open">Open</span></a></li>
           <li class="tool-card" data-keywords="schedule reminder"><span class="tool-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg></span><h3 id="tc-planner" data-i18n="nav_planner">Daily Planner</h3><p data-i18n="tool_planner">Plan your day and keep reminders in one place.</p><span class="svc-chip" data-needs="none"></span><a class="btn solid tool-open" href="#/planner" data-route="planner" aria-describedby="tc-planner"><span data-i18n="open">Open</span></a></li>
           <li class="tool-card" data-keywords="shopping guide"><span class="tool-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-list"/></svg></span><h3 id="tc-living" data-i18n="nav_living">Independent Living</h3><p data-i18n="tool_living">Shopping lists and step-by-step guides for everyday tasks.</p><span class="svc-chip" data-needs="none"></span><a class="btn solid tool-open" href="#/living" data-route="living" aria-describedby="tc-living"><span data-i18n="open">Open</span></a></li>
-          <li class="tool-card" data-keywords=""><span class="tool-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg></span><h3 id="tc-assistant" data-i18n="nav_assistant">AI assistant</h3><p data-i18n="tool_assistant">Ask about courses, jobs and schemes, or have text simplified.</p><span class="svc-chip" data-needs="ai-optional"></span><a class="btn solid tool-open" href="#/assistant" data-route="assistant" aria-describedby="tc-assistant"><span data-i18n="open">Open</span></a></li>
         </ul>
         </section>
         </div>
@@ -1871,7 +1830,6 @@
   <script src="i18n-notify.js"></script>
   <script src="i18n-activity.js"></script>
   <script src="i18n-reader.js"></script>
-  <script src="i18n-assistant.js"></script>
   <script src="i18n-checker.js"></script>
   <script src="i18n-emergency.js"></script>
   <script src="i18n-alerts.js"></script>
@@ -1885,7 +1843,6 @@
   <script src="formguardian.js"></script>
   <script src="life.js"></script>
   <script src="activity.js"></script>
-  <script src="assistant.js"></script>
   <script src="checker-meta.js"></script>
   <script src="checker.js"></script>
   <script src="planner.js"></script>

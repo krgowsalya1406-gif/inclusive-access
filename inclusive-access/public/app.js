@@ -309,8 +309,6 @@
     } catch (e) { toast(e.message); }
   }
 
-  /* ---------- assistant (the page itself lives in assistant.js) ---------- */
-  const ask = (text) => (window.IAAssistant ? window.IAAssistant.ask(text) : undefined);
   document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) navigate(g.dataset.go); });
 
   /* ---------- auth ---------- */
@@ -388,7 +386,7 @@
   const voiceBtn = $('#voiceBtn');
   let rec = null, listening = false, wantListening = false, quickEnds = 0, sessionStart = 0, voiceFatal = false;
   /* ---------- pages (hash routes like #/settings) and in-page anchors (#hub) ---------- */
-  const VIEWS = ['home', 'tools', 'assistant', 'speech', 'settings', 'image', 'checker', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin', 'emergency', 'planner', 'living', 'alerts', 'captions', 'schemes', 'notifications', 'learning', 'jobs'];
+  const VIEWS = ['home', 'tools', 'speech', 'settings', 'image', 'checker', 'profile', 'forms', 'reader', 'smart', 'bridge', 'passport', 'routes', 'activity', 'admin', 'emergency', 'planner', 'living', 'alerts', 'captions', 'schemes', 'notifications', 'learning', 'jobs'];
   let currentView = 'home';
   const viewTitle = (v) => (v === 'home' ? t('hero_title') : t('nav_' + v)) + ' - Inclusive Access';
   function showView(name) {
@@ -466,7 +464,6 @@
       [/रोज़गार|रोजगार|नौकरी|काम/, () => catTab('employment')],
       [/सरकारी|योजना|सेवा/, () => catTab('services')],
       [/जानकारी|अधिकार/, () => catTab('information')],
-      [/सहायक|असिस्टेंट|पूछ/, () => { go('assistant'); $('#simpIn').focus(); }],
       [/सहेज/, () => go('saved')],
       [/होम|ऊपर|शुरू/, () => go('top')],
       [/पेज.*पढ़|पढ़.*पेज|पढ़कर सुनाओ|पढ़ो/, () => $('#readPageBtn').click()],
@@ -485,7 +482,6 @@
       [/வேலை|வேலைவாய்ப்பு/, () => catTab('employment')],
       [/அரசு|திட்டம்|சேவை/, () => catTab('services')],
       [/தகவல்|உரிமை/, () => catTab('information')],
-      [/உதவியாளர்|கேள்/, () => { go('assistant'); $('#simpIn').focus(); }],
       [/சேமித்த|சேமி/, () => go('saved')],
       [/முகப்பு|மேலே/, () => go('top')],
       [/பக்கத்தைப் படி|பக்கத்தை படி|படித்துக் காட்டு|படி/, () => $('#readPageBtn').click()],
@@ -537,24 +533,20 @@
       [/(go to|open|show).*(employment|job|work)/, () => catTab('employment')],
       [/(go to|open|show).*(service|scheme|government)/, () => catTab('services')],
       [/(go to|open|show).*(information|rights)/, () => catTab('information')],
-      [/(go to|open).*(assistant|chat|ask)/, () => { go('assistant'); $('#simpIn').focus(); }],
       [/(go to|open).*(saved)/, () => go('saved')],
       [/(go to|open).*(home|top)/, () => go('top')],
       [/read (the )?page|read aloud/, () => $('#readPageBtn').click()],
       [/stop|quiet|silence/, stopSpeaking],
       [/(bigger|larger|increase).*(text|font)|zoom in/, () => setSize(0.1)],
       [/(smaller|decrease|reduce).*(text|font)|zoom out/, () => setSize(-0.1)],
-      [/contrast/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }],
-      [/^search (for )?(.+)/, (m) => { go('assistant'); ask(m[2]); }],
-      [/^ask (.+)/, (m) => { go('assistant'); ask(m[1]); }]
+      [/contrast/, () => { prefs.contrast = !prefs.contrast; savePrefs(); }]
     ];
     for (const [re, fn] of rules) { const m = text.match(re); if (m && fn(m) !== false) { showHeard(t('heard', { t: text })); return; } }
-    // Hindi / Tamil: short phrases are commands; anything longer is a question for the assistant
+    // Hindi / Tamil: short phrases are commands
     if (prefs.lang !== 'en') {
       if (text.split(/\s+/).length <= 5) {
         for (const [re, fn] of (LOCAL_RULES[prefs.lang] || [])) { const m = text.match(re); if (m) { fn(m); showHeard(t('heard', { t: text })); return; } }
       }
-      go('assistant'); ask(text); return;
     }
     showHeard(t('not_understood', { t: text }));
   }
@@ -672,12 +664,11 @@
 
   /* ---------- bridge for tools.js (the newer pages) ---------- */
   window.IA = {
-    $, $$, esc, t, api, toast, store, navigate, go, ask, openAuth, speak, pauseSpeaking, resumeSpeaking, stopSpeaking, tts,
+    $, $$, esc, t, api, toast, store, navigate, go, openAuth, speak, pauseSpeaking, resumeSpeaking, stopSpeaking, tts,
     get prefs() { return prefs; }, savePrefs, speechLang, voices: () => voices, voicesForLang, remoteVoice: (l) => remoteFor(l), pickVoice,
     get user() { return user; }, set user(u) { user = u; renderAuth(); }, get token() { return token; },
     setToken(tk) { token = tk; store.set('ia_token', tk); },
     get saved() { return savedCache; }, get view() { return currentView; }, loadResources,
-    searchDirectory(q) { navigate('assistant'); ask(q); },
     stopCommands() { if (wantListening) stopVoice(); }, showHeard, handleVoice, get listening() { return listening; },
     syncPrefsNow: () => (token ? api('/auth/preferences', { method: 'PUT', body: prefs }) : Promise.resolve())
   };

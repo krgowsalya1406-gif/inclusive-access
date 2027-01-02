@@ -4,16 +4,15 @@
 ## Features
 - **Settings**: text size, adjustable line spacing, light / dark / "same as device" theme, high contrast, three colour-blind-friendly palettes, easy-read font (Atkinson Hyperlegible, bundled), reduced motion, reset; saved on the device and, when logged in, on the account
 - **Speech tools**: text-to-speech with play / pause / resume / stop, speed and voice choice (English, Tamil, Hindi); dictation with live words; voice search; voice navigation commands that show what was heard
-- **AI assistant** (Gemini): answers from the directory, explains the site's own features and links to the right page, and *simplifies* pasted text
+- Simplify, form-help, step-guide and translate helpers (Gemini, optional)
 - **Image description**: upload a picture, get a plain-language description or short alt text (Gemini vision, key kept on the server)
 - **Website accessibility checker**: URL or HTML file, 20+ checks, score and fix list, downloadable report. Automated first check only - not a WCAG conformance test
 - **Dashboard and profile**: saved items, settings summary, recent checks, change name / password
 - Accessibility tools: text size, high contrast, easy-read font, line spacing, reduced motion, text-to-speech, voice commands
 - Searchable directory: education, employment, government services, essential information (filter by support need)
 - Accounts (JWT + bcrypt), saved resources, accessibility preferences synced per user
-- AI assistant (Gemini) grounded in the directory; falls back to directory search without an API key
 - Feedback form so communities can suggest missing services
-- Languages: English, Hindi, Tamil (UI + assistant replies + read-aloud and voice in that language)
+- Languages: English, Hindi, Tamil (UI + read-aloud and voice in that language)
 - Location filter: choose your state to see its services plus nationwide ones
 - Installable offline-capable app (PWA); share any resource (native share sheet / WhatsApp) and print large-type lists
 

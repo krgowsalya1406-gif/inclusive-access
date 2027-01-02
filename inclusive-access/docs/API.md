@@ -66,4 +66,4 @@ All routes need a login and only ever touch the caller's own rows.
 Activity status is `opened`, `shared` or `cancelled`. There is no "delivered" status: the site opens the person's own SMS, WhatsApp or share menu and cannot see whether anything was sent. Coordinates are never stored, only whether a location link was included.
 
 ## Other modules
-`/schemes` (government schemes, public), `/resources` and `/saved` (directory), `/ai/*` (assistant, form guardian, translate, steps; needs `GEMINI_API_KEY`), `/vision/*` (image description), `/checker` (accessibility checker), `/cards` (communication cards), `/barriers` (barrier reports), `/activity`, `/feedback`, `/admin/*`. See the route files in `src/routes/` for the exact fields.
+`/schemes` (government schemes, public), `/resources` and `/saved` (directory), `/ai/*` (form guardian, translate, steps, simplify; needs `GEMINI_API_KEY`), `/vision/*` (image description), `/checker` (accessibility checker), `/cards` (communication cards), `/barriers` (barrier reports), `/activity`, `/feedback`, `/admin/*`. See the route files in `src/routes/` for the exact fields.

@@ -97,6 +97,9 @@
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-translate" viewBox="0 0 24 24"><path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5.5 7M12 6c-.5 3-3 6-7 8M13 20l4-9 4 9M14.5 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M19 16v4M17 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12L20 4l-4 16-4-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13l8-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8V5M10 4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="13.5" r="1.4" fill="currentColor"/><circle cx="15" cy="13.5" r="1.4" fill="currentColor"/><path d="M9.5 16.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 </defs></svg>
@@ -231,40 +234,57 @@
 
         <!-- ===== Chat ===== -->
         <section class="ast-card ast-chat" id="astChatPanel" role="tabpanel" aria-labelledby="astTabChat">
-          <div class="ast-bar">
-            <span class="ast-av" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
-            <div class="ast-bar-t"><h2 id="aiTitle" data-i18n="ast_name">Inclusive Access Assistant</h2><p class="ast-state" id="astState" data-i18n="ast_ready">Ready to help. Answers use our directory.</p></div>
-            <div class="ast-bar-b">
-              <button type="button" class="btn ghost" id="astNew"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span data-i18n="ast_new">New conversation</span></button>
-              <button type="button" class="btn ghost danger" id="astClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="ast_clear">Clear conversation</span></button>
-            </div>
-          </div>
-          <div id="chatLog" class="ast-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabindex="0">
-            <div class="ast-welcome" id="astWelcome">
-              <span class="ast-av ast-av-big" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
-              <h3 data-i18n="ast_hello_h">Hello! How can I help you today?</h3>
-              <p data-i18n="ast_hello_p">I am the Inclusive Access assistant. Choose a question below or type your own. Answers use our directory, so always confirm details with the official office.</p>
-              <div class="ast-sugs" role="group" aria-label="Suggested questions" data-i18n-aria="chips_label">
-                <button type="button" class="ast-sug" data-sug="ast_q1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-id"/></svg><span data-i18n="ast_q1">How do I get a disability certificate?</span></button>
-                <button type="button" class="ast-sug" data-sug="ast_q2"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="ast_q2">What scholarships are available?</span></button>
-                <button type="button" class="ast-sug" data-sug="ast_q3"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-tools"/></svg><span data-i18n="ast_q3">Find jobs for persons with disabilities.</span></button>
-                <button type="button" class="ast-sug" data-sug="ast_q4"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span data-i18n="ast_q4">What government schemes can I apply for?</span></button>
-                <button type="button" class="ast-sug" data-sug="ast_q5"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span data-i18n="ast_q5">How can I use Inclusive Access?</span></button>
-                <button type="button" class="ast-sug" data-sug="ast_q6"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg><span data-i18n="ast_q6">What rights do persons with disabilities have?</span></button>
+          <div class="ast-shell">
+            <aside class="ast-side" id="astSide" aria-labelledby="astSideH" data-open="false">
+              <div class="ast-side-h"><h3 id="astSideH" data-i18n="ast_chats">Your chats</h3>
+                <button type="button" class="ast-ib ast-sideclose" id="astSideClose"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span class="sr" data-i18n="ast_hist_close">Close chat list</span></button></div>
+              <button type="button" class="btn solid ast-newside" id="astNewSide"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span data-i18n="ast_new_chat">New chat</span></button>
+              <ul class="ast-hl" id="astHistList" aria-label="Saved chats" data-i18n-aria="ast_chats"></ul>
+              <p class="ast-side-note" id="astHistNote" data-i18n="ast_hist_note">Chats are saved only in this browser, on this device.</p>
+              <button type="button" class="btn ghost danger ast-histall" id="astHistAll"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="ast_hist_all">Delete all chats</span></button>
+            </aside>
+            <div class="ast-scrim" id="astScrim" hidden></div>
+            <div class="ast-main">
+              <div class="ast-bar">
+                <span class="ast-av" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
+                <div class="ast-bar-t"><h2 id="aiTitle" data-i18n="ast_name">Inclusive Access Assistant</h2><p class="ast-state" id="astState" data-i18n="ast_ready">Ready to help.</p></div>
+                <div class="ast-bar-b">
+                  <button type="button" class="btn ghost ast-histbtn" id="astHistBtn" aria-controls="astSide" aria-expanded="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-list"/></svg><span data-i18n="ast_chats">Your chats</span></button>
+                  <button type="button" class="btn ghost" id="astNew"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg><span data-i18n="ast_new_chat">New chat</span></button>
+                  <button type="button" class="btn ghost danger" id="astClear"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span data-i18n="ast_clear">Clear chat</span></button>
+                </div>
               </div>
+              <div id="chatLog" class="ast-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabindex="0">
+                <div class="ast-welcome" id="astWelcome">
+                  <span class="ast-av ast-av-big" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-bot"/></svg></span>
+                  <h3 data-i18n="ast_hello_h">Hello! How can I help you today?</h3>
+                  <p data-i18n="ast_hello_p">Talk to me like you would to a person. You can write in English, Tamil or Hindi, attach a letter or form to have it explained, or pick an example below.</p>
+                  <div class="ast-sugs" role="group" aria-label="Suggested questions" data-i18n-aria="chips_label">
+                    <button type="button" class="ast-sug" data-sug="ast_q1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-id"/></svg><span data-i18n="ast_q1">How do I get a disability certificate?</span></button>
+                    <button type="button" class="ast-sug" data-sug="ast_q2"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span data-i18n="ast_q2">My child needs help with education. What support is there?</span></button>
+                    <button type="button" class="ast-sug" data-sug="ast_q3"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span data-i18n="ast_q3">I saw a homeless person on the road. How can I help?</span></button>
+                    <button type="button" class="ast-sug" data-sug="ast_q4"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-translate"/></svg><span data-i18n="ast_q4">Help me explain my problem in English. I will type it in Tamil.</span></button>
+                    <button type="button" class="ast-sug" data-sug="ast_q5"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span data-i18n="ast_q5">Which government schemes and scholarships can I apply for?</span></button>
+                    <button type="button" class="ast-sug" data-act="attach"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clip"/></svg><span data-i18n="ast_q6">Explain a government letter or form in simple words</span></button>
+                  </div>
+                </div>
+              </div>
+              <form id="chatForm" class="ast-composer" autocomplete="off">
+                <label for="chatInput" class="sr" data-i18n="ast_label">Your message</label>
+                <div class="ast-att" id="astAtt" hidden></div>
+                <div class="ast-box">
+                  <button type="button" class="ast-ib" id="chatAttach" aria-describedby="astAttHint"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clip"/></svg><span class="sr" data-i18n="ast_attach">Attach a photo, PDF or text file</span></button>
+                  <input type="file" id="chatFile" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,.txt" hidden />
+                  <textarea id="chatInput" rows="1" maxlength="4000" data-i18n-ph="ast_ph" placeholder="Message the assistant…" aria-describedby="astKeys"></textarea>
+                  <button type="button" class="ast-ib" id="chatMic" aria-pressed="false" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span class="sr" data-i18n="ast_mic">Speak your question</span></button>
+                  <button type="submit" class="ast-send" id="chatSend" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-send"/></svg><span class="sr" data-i18n="ast_send">Send message</span></button>
+                </div>
+                <p class="ast-foot"><span id="astKeys" data-i18n="ast_keys">Enter to send, Shift+Enter for a new line.</span> <span id="astAttHint" data-i18n="ast_att_hint">You can attach a photo, PDF or text file (up to 6 MB).</span> <span id="astCount" aria-hidden="true"></span></p>
+                <p class="ast-foot ast-disc" data-i18n="ast_foot">The assistant is an AI and can make mistakes. For schemes, money, dates and emergencies, always confirm with the official office or website.</p>
+                <p id="astMicStatus" class="sr" role="status" aria-live="polite"></p>
+              </form>
             </div>
           </div>
-          <form id="chatForm" class="ast-composer" autocomplete="off">
-            <label for="chatInput" class="sr" data-i18n="ast_label">Your message</label>
-            <div class="ast-box">
-              <textarea id="chatInput" rows="1" maxlength="1000" data-i18n-ph="ast_ph" placeholder="Ask me anything about schemes, jobs, scholarships or this site…" aria-describedby="astKeys"></textarea>
-              <button type="button" class="ast-ib" id="chatMic" aria-pressed="false" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span class="sr" data-i18n="ast_mic">Speak your question</span></button>
-              <button type="submit" class="ast-send" id="chatSend" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-send"/></svg><span class="sr" data-i18n="ast_send">Send message</span></button>
-            </div>
-            <p class="ast-foot"><span id="astKeys" data-i18n="ast_keys">Enter to send, Shift+Enter for a new line.</span> <span id="astCount" aria-hidden="true"></span></p>
-            <p class="ast-foot ast-disc" data-i18n="ast_foot">Answers use our directory and may be incomplete. This is not an official decision about what you qualify for: always confirm with the official office.</p>
-            <p id="astMicStatus" class="sr" role="status" aria-live="polite"></p>
-          </form>
         </section>
 
         <!-- ===== Simplify difficult text ===== -->

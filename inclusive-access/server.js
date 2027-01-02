@@ -27,6 +27,7 @@ app.use(helmet({ referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, 
 // Larger bodies only where needed (HTML upload for the checker, a photo for image description)
 app.use('/api/checker', express.json({ limit: '1.2mb' }));
 app.use('/api/vision', express.json({ limit: '8mb' }));
+app.use('/api/ai', express.json({ limit: '9mb' })); // a chat message may carry a photo or PDF (up to 6 MB)
 app.use('/api/feedback', express.json({ limit: '1.6mb' })); // optional screenshot
 app.use('/api/barriers', express.json({ limit: '1.2mb' })); // optional report photo (about 700 KB)
 app.use(['/api/learning', '/api/jobs/profile/resume'], express.json({ limit: '2.4mb' })); // a base64 file up to 1.5 MB
@@ -35,7 +36,7 @@ app.use(express.json({ limit: '50kb' }));
 const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false });
 app.use('/api', limiter(15 * 60 * 1000, 300));
 app.use('/api/auth', limiter(15 * 60 * 1000, 40));
-app.use('/api/ai', limiter(60 * 1000, 15));
+app.use('/api/ai', limiter(60 * 1000, 30));
 app.use('/api/speak', limiter(60 * 1000, 40));
 app.use(['/api/learning', '/api/jobs', '/api/emergency'], limiter(60 * 1000, 120));
 app.post('/api/checker', limiter(60 * 1000, 10)); // a scan fetches a page, so it is the costly call

@@ -79,7 +79,7 @@
     if (st.shop.some((x) => !x.done && x.t.toLowerCase() === v.toLowerCase())) { $('#lvStatus').textContent = t('lv3_dup', { t: v }); return false; }
     if (st.shop.length >= 100) { toast(t('em_max')); return false; }
     update((d) => d.shop.push({ id: uid(), t: v, q: String(qty || '').trim().slice(0, 20), done: false }));
-    renderLiving(); $('#lvStatus').textContent = t('lv3_added', { t: v }); return true;
+    renderLiving(); $('#lvStatus').textContent = ''; $('#lvSr').textContent = t('lv3_added_sr', { t: v }); return true;
   }
   $('#lvForm').onsubmit = (e) => {
     e.preventDefault(); const v = $('#lvItem').value.trim();
@@ -109,7 +109,7 @@
       // "milk and rice" or "milk, rice" becomes two items
       const parts = v.split(/\s*(?:,|\band\b|\bthen\b|\u0BAE\u0BB1\u0BCD\u0BB1\u0BC1\u0BAE\u0BCD|\u0914\u0930)\s*/i).map((x) => x.trim()).filter(Boolean).slice(0, 8);
       const added = parts.filter((x) => addItem(x));
-      if (added.length) $('#lvStatus').textContent = t('lv3_added', { t: added.join(', ') });
+      if (added.length) { $('#lvStatus').textContent = ''; $('#lvSr').textContent = t('lv3_added_sr', { t: added.join(', ') }); }
       else if (!$('#lvStatus').textContent) $('#lvStatus').textContent = t('lv_heard', { t: v });
       $('#lvMic').focus();
     };

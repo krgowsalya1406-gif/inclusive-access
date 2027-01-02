@@ -77,10 +77,12 @@
       <label class="pl-tick"><input type="checkbox" data-tick="${esc(k.id)}" ${d ? 'checked' : ''} /><span class="pl-box" aria-hidden="true"></span>
         <span class="pl-ic" aria-hidden="true">${esc(iconOf(k))}</span>
         <span class="pl-tt"><span class="pl-name">${esc(k.title)}</span>
-          <span class="pl-meta">${k.time ? `<span class="pl-time">${esc(k.time)}</span>` : ''}<span class="pl-badge p-${p}"><span aria-hidden="true">${pi}</span> ${esc(t('pl_p_' + p))}</span><span class="pl-rep">${esc(t(rep))}</span>${d ? `<span class="pl-donetag">✓ ${esc(t('pl_tick'))}</span>` : ''}</span>
-          ${k.notes ? `<span class="pl-note">${esc(k.notes)}</span>` : ''}</span></label>
-      <div class="pl-acts"><button type="button" class="btn ghost sm" data-edit="${esc(k.id)}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> ${esc(t('pl_edit'))}<span class="sr"> ${esc(k.title)}</span></button>
-        <button type="button" class="btn ghost sm danger" data-deltask="${esc(k.id)}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> ${esc(t('pl_del'))}<span class="sr"> ${esc(k.title)}</span></button></div></li>`;
+          <span class="pl-meta"><span class="pl-rep">${esc(t(rep))}</span>${d ? `<span class="pl-donetag">✓ ${esc(t('pl_tick'))}</span>` : ''}</span>
+          ${k.notes ? `<span class="pl-note">${esc(k.notes)}</span>` : ''}</span>
+        <span class="pl-tb">${k.time ? `<span class="pl-time">${esc(k.time)}</span>` : '<span class="pl-time pl-notime" aria-hidden="true"></span>'}
+        <span class="pl-badge p-${p}"><span aria-hidden="true">${pi}</span> <span class="pl-bt">${esc(t('pl_p_' + p))}</span></span></span></label>
+      <div class="pl-acts"><button type="button" class="pl-ib" data-edit="${esc(k.id)}" title="${esc(t('pl_edit'))}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span class="sr">${esc(t('pl_edit'))} ${esc(k.title)}</span></button>
+        <button type="button" class="pl-ib danger" data-deltask="${esc(k.id)}" title="${esc(t('pl_del'))}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg><span class="sr">${esc(t('pl_del'))} ${esc(k.title)}</span></button></div></li>`;
   }
   function renderList() {
     const list = todays(), today = day();
@@ -115,10 +117,16 @@
     editId = null; $('#plForm').reset(); $('#plDaysFs').hidden = true; clearErr();
     $('#plFormT').textContent = t('pl_add'); $('#plSave').textContent = t('pl_save'); $('#plCancelEdit').hidden = true; $('#plFormCard').classList.remove('is-edit');
   }
-  function focusForm() { $('#plFormCard').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); $('#plTitle').focus({ preventScroll: true }); }
+  let opener = null;
+  function openForm() { opener = document.activeElement; const d = $('#plFormCard'); if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); } $('#plTitle').focus(); }
+  function closeForm(back = true) { const d = $('#plFormCard'); if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } if (back && opener && document.contains(opener)) opener.focus(); opener = null; }
+  $('#plFormCard').addEventListener('cancel', () => { resetForm(); });
+  $('#plFormCard').addEventListener('click', (e) => { if (e.target === e.currentTarget) { resetForm(); closeForm(); } });
+  $('#plFormClose').onclick = () => { resetForm(); closeForm(); };
+  function focusForm() { openForm(); }
   $('#plRepeat').addEventListener('change', () => { $('#plDaysFs').hidden = $('#plRepeat').value !== 'custom'; });
   $('#plAddBtn').onclick = () => { resetForm(); focusForm(); };
-  $('#plCancelEdit').onclick = () => { resetForm(); $('#plAddBtn').focus(); };
+  $('#plCancelEdit').onclick = () => { resetForm(); closeForm(); };
   $('#plList').addEventListener('click', async (e) => {
     const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-deltask]');
     if (e.target.closest('[data-empty-add]')) { resetForm(); focusForm(); return; }
@@ -158,8 +166,8 @@
       if (was) { const k = s.tasks.find((x) => x.id === was); if (k) { if (rec.repeat === 'once' && k.repeat !== 'once') k.date = day(); Object.assign(k, rec); } }
       else s.tasks.push({ id: uid(), done: {}, date: day(), ...rec });
     });
-    resetForm(); renderList(); toast(t(was ? 'pl_saved' : 'pl_added')); say(t(was ? 'pl_saved' : 'pl_added'));
-    if (was) { const n = document.querySelector(`[data-edit="${was}"]`); if (n) n.focus(); } else $('#plTitle').focus();
+    resetForm(); renderList(); closeForm(false); toast(t(was ? 'pl_saved' : 'pl_added')); say(t(was ? 'pl_saved' : 'pl_added'));
+    const n = was && document.querySelector(`[data-edit="${was}"]`); if (n) n.focus(); else $('#plAddBtn').focus();
   });
 
   /* ---------- routines ---------- */
@@ -246,7 +254,7 @@
     if (!editId) { $('#plFormT').textContent = t('pl_add'); $('#plSave').textContent = t('pl_save'); } else { $('#plFormT').textContent = t('pl_edit_h'); $('#plSave').textContent = t('pl_save_changes'); }
     if (tplKey) openTpl(tplKey, true);
   }
-  document.addEventListener('ia:view', (e) => { if (e.detail === 'planner') { lastDay = day(); renderAll(); } });
+  document.addEventListener('ia:view', (e) => { if (e.detail === 'planner') { lastDay = day(); renderAll(); } else if ($('#plFormCard').open) { resetForm(); closeForm(false); } });
   document.addEventListener('ia:lang', () => { if (IA.view === 'planner') renderAll(); });
   if (IA.view === 'planner') renderAll();
 })();

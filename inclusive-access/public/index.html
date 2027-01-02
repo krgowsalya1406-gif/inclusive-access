@@ -100,6 +100,8 @@
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></symbol>
 <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
 <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -1466,20 +1468,30 @@
             </div>
             <div id="plList" class="pl-sections"></div>
           </section>
-        </div>
 
-        <aside class="pl-side">
           <section class="pl-rt" aria-labelledby="plTplT">
             <h2 id="plTplT" class="pl-h" data-i18n="pl_tpl_h">Ready-made routines</h2>
             <p class="meta" data-i18n="pl_tpl_lead">Pick a routine to see its tasks first. Nothing is added until you press the button.</p>
-            <div id="plTplGrid" class="pl-tpl-grid" role="group" aria-labelledby="plTplT"></div>
+            <div class="pl-strip-w">
+              <button type="button" class="pl-sb pl-sb-l" id="plStripL" aria-label="Previous routines" data-i18n-aria="pl_prev"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chev-l"/></svg></button>
+              <div id="plTplGrid" class="pl-tpl-grid pl-strip" role="group" aria-labelledby="plTplT"></div>
+              <button type="button" class="pl-sb pl-sb-r" id="plStripR" aria-label="More routines" data-i18n-aria="pl_next"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chev-r"/></svg></button>
+            </div>
             <div id="plTplPrev" class="pl-prev" hidden>
-              <h3 id="plTplName" tabindex="-1"></h3>
+              <div class="pl-prev-h"><h3 id="plTplName" tabindex="-1"></h3>
+                <div class="pl-prev-tools"><button type="button" class="btn ghost sm" id="plTplAll" data-i18n="pl_sel_all">Select all</button><button type="button" class="btn ghost sm" id="plTplNone" data-i18n="pl_skip_all">Skip all</button></div></div>
+              <p class="meta" data-i18n="pl_prev_help">Change a name or time if you like. Untick the tasks you do not want.</p>
               <ul id="plTplList" class="pl-prev-list"></ul>
-              <div class="btn-row"><button type="button" class="btn solid" id="plTplAdd"></button><button type="button" class="btn ghost" id="plTplCancel" data-i18n="cancel">Cancel</button></div>
+              <div class="field pl-prev-rep"><label for="plTplRepeat" data-i18n="pl_repeat">How often</label><select id="plTplRepeat">
+                <option value="once" data-i18n="pl_once">Today only</option><option value="daily" data-i18n="pl_daily">Every day</option><option value="weekly" data-i18n="pl_weekly">Every week (same day)</option>
+                <option value="weekdays" data-i18n="pl_weekdays">Weekdays (Mon to Fri)</option><option value="weekends" data-i18n="pl_weekends">Weekends (Sat and Sun)</option></select></div>
+              <div class="btn-row"><button type="button" class="btn solid" id="plTplAdd"></button><button type="button" class="btn ghost" id="plTplCancel" data-i18n="cancel">Cancel</button>
+                <button type="button" class="btn ghost" id="plTplEdit" hidden data-i18n="pl_b_edit_btn">Edit routine</button><button type="button" class="btn ghost danger" id="plTplDelete" hidden data-i18n="pl_b_delete">Delete routine</button></div>
             </div>
           </section>
+        </div>
 
+        <aside class="pl-side">
           <section class="pl-rem" aria-labelledby="plRemT">
             <h2 id="plRemT" class="pl-h" data-i18n="pl_rem_h">Reminders</h2>
             <p class="pl-warn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg> <span data-i18n="pl_open_note">Reminders work only while this page is open in your browser.</span></p>
@@ -1529,6 +1541,19 @@
           <div class="field"><label for="plMoveTime" data-i18n="pl_time">Time (optional)</label><input id="plMoveTime" type="time" /></div></div>
           <p class="pl-err" id="plMoveErr" role="alert"></p>
           <div class="btn-row"><button class="btn solid" type="submit" data-i18n="pl_resched_go">Move task</button><button type="button" class="btn ghost" id="plMoveCancel" data-i18n="cancel">Cancel</button></div>
+        </form>
+      </dialog>
+
+      <dialog id="plBuildDlg" class="pl-dlg" aria-labelledby="plBT">
+        <div class="pl-dlg-h"><h2 id="plBT" class="pl-h"></h2><button type="button" class="pl-x" id="plBClose" aria-label="Cancel" data-i18n-aria="cancel"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div>
+        <form id="plBForm" class="pl-bform" novalidate>
+          <div class="field"><label for="plBName" data-i18n="pl_b_name">Routine name</label><input id="plBName" maxlength="40" autocomplete="off" /></div>
+          <fieldset class="pl-fs"><legend data-i18n="pl_b_icon">Picture</legend><div id="plBIcons" class="pl-bicons"></div></fieldset>
+          <div class="field"><label for="plBRepeat" data-i18n="pl_repeat">How often</label><select id="plBRepeat"></select></div>
+          <fieldset class="pl-fs"><legend data-i18n="pl_b_tasks">Tasks in this routine</legend><ul id="plBRows" class="pl-brows"></ul>
+            <button type="button" class="btn ghost sm" id="plBAdd"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> <span data-i18n="pl_b_addrow">Add a task</span></button></fieldset>
+          <p class="pl-err" id="plBErr" role="alert"></p>
+          <div class="btn-row"><button class="btn solid" type="submit" data-i18n="pl_b_save">Save routine</button><button type="button" class="btn ghost" id="plBCancel" data-i18n="cancel">Cancel</button></div>
         </form>
       </dialog>
       <p id="plLive" class="sr" role="status" aria-live="polite"></p>
@@ -1897,6 +1922,7 @@
   <script src="checker-meta.js"></script>
   <script src="checker.js"></script>
   <script src="planner.js"></script>
+  <script src="planner-routines.js"></script>
   <script src="planner-sync.js"></script>
   <script src="routes.js"></script>
   <script src="alerts.js"></script>

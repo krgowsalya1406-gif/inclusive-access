@@ -52,23 +52,13 @@
     return (SECTIONS.find((s) => s[1] !== undefined && m >= s[1] && m <= s[2]) || SECTIONS[4])[0];
   };
 
-  /* ---------- ready-made routines: [category, task, time, priority] ---------- */
-  const ROUTINES = {
-    morning: { repeat: 'daily', tasks: [['morning', 'Wake up', '07:00', 'medium'], ['personal', 'Brush teeth', '07:10', 'medium'], ['personal', 'Wash face', '07:15', 'low'], ['personal', 'Get dressed', '07:30', 'low'], ['morning', 'Eat breakfast', '08:00', 'medium']] },
-    study: { repeat: 'weekdays', tasks: [['study', 'Study session 1', '16:00', 'high'], ['rest', 'Short break', '17:00', 'low'], ['study', 'Study session 2', '17:15', 'medium'], ['study', 'Revise today\'s notes', '18:30', 'medium'], ['study', 'Pack bag for tomorrow', '19:30', 'low']] },
-    college: { repeat: 'weekdays', tasks: [['morning', 'Wake up', '06:30', 'medium'], ['personal', 'Get ready', '07:00', 'medium'], ['household', 'Pack bag and ID card', '07:30', 'high'], ['travel', 'Travel to college', '08:00', 'medium'], ['study', 'Attend classes', '09:00', 'high'], ['personal', 'Eat lunch', '13:00', 'medium'], ['travel', 'Travel home', '16:30', 'low'], ['study', 'Do homework', '18:00', 'medium']] },
-    work: { repeat: 'weekdays', tasks: [['morning', 'Get ready for work', '07:30', 'medium'], ['travel', 'Travel to work', '08:30', 'medium'], ['work', 'Check messages and plan the day', '09:30', 'medium'], ['work', 'Most important task', '10:00', 'high'], ['personal', 'Lunch break', '13:00', 'medium'], ['communication', 'Reply to messages and calls', '15:00', 'low'], ['work', 'Finish work and write tomorrow\'s plan', '17:00', 'medium']] },
-    health: { repeat: 'daily', tasks: [['health', 'Morning medicine', '08:00', 'high'], ['health', 'Drink water', '10:00', 'medium'], ['health', 'Gentle walk or stretching', '17:00', 'medium'], ['health', 'Evening medicine', '20:00', 'high'], ['health', 'Check supplies of medicine', '', 'low']] },
-    night: { repeat: 'daily', tasks: [['household', 'Tidy up and lock doors', '20:30', 'medium'], ['personal', 'Brush teeth', '21:00', 'medium'], ['household', 'Lay out clothes for tomorrow', '21:15', 'low'], ['rest', 'Quiet time, no screens', '21:45', 'low'], ['rest', 'Go to bed', '22:15', 'medium']] }
-  };
-
   /* ---------- reminder settings (this device) ---------- */
   const CFG0 = { on: true, lead: 0, vibrate: false, notify: false };
   const cfg = () => ({ ...CFG0, ...store.get('ia_plan_rem', {}) });
   const setCfg = (p) => store.set('ia_plan_rem', { ...cfg(), ...p });
 
   /* ---------- state ---------- */
-  let editId = null, tplKey = null, lastDay = day();
+  let editId = null, lastDay = day();
   const flt = { q: '', stat: 'all', cat: 'all', prio: 'all' };
   const filtering = () => !!(flt.q || flt.stat !== 'all' || flt.cat !== 'all' || flt.prio !== 'all');
   const say = (m) => { $('#plLive').textContent = ''; setTimeout(() => { $('#plLive').textContent = m; }, 30); };
@@ -305,37 +295,6 @@
     if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; reorder(ids); renderList(); const n = document.querySelector(`[data-grip="${li.dataset.id}"]`); if (n) n.focus(); say(t('pl_order_saved'));
   });
 
-  /* ---------- routines ---------- */
-  const norm = (s) => s.trim().toLowerCase();
-  function renderTplGrid() {
-    $('#plTplGrid').innerHTML = Object.keys(ROUTINES).map((k) => `<button type="button" class="pl-tpl${tplKey === k ? ' is-on' : ''}" data-tpl="${k}" aria-pressed="${tplKey === k}"><span class="pl-tpl-ic" aria-hidden="true">${{ morning: '🌅', study: '📚', college: '🎒', work: '💼', health: '💊', night: '🌙' }[k]}</span><span class="pl-tpl-n">${esc(t('pl_r_' + k))}</span><span class="pl-tpl-d">${esc(t('pl_r_' + k + '_d', { n: ROUTINES[k].tasks.length }))}</span></button>`).join('');
-  }
-  function openTpl(key, quiet) {
-    tplKey = key; renderTplGrid(); const r = ROUTINES[key], have = new Set(ld().tasks.map((k) => norm(k.title)));
-    $('#plTplName').textContent = t('pl_r_' + key);
-    $('#plTplList').innerHTML = r.tasks.map(([cat, title, time, prio], i) => { const dup = have.has(norm(title)), ic = (CATS.find((c) => c[0] === cat) || CATS[10])[1];
-      return `<li><label class="check"><input type="checkbox" data-tpl-i="${i}" ${dup ? 'disabled' : 'checked'} /> <span aria-hidden="true">${ic}</span> <span>${esc(title)}${time ? ` <span class="meta">${esc(time)}</span>` : ''}</span>${dup ? ` <span class="pl-dup">${esc(t('pl_dup'))}</span>` : ''}</label></li>`; }).join('');
-    $('#plTplPrev').hidden = false; tplCount(); if (!quiet) $('#plTplName').focus();
-  }
-  function tplCount() {
-    const n = $$('#plTplList input:checked:not(:disabled)').length, b = $('#plTplAdd');
-    b.textContent = n ? t('pl_tpl_add_n', { n }) : t('pl_tpl_none'); b.disabled = !n;
-  }
-  $('#plTplGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-tpl]'); if (b) openTpl(b.dataset.tpl); });
-  $('#plTplList').addEventListener('change', tplCount);
-  $('#plTplCancel').onclick = () => { const k = tplKey; tplKey = null; $('#plTplPrev').hidden = true; renderTplGrid(); const b = document.querySelector(`[data-tpl="${k}"]`); if (b) b.focus(); };
-  $('#plTplAdd').onclick = () => {
-    const r = ROUTINES[tplKey], pick = $$('#plTplList input:checked:not(:disabled)').map((c) => Number(c.dataset.tplI)); let added = 0, full = false;
-    update((s) => {
-      const have = new Set(s.tasks.map((k) => norm(k.title)));
-      pick.forEach((i) => { const [cat, title, time, prio] = r.tasks[i];
-        if (have.has(norm(title))) return; if (s.tasks.length >= MAXT) { full = true; return; }
-        have.add(norm(title)); added++; s.tasks.push({ id: uid(), done: {}, date: day(), title, cat, icon: (CATS.find((c) => c[0] === cat) || CATS[10])[1], time, repeat: r.repeat, days: [], prio, notes: '' }); });
-    });
-    tplKey = null; $('#plTplPrev').hidden = true; renderTplGrid(); renderList();
-    const m = full ? t('em_max') : t('pl_tpl_added', { n: added }); toast(m); say(m); const h = $('#plTodayT'); h.tabIndex = -1; h.focus();
-  };
-
   /* ---------- reminders ---------- */
   function renderRem() {
     const c = cfg(); $('#plRemOn').checked = c.on; $('#plRemLead').value = String(c.lead); $('#plRemVib').checked = c.vibrate; $('#plRemNote').checked = c.notify;
@@ -378,7 +337,8 @@
     });
   }
   IA.checkReminders = checkReminders;
-  IA.pl = { openMore, ld, update, day, appliesOn, uid, norm: (x) => String(x).trim().toLowerCase(), onChange: (f) => listeners.push(f), rerender: () => { if (IA.view === 'planner') renderAll(); }, KEYS };
+  const norm = (x) => String(x).trim().toLowerCase();
+  IA.pl = { CATS, MAXT, say, openDlg, closeDlg, loc, refresh: () => renderList(), openMore, ld, update, day, appliesOn, uid, norm, onChange: (f) => listeners.push(f), rerender: () => { if (IA.view === 'planner') renderAll(); }, KEYS };
   setInterval(() => { checkReminders(); if (day() !== lastDay) { lastDay = day(); if (IA.view === 'planner') renderAll(); } }, 15000);
 
   /* ---------- wiring ---------- */
@@ -386,9 +346,8 @@
     // older tasks that were saved only for one day, long ago, are tidied away
     const old = day(new Date(Date.now() - 60 * 864e5)); const s = ld();
     if (s.tasks.some((k) => k.repeat === 'once' && k.date && k.date < old)) update((x) => { x.tasks = x.tasks.filter((k) => !(k.repeat === 'once' && k.date && k.date < old)); });
-    buildForm(); labels(); renderList(); renderTplGrid(); renderRem();
+    buildForm(); labels(); renderList(); if (IA.pl.routinesRender) IA.pl.routinesRender(); renderRem();
     if (!editId) { $('#plFormT').textContent = t('pl_add'); $('#plSave').textContent = t('pl_save'); } else { $('#plFormT').textContent = t('pl_edit_h'); $('#plSave').textContent = t('pl_save_changes'); }
-    if (tplKey) openTpl(tplKey, true);
   }
   document.addEventListener('ia:view', (e) => { if (e.detail === 'planner') { lastDay = day(); renderAll(); } else if ($('#plFormCard').open) { resetForm(); closeForm(false); } });
   document.addEventListener('ia:lang', () => { if (IA.view === 'planner') renderAll(); });

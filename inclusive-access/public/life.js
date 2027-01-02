@@ -13,7 +13,7 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   /* ---------- device storage ---------- */
-  const DEF = { contacts: [], msgs: [], tasks: [], fired: {}, shop: [], guides: [], saved: [], alert: { flash: true, color: 'amber', rate: 1, secs: 5, vibrate: true, speak: false } };
+  const DEF = { contacts: [], msgs: [], tasks: [], fired: {}, shop: [], guides: [], routine: { day: '', done: {} }, saved: [], alert: { flash: true, color: 'amber', rate: 1, secs: 5, vibrate: true, speak: false } };
   const ld = () => ({ ...DEF, ...store.get('ia_life', {}) });
   const sv = (s) => store.set('ia_life', s);
   const update = (fn) => { const s = ld(); fn(s); sv(s); return s; };
@@ -62,19 +62,32 @@
     if (typeof s === 'string') { const m = /^(\S+)\s+([\s\S]*)$/.exec(s); return m ? { icon: m[1], t: m[2] } : { icon: '👉', t: s }; }
     return { icon: '📝', t: s.t || '', p: s.p || '' };
   };
+  const QICON = { milk: '🥛', rice: '🍚', soap: '🧼', bread: '🍞', eggs: '🥚', sugar: '🧂', veg: '🥕', water: '💧' };
+  const QUICK = ['milk', 'rice', 'soap', 'bread', 'eggs', 'sugar', 'veg', 'water'];
   function renderLiving() {
     const s = ld(), left = s.shop.filter((x) => !x.done).length;
-    $('#lvList').innerHTML = s.shop.length ? s.shop.map((x) => `<li><label class="check"><input type="checkbox" data-shop="${esc(x.id)}" ${x.done ? 'checked' : ''} /> <span class="${x.done ? 'is-done' : ''}">${esc(x.t)}${x.q ? ' (' + esc(x.q) + ')' : ''}</span><span class="sr"> - ${esc(t('lv2_bought'))}</span></label> <button type="button" class="btn ghost" data-delshop="${esc(x.id)}">${esc(t('lv2_remove'))}<span class="sr"> ${esc(x.t)}</span></button></li>`).join('') : `<li class="empty">${esc(t('lv_empty'))}</li>`;
+    $('#lvList').innerHTML = s.shop.length ? s.shop.map((x) => `<li class="lv-item${x.done ? ' is-bought' : ''}"><label class="check lv-check"><input type="checkbox" data-shop="${esc(x.id)}" ${x.done ? 'checked' : ''} /> <span class="lv-item-t ${x.done ? 'is-done' : ''}">${esc(x.t)}${x.q ? ' <small>(' + esc(x.q) + ')</small>' : ''}</span><span class="sr"> - ${esc(t('lv2_bought'))}</span></label> <button type="button" class="btn ghost lv-rm" data-delshop="${esc(x.id)}" aria-label="${esc(t('lv2_remove'))} ${esc(x.t)}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span class="lv-rm-t">${esc(t('lv2_remove'))}</span></button></li>`).join('') : `<li class="empty">${esc(t('lv_empty'))}</li>`;
     $('#lvCount').textContent = s.shop.length ? t('lv2_count', { b: s.shop.length - left, n: s.shop.length }) : '';
-    $('#lvActs').innerHTML = GORDER.map((k) => `<li><button type="button" class="btn ghost lv-act" data-act="b:${k}" aria-pressed="${guide && guide.id === 'b:' + k}"><span class="lv-act-ic" aria-hidden="true">${GUIDES[k].icon}</span><span>${esc(t(GUIDES[k].name))}</span></button></li>`).join('')
-      + s.guides.map((g) => `<li><button type="button" class="btn ghost lv-act" data-act="m:${esc(g.id)}" aria-pressed="${guide && guide.id === 'm:' + g.id}"><span class="lv-act-ic" aria-hidden="true">📝</span><span>${esc(g.name)} <small>(${esc(t('lv_mine'))})</small></span></button></li>`).join('');
+    $('#lvQuick').innerHTML = QUICK.map((k) => `<li><button type="button" class="btn ghost lv-q" data-quick="${k}"><span aria-hidden="true">${QICON[k]}</span> ${esc(t('lv3_q_' + k))}</button></li>`).join('');
+    $('#lvActs').innerHTML = GORDER.map((k) => `<li><button type="button" class="lv-act" data-act="b:${k}"><span class="lv-act-ic" aria-hidden="true">${GUIDES[k].icon}</span><span class="lv-act-n">${esc(t(GUIDES[k].name))}</span><span class="lv-act-s">${esc(t('lv3_n_steps', { n: GUIDES[k].steps.length }))}</span></button></li>`).join('');
     $('#lvMyGuides').innerHTML = s.guides.length ? s.guides.map((g) => `<li><span>${esc(g.name)} - ${esc(t('lv2_n_steps', { n: g.steps.length }))}</span> <span class="btn-row"><button type="button" class="btn ghost" data-opg="${esc(g.id)}">${esc(t('lv_open'))}<span class="sr"> ${esc(g.name)}</span></button><button type="button" class="btn ghost" data-editg="${esc(g.id)}">${esc(t('lv2_edit'))}<span class="sr"> ${esc(g.name)}</span></button><button type="button" class="btn ghost" data-delg="${esc(g.id)}">${esc(t('lv_g_del'))}<span class="sr"> ${esc(g.name)}</span></button></span></li>`).join('') : `<li class="empty">${esc(t('lv_none_g'))}</li>`;
   }
+  // adds one item; returns true when it was added (an item already waiting on the list is not added twice)
+  function addItem(text, qty = '') {
+    const v = String(text || '').trim().slice(0, 60); if (!v) return false;
+    const st = ld();
+    if (st.shop.some((x) => !x.done && x.t.toLowerCase() === v.toLowerCase())) { $('#lvStatus').textContent = t('lv3_dup', { t: v }); return false; }
+    if (st.shop.length >= 100) { toast(t('em_max')); return false; }
+    update((d) => d.shop.push({ id: uid(), t: v, q: String(qty || '').trim().slice(0, 20), done: false }));
+    renderLiving(); $('#lvStatus').textContent = t('lv3_added', { t: v }); return true;
+  }
   $('#lvForm').onsubmit = (e) => {
-    e.preventDefault(); const v = $('#lvItem').value.trim(); if (!v) return;
-    if (ld().shop.length >= 100) { toast(t('em_max')); return; }
-    update((s) => s.shop.push({ id: uid(), t: v.slice(0, 60), q: $('#lvQty').value.trim().slice(0, 20), done: false })); $('#lvForm').reset(); renderLiving(); $('#lvStatus').textContent = t('lv_added'); $('#lvItem').focus();
+    e.preventDefault(); const v = $('#lvItem').value.trim();
+    if (!v) { $('#lvStatus').textContent = t('lv3_type_first'); $('#lvItem').focus(); return; }
+    if (addItem(v, $('#lvQty').value)) $('#lvForm').reset();
+    $('#lvItem').focus();
   };
+  $('#lvQuick').onclick = (e) => { const b = e.target.closest('[data-quick]'); if (!b) return; addItem(t('lv3_q_' + b.dataset.quick)); const nb = $(`#lvQuick [data-quick="${b.dataset.quick}"]`); if (nb) nb.focus(); };
   $('#lvList').onchange = (e) => { const c = e.target.closest('[data-shop]'); if (c) { update((s) => { const x = s.shop.find((y) => y.id === c.dataset.shop); if (x) x.done = c.checked; }); renderLiving(); $(`[data-shop="${c.dataset.shop}"]`).focus(); } };
   $('#lvList').onclick = (e) => { const b = e.target.closest('[data-delshop]'); if (b) { update((s) => { s.shop = s.shop.filter((y) => y.id !== b.dataset.delshop); }); renderLiving(); $('#lvItem').focus(); } };
   $('#lvClear').onclick = () => { if (!ld().shop.some((y) => y.done)) { $('#lvStatus').textContent = t('lv2_none_done'); return; } update((s) => { s.shop = s.shop.filter((y) => !y.done); }); renderLiving(); $('#lvStatus').textContent = t('lv_cleared'); };
@@ -90,9 +103,19 @@
   $('#lvMic').onclick = () => {
     if (!SR) { $('#lvStatus').textContent = t('lv_stt_na'); $('#lvItem').focus(); return; }
     IA.stopCommands();
-    const r = new SR(); r.lang = IA.speechLang ? IA.speechLang() : 'en-IN'; r.interimResults = false; r.maxAlternatives = 1; $('#lvStatus').textContent = t('lv_listen');
-    r.onresult = (ev) => { const v = ev.results[0][0].transcript.trim(); $('#lvItem').value = v.slice(0, 60); $('#lvStatus').textContent = t('lv_heard', { t: v }); $('#lvItem').focus(); };
-    r.onerror = () => { $('#lvStatus').textContent = t('cp_denied'); }; r.onend = () => {}; try { r.start(); } catch { /* already started */ }
+    const r = new SR(); r.lang = IA.speechLang ? IA.speechLang() : 'en-IN'; r.interimResults = false; r.maxAlternatives = 1; $('#lvStatus').textContent = t('lv_listen'); $('#lvMic').setAttribute('aria-pressed', 'true');
+    r.onresult = (ev) => {
+      const v = ev.results[0][0].transcript.trim(); if (!v) return;
+      // "milk and rice" or "milk, rice" becomes two items
+      const parts = v.split(/\s*(?:,|\band\b|\bthen\b|\u0BAE\u0BB1\u0BCD\u0BB1\u0BC1\u0BAE\u0BCD|\u0914\u0930)\s*/i).map((x) => x.trim()).filter(Boolean).slice(0, 8);
+      const added = parts.filter((x) => addItem(x));
+      if (added.length) $('#lvStatus').textContent = t('lv3_added', { t: added.join(', ') });
+      else if (!$('#lvStatus').textContent) $('#lvStatus').textContent = t('lv_heard', { t: v });
+      $('#lvMic').focus();
+    };
+    r.onerror = (ev) => { $('#lvStatus').textContent = t(ev && ev.error === 'no-speech' ? 'lv3_nospeech' : 'cp_denied'); };
+    r.onend = () => { $('#lvMic').setAttribute('aria-pressed', 'false'); };
+    try { r.start(); } catch { /* already started */ }
   };
 
   /* ---- guides ---- */
@@ -100,13 +123,13 @@
   function showStep() {
     const g = guide; if (!g) return; const n = g.steps.length, fin = g.i >= n;
     $('#lvGTitle').textContent = g.name; $('#lvSafe').textContent = g.safe;
-    $('#lvBar').style.width = Math.round(Math.min(g.i, n) / n * 100) + '%';
+    const pct = Math.round(Math.min(g.i + 1, n) / n * 100); $('#lvBar').style.width = pct + '%'; $('#lvProg').setAttribute('aria-valuenow', String(pct)); $('#lvProg').setAttribute('aria-valuetext', fin ? t('lv_done') : t('lv_step_of', { n: g.i + 1, m: n }));
     $('#lvOverview').innerHTML = g.steps.map((s, i) => `<li class="${g.done.has(i) ? 'done' : ''}${i === g.i ? ' current' : ''}"><input type="checkbox" id="lvo${i}" data-oi="${i}" ${g.done.has(i) ? 'checked' : ''} /><label for="lvo${i}">${s.icon ? `<span aria-hidden="true">${esc(s.icon)}</span> ` : ''}${esc(s.t)}</label></li>`).join('');
     $('#lvOvN').textContent = t('lv2_completed', { d: g.done.size, n });
     if (fin) {
-      $('#lvStepN').textContent = ''; $('#lvPic').innerHTML = '<span class="lv-emoji" aria-hidden="true">🎉</span>'; $('#lvStep').textContent = t('lv_done'); $('#lvNext').disabled = true; $('#lvDone').closest('label').hidden = true;
+      $('#lvStepN').textContent = ''; $('#lvPic').innerHTML = '<span class="lv-emoji" aria-hidden="true">🎉</span>'; $('#lvStep').textContent = t('lv_done'); $('#lvNext').disabled = true; $('#lvDone').closest('label').hidden = true; $('#lvHear').hidden = true; $('#lvProg').setAttribute('aria-valuenow', '100');
     } else {
-      const s = g.steps[g.i]; $('#lvDone').closest('label').hidden = false; $('#lvDone').checked = g.done.has(g.i);
+      const s = g.steps[g.i]; $('#lvDone').closest('label').hidden = false; $('#lvHear').hidden = false; $('#lvDone').checked = g.done.has(g.i);
       $('#lvStepN').textContent = t('lv_step_of', { n: g.i + 1, m: n });
       $('#lvPic').innerHTML = s.p ? `<img src="${esc(s.p)}" alt="${esc(t('lv2_pic_alt', { n: g.i + 1 }))}" />` : `<span class="lv-emoji" aria-hidden="true">${esc(s.icon)}</span>`;
       $('#lvStep').textContent = s.t; $('#lvNext').disabled = false;
@@ -119,13 +142,14 @@
     if (k === 'b' && GUIDES[id]) g = { name: t(GUIDES[id].name), safe: t(GUIDES[id].safe), steps: GUIDES[id].steps.map(stepOf) };
     else { const m = ld().guides.find((x) => x.id === id); g = m && { name: m.name, safe: t('lv_safe_mine'), steps: m.steps.map(stepOf) }; }
     if (!g) return;
-    guide = { ...g, id: v, i: 0, done: new Set() }; $('#lvGuide').hidden = false; renderLiving(); showStep();
-    if (focus) { $('#lvGuide').scrollIntoView({ block: 'nearest' }); $('#lvGTitle').focus({ preventScroll: true }); }
+    guide = { ...g, id: v, i: 0, done: new Set() }; selectLvTab('guides'); $('#lvPick').hidden = true; $('#lvGuide').hidden = false; renderLiving(); showStep();
+    if (focus) { $('#lvGTitle').focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }
   }
-  const closeGuide = () => { IA.stopSpeaking(); guide = null; $('#lvGuide').hidden = true; renderLiving(); };
+  const closeGuide = () => { const was = guide && guide.id; IA.stopSpeaking(); guide = null; $('#lvGuide').hidden = true; $('#lvPick').hidden = false; renderLiving(); const b = was && $(`#lvActs [data-act="${was}"]`); (b || $('#lvActs .lv-act')).focus(); };
   $('#lvActs').onclick = (e) => { const b = e.target.closest('[data-act]'); if (b) openGuide(b.dataset.act); };
   $('#lvNext').onclick = () => { if (guide && guide.i < guide.steps.length) { guide.done.add(guide.i); guide.i++; showStep(); $('#lvStep').focus(); } };
   $('#lvPrev').onclick = () => { if (guide && guide.i > 0) { guide.i--; showStep(); } };
+  $('#lvHear').onclick = () => { if (guide && guide.i < guide.steps.length) IA.speak(stepSay(guide, guide.i), '', 'en'); };
   $('#lvAgain').onclick = () => { if (guide && guide.i < guide.steps.length) IA.speak(stepSay(guide, guide.i), '', 'en'); };
   $('#lvDone').onchange = (e) => { if (!guide) return; e.target.checked ? guide.done.add(guide.i) : guide.done.delete(guide.i); const keep = guide.i; showStep(); $('#lvDone').focus(); guide.i = keep; };
   $('#lvOverview').onchange = (e) => { const c = e.target.closest('[data-oi]'); if (!c || !guide) return; const i = +c.dataset.oi; c.checked ? guide.done.add(i) : guide.done.delete(i); showStep(); $('#lvo' + i).focus(); };
@@ -143,7 +167,7 @@
       <button type="button" class="btn ghost" data-rmstep>${esc(t('lv2_rm_step'))}</button></li>`;
   };
   function renumberRows() { $$('#lvGRows > li').forEach((li, i) => { const l = li.querySelector('.lv-rt').closest('label'); l.firstChild.textContent = t('lv2_step_n', { n: i + 1 }); }); }
-  function resetForm(rows = [{}, {}, {}]) { editing = null; $('#lvGName').value = ''; $('#lvGRows').innerHTML = ''; rows.forEach((s) => $('#lvGRows').insertAdjacentHTML('beforeend', rowHtml(s))); renumberRows(); $('#lvGCancel').hidden = true; $('#lvGSave').textContent = t('lv2_save_guide'); }
+  function resetForm(rows = [{}]) { editing = null; $('#lvGName').value = ''; $('#lvGRows').innerHTML = ''; rows.forEach((s) => $('#lvGRows').insertAdjacentHTML('beforeend', rowHtml(s))); renumberRows(); $('#lvGCancel').hidden = true; $('#lvGSave').textContent = t('lv2_save_guide'); }
   $('#lvAddStep').onclick = () => { if ($$('#lvGRows > li').length >= 30) { toast(t('em_max')); return; } $('#lvGRows').insertAdjacentHTML('beforeend', rowHtml()); renumberRows(); $$('#lvGRows .lv-rt').pop().focus(); };
   $('#lvGRows').onclick = (e) => {
     const rs = e.target.closest('[data-rmstep]'), rp = e.target.closest('[data-rmpic]');
@@ -188,6 +212,55 @@
     }
   };
   resetForm();
+
+  /* ---- the four tabs ---- */
+  const LV_TABS = ['shop', 'guides', 'own', 'routine'];
+  function selectLvTab(name, focus) {
+    if (!LV_TABS.includes(name)) name = 'shop';
+    LV_TABS.forEach((k) => { const on = k === name, tab = $('#lvTab_' + k); tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; $('#lvP_' + k).hidden = !on; });
+    if (name !== 'guides' && guide) IA.stopSpeaking();
+    if (name === 'routine') renderRoutine();
+    if (focus) $('#lvTab_' + name).focus();
+  }
+  $$('.lv-tab').forEach((b) => { b.addEventListener('click', () => selectLvTab(b.dataset.lt)); });
+  $('.lv-tabs').addEventListener('keydown', (e) => {
+    const i = LV_TABS.indexOf(document.activeElement && document.activeElement.dataset.lt); if (i < 0) return;
+    const to = { ArrowRight: (i + 1) % 4, ArrowLeft: (i + 3) % 4, Home: 0, End: 3 }[e.key]; if (to === undefined) return;
+    e.preventDefault(); selectLvTab(LV_TABS[to], true);
+  });
+
+  /* ---- daily routine: morning / afternoon / night checklists; the ticks are kept for today and start fresh the next day ---- */
+  const ROUTINE = {
+    morning: [['m1', '💧'], ['m2', '🚽'], ['m3', '🪥'], ['m4', '🚿'], ['m5', '👕'], ['m6', '🍳'], ['m7', '💊']],
+    afternoon: [['a1', '🍛'], ['a2', '💧'], ['a3', '💊'], ['a4', '🚶'], ['a5', '🧹']],
+    night: [['n1', '🍽️'], ['n2', '🪥'], ['n3', '💊'], ['n4', '🚪'], ['n5', '👕'], ['n6', '🛏️']]
+  };
+  const nowPart = () => { const h = new Date().getHours(); return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'night'; };
+  const routineToday = () => { const r = ld().routine || {}; return r.day === day() ? r.done || {} : {}; }; // a tick from an earlier day no longer counts
+  function renderRoutine() {
+    const done = routineToday(), cur = nowPart();
+    $('#lvRou').innerHTML = Object.keys(ROUTINE).map((part) => {
+      const items = ROUTINE[part], n = items.filter(([id]) => done[id]).length;
+      return `<section class="lv-rou-card${part === cur ? ' is-now' : ''}" aria-labelledby="lvR_${part}"><h3 id="lvR_${part}"><span aria-hidden="true">${{ morning: '🌅', afternoon: '☀️', night: '🌙' }[part]}</span> ${esc(t('lv3_r_' + part))}${part === cur ? ` <span class="lv-now">${esc(t('lv3_now'))}</span>` : ''}</h3>
+        <p class="meta lv-rou-n" id="lvRN_${part}">${esc(n === items.length ? t('lv3_r_all') : t('lv3_r_count', { d: n, n: items.length }))}</p>
+        <ul class="check-list lv-rou-list">${items.map(([id, ic]) => `<li><label class="check lv-check"><input type="checkbox" data-rou="${id}" ${done[id] ? 'checked' : ''} /> <span aria-hidden="true" class="lv-rou-ic">${ic}</span> <span class="${done[id] ? 'is-done' : ''}">${esc(t('lv3_r_' + id))}</span></label></li>`).join('')}</ul></section>`;
+    }).join('');
+  }
+  $('#lvRou').onchange = (e) => {
+    const c = e.target.closest('[data-rou]'); if (!c) return;
+    update((s) => { const r = s.routine && s.routine.day === day() ? s.routine : { day: day(), done: {} }; if (c.checked) r.done[c.dataset.rou] = true; else delete r.done[c.dataset.rou]; s.routine = r; });
+    renderRoutine(); const nc = $(`[data-rou="${c.dataset.rou}"]`); if (nc) nc.focus();
+    $('#lvRouStatus').textContent = c.checked ? t('lv3_r_ticked') : '';
+  };
+  $('#lvRouReset').onclick = async () => {
+    if (!Object.keys(routineToday()).length) { $('#lvRouStatus').textContent = t('lv3_r_none'); return; }
+    if (!(await confirmDlg(t('lv3_r_reset_q')))) { $('#lvRouReset').focus(); return; }
+    update((s) => { s.routine = { day: day(), done: {} }; }); renderRoutine(); $('#lvRouStatus').textContent = t('lv3_r_cleared'); $('#lvRouReset').focus();
+  };
+  // a new day starts while the page is open: show fresh lists
+  let routineDay = day();
+  const newDayCheck = () => { if (routineDay !== day()) { routineDay = day(); if (!$('#lvP_routine').hidden) renderRoutine(); } };
+  setInterval(newDayCheck, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) newDayCheck(); });
 
   /* ================= live captions ================= */
   // Uses the browser's own Web Speech API. The audio never reaches this website's server.
@@ -327,7 +400,7 @@
   const leave = (v) => { if (v !== 'captions' && (wantOn || paused)) stopCaptions(); };
   const onView = (v) => {
     leave(v);
-    if (v === 'living') renderLiving();
+    if (v === 'living') { renderLiving(); if ($('#lvP_routine') && !$('#lvP_routine').hidden) renderRoutine(); }
     if (v === 'captions') renderCaptions();
     if (v === 'admin') renderAdminExtra();
   };

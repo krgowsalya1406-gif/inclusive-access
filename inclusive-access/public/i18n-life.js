@@ -95,3 +95,65 @@ Object.assign(I18N.ta, {
   cp_start: 'வசனங்களைத் தொடங்கு', cp_transcript: 'எழுத்துப் பதிவு', cp_stop: 'வசனங்களை நிறுத்து',
   lv_shop: 'பொருட்கள் பட்டியல்', lv_guides: 'படிப்படியான வழிகாட்டிகள்', lv_next: 'அடுத்த படி', lv_prev: 'பின்', lv_again: 'மீண்டும் சொல்'
 });
+
+/* Independent Living page: four tabs. Tamil and Hindi were written with AI help and need a native speaker's review. */
+Object.assign(I18N.en, {
+ "lv3_lead": "Shopping, daily activity guides and a simple daily routine, one step at a time.",
+ "lv3_tablist": "Independent Living sections",
+ "lv3_t_shop": "Shopping List", "lv3_t_guides": "Daily Guides", "lv3_t_own": "My Own Guide", "lv3_t_routine": "Daily Routine",
+ "lv3_item": "Type an item", "lv3_item_ph": "For example: Tomatoes", "lv3_qty": "How many? (optional)", "lv3_say": "Say an item",
+ "lv3_quick": "Quick add",
+ "lv3_q_milk": "Milk", "lv3_q_rice": "Rice", "lv3_q_soap": "Soap", "lv3_q_bread": "Bread", "lv3_q_eggs": "Eggs", "lv3_q_sugar": "Sugar", "lv3_q_veg": "Vegetables", "lv3_q_water": "Water",
+ "lv3_added": "Added: {t}. Use the X button to remove it.", "lv3_dup": "{t} is already on your list.", "lv3_type_first": "Type or say an item first.", "lv3_nospeech": "I did not hear anything. Try again.",
+ "lv2_remove": "Remove",
+ "lv3_choose": "Choose an activity", "lv3_choose_p": "Tap a card. You will see one step at a time.", "lv3_n_steps": "{n} steps",
+ "lv3_all_acts": "All activities", "lv3_progress": "Guide progress", "lv3_hear": "Hear this step", "lv3_done": "Mark as done",
+ "lv3_back": "Back", "lv3_repeat": "Repeat", "lv3_next": "Next", "lv3_see_all": "See all steps",
+ "lv3_own_p": "Give your guide a name, then write each step. You can add a picture to any step.",
+ "lv3_rou_p": "Tick each thing when you have done it. Your ticks start fresh every new day.", "lv3_rou_reset": "Clear today's ticks", "lv3_now": "Now",
+ "lv3_r_morning": "Morning", "lv3_r_afternoon": "Afternoon", "lv3_r_night": "Night",
+ "lv3_r_count": "{d} of {n} done", "lv3_r_all": "All done. Well done!", "lv3_r_ticked": "Saved.", "lv3_r_none": "There are no ticks to clear.", "lv3_r_reset_q": "Clear all of today's ticks?", "lv3_r_cleared": "Today's ticks are cleared.",
+ "lv3_r_m1": "Wake up and drink water", "lv3_r_m2": "Use the toilet", "lv3_r_m3": "Brush your teeth", "lv3_r_m4": "Wash or have a bath", "lv3_r_m5": "Get dressed", "lv3_r_m6": "Eat breakfast", "lv3_r_m7": "Take your medicine (if you have any)",
+ "lv3_r_a1": "Eat lunch", "lv3_r_a2": "Drink water", "lv3_r_a3": "Take your medicine (if you have any)", "lv3_r_a4": "Rest or go for a short walk", "lv3_r_a5": "Tidy your room",
+ "lv3_r_n1": "Eat dinner", "lv3_r_n2": "Brush your teeth", "lv3_r_n3": "Take your medicine (if you have any)", "lv3_r_n4": "Lock the doors and switch off the stove", "lv3_r_n5": "Lay out clothes for tomorrow", "lv3_r_n6": "Go to bed"
+});
+Object.assign(I18N.ta, {
+ "lv3_lead": "பொருட்கள் வாங்குதல், தினசரி செயல்பாட்டு வழிகாட்டிகள், எளிய தினசரி வழக்கம். ஒரு நேரத்தில் ஒரு படி.",
+ "lv3_tablist": "சுதந்திர வாழ்க்கைப் பிரிவுகள்",
+ "lv3_t_shop": "வாங்கும் பட்டியல்", "lv3_t_guides": "தினசரி வழிகாட்டிகள்", "lv3_t_own": "என் சொந்த வழிகாட்டி", "lv3_t_routine": "தினசரி வழக்கம்",
+ "lv3_item": "பொருளை எழுதுங்கள்", "lv3_item_ph": "எடுத்துக்காட்டு: தக்காளி", "lv3_qty": "எத்தனை? (விருப்பம்)", "lv3_say": "பொருளைச் சொல்லுங்கள்",
+ "lv3_quick": "விரைவாகச் சேர்",
+ "lv3_q_milk": "பால்", "lv3_q_rice": "அரிசி", "lv3_q_soap": "சோப்பு", "lv3_q_bread": "ரொட்டி", "lv3_q_eggs": "முட்டை", "lv3_q_sugar": "சர்க்கரை", "lv3_q_veg": "காய்கறிகள்", "lv3_q_water": "தண்ணீர்",
+ "lv3_added": "சேர்க்கப்பட்டது: {t}. நீக்க X பொத்தானை அழுத்துங்கள்.", "lv3_dup": "{t} ஏற்கனவே பட்டியலில் உள்ளது.", "lv3_type_first": "முதலில் ஒரு பொருளை எழுதுங்கள் அல்லது சொல்லுங்கள்.", "lv3_nospeech": "எதுவும் கேட்கவில்லை. மீண்டும் முயலுங்கள்.",
+ "lv2_remove": "நீக்கு",
+ "lv3_choose": "ஒரு செயலைத் தேர்ந்தெடுங்கள்", "lv3_choose_p": "ஒரு அட்டையைத் தொடுங்கள். ஒரு நேரத்தில் ஒரு படி காட்டப்படும்.", "lv3_n_steps": "{n} படிகள்",
+ "lv3_all_acts": "அனைத்து செயல்கள்", "lv3_progress": "வழிகாட்டி முன்னேற்றம்", "lv3_hear": "இந்தப் படியைக் கேளுங்கள்", "lv3_done": "முடிந்தது எனக் குறி",
+ "lv3_back": "பின்", "lv3_repeat": "மீண்டும்", "lv3_next": "அடுத்து", "lv3_see_all": "அனைத்துப் படிகளையும் பார்",
+ "lv3_own_p": "உங்கள் வழிகாட்டிக்குப் பெயர் கொடுத்து, ஒவ்வொரு படியையும் எழுதுங்கள். எந்தப் படிக்கும் படம் சேர்க்கலாம்.",
+ "lv3_rou_p": "ஒவ்வொன்றையும் செய்து முடித்ததும் டிக் செய்யுங்கள். ஒவ்வொரு புதிய நாளிலும் டிக் மீண்டும் தொடங்கும்.", "lv3_rou_reset": "இன்றைய டிக்குகளை அழி", "lv3_now": "இப்போது",
+ "lv3_r_morning": "காலை", "lv3_r_afternoon": "மதியம்", "lv3_r_night": "இரவு",
+ "lv3_r_count": "{n} இல் {d} முடிந்தது", "lv3_r_all": "அனைத்தும் முடிந்தது. நன்று!", "lv3_r_ticked": "சேமிக்கப்பட்டது.", "lv3_r_none": "அழிக்க டிக்குகள் இல்லை.", "lv3_r_reset_q": "இன்றைய அனைத்து டிக்குகளையும் அழிக்கவா?", "lv3_r_cleared": "இன்றைய டிக்குகள் அழிக்கப்பட்டன.",
+ "lv3_r_m1": "எழுந்து தண்ணீர் குடியுங்கள்", "lv3_r_m2": "கழிவறை செல்லுங்கள்", "lv3_r_m3": "பல் துலக்குங்கள்", "lv3_r_m4": "முகம் கழுவுங்கள் அல்லது குளியுங்கள்", "lv3_r_m5": "உடை அணியுங்கள்", "lv3_r_m6": "காலை உணவு சாப்பிடுங்கள்", "lv3_r_m7": "மருந்து எடுத்துக்கொள்ளுங்கள் (இருந்தால்)",
+ "lv3_r_a1": "மதிய உணவு சாப்பிடுங்கள்", "lv3_r_a2": "தண்ணீர் குடியுங்கள்", "lv3_r_a3": "மருந்து எடுத்துக்கொள்ளுங்கள் (இருந்தால்)", "lv3_r_a4": "ஓய்வெடுங்கள் அல்லது சிறிது நடந்து வாருங்கள்", "lv3_r_a5": "அறையை ஒழுங்குபடுத்துங்கள்",
+ "lv3_r_n1": "இரவு உணவு சாப்பிடுங்கள்", "lv3_r_n2": "பல் துலக்குங்கள்", "lv3_r_n3": "மருந்து எடுத்துக்கொள்ளுங்கள் (இருந்தால்)", "lv3_r_n4": "கதவுகளைப் பூட்டி அடுப்பை அணையுங்கள்", "lv3_r_n5": "நாளைக்கான உடைகளை எடுத்து வையுங்கள்", "lv3_r_n6": "படுக்கைக்குச் செல்லுங்கள்"
+});
+Object.assign(I18N.hi, {
+ "lv3_lead": "खरीदारी, रोज़ के कामों की गाइड और सरल दैनिक दिनचर्या, एक बार में एक कदम।",
+ "lv3_tablist": "स्वतंत्र जीवन के भाग",
+ "lv3_t_shop": "खरीदारी सूची", "lv3_t_guides": "रोज़ की गाइड", "lv3_t_own": "मेरी अपनी गाइड", "lv3_t_routine": "दैनिक दिनचर्या",
+ "lv3_item": "सामान लिखें", "lv3_item_ph": "उदाहरण: टमाटर", "lv3_qty": "कितना? (वैकल्पिक)", "lv3_say": "सामान बोलें",
+ "lv3_quick": "जल्दी जोड़ें",
+ "lv3_q_milk": "दूध", "lv3_q_rice": "चावल", "lv3_q_soap": "साबुन", "lv3_q_bread": "ब्रेड", "lv3_q_eggs": "अंडे", "lv3_q_sugar": "चीनी", "lv3_q_veg": "सब्ज़ियाँ", "lv3_q_water": "पानी",
+ "lv3_added": "जोड़ा गया: {t}। हटाने के लिए X बटन दबाएँ।", "lv3_dup": "{t} पहले से सूची में है।", "lv3_type_first": "पहले कोई सामान लिखें या बोलें।", "lv3_nospeech": "कुछ सुनाई नहीं दिया। फिर कोशिश करें।",
+ "lv2_remove": "हटाएँ",
+ "lv3_choose": "कोई काम चुनें", "lv3_choose_p": "किसी कार्ड को छुएँ। एक बार में एक कदम दिखेगा।", "lv3_n_steps": "{n} कदम",
+ "lv3_all_acts": "सभी काम", "lv3_progress": "गाइड की प्रगति", "lv3_hear": "यह कदम सुनें", "lv3_done": "पूरा हुआ",
+ "lv3_back": "पीछे", "lv3_repeat": "दोहराएँ", "lv3_next": "आगे", "lv3_see_all": "सभी कदम देखें",
+ "lv3_own_p": "अपनी गाइड को नाम दें, फिर हर कदम लिखें। किसी भी कदम में फ़ोटो जोड़ सकते हैं।",
+ "lv3_rou_p": "हर काम करने के बाद टिक करें। हर नए दिन टिक फिर से शुरू हो जाते हैं।", "lv3_rou_reset": "आज के टिक हटाएँ", "lv3_now": "अभी",
+ "lv3_r_morning": "सुबह", "lv3_r_afternoon": "दोपहर", "lv3_r_night": "रात",
+ "lv3_r_count": "{n} में से {d} पूरे", "lv3_r_all": "सब हो गया। शाबाश!", "lv3_r_ticked": "सहेजा गया।", "lv3_r_none": "हटाने के लिए कोई टिक नहीं है।", "lv3_r_reset_q": "आज के सभी टिक हटाएँ?", "lv3_r_cleared": "आज के टिक हटा दिए गए।",
+ "lv3_r_m1": "उठकर पानी पिएँ", "lv3_r_m2": "शौचालय जाएँ", "lv3_r_m3": "दाँत साफ़ करें", "lv3_r_m4": "मुँह धोएँ या नहाएँ", "lv3_r_m5": "कपड़े पहनें", "lv3_r_m6": "नाश्ता करें", "lv3_r_m7": "दवा लें (अगर लेते हैं)",
+ "lv3_r_a1": "दोपहर का खाना खाएँ", "lv3_r_a2": "पानी पिएँ", "lv3_r_a3": "दवा लें (अगर लेते हैं)", "lv3_r_a4": "आराम करें या थोड़ा टहलें", "lv3_r_a5": "कमरा ठीक करें",
+ "lv3_r_n1": "रात का खाना खाएँ", "lv3_r_n2": "दाँत साफ़ करें", "lv3_r_n3": "दवा लें (अगर लेते हैं)", "lv3_r_n4": "दरवाज़े बंद करें और चूल्हा बंद करें", "lv3_r_n5": "कल के कपड़े निकालकर रखें", "lv3_r_n6": "सोने जाएँ"
+});

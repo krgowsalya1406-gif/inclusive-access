@@ -1767,25 +1767,6 @@ html[data-contrast="high"] .cx-stack.st span { background: #fff; } html[data-con
 #view-smart .page-head { margin-bottom: .4rem; }
 
 /* Independent Living */
-.lv-acts { list-style: none; margin: .4rem 0 1rem; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
-.lv-act { width: 100%; min-height: 4.2rem; justify-content: flex-start; gap: .7rem; text-align: left; }
-.lv-act[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
-.lv-act-ic { font-size: 1.8em; line-height: 1; }
-.lv-guide { margin-top: .6rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.lv-guide h3 { margin-top: 0; }
-.lv-guide h3:focus { outline: none; }
-.lv-pic { display: flex; justify-content: center; margin: .6rem 0; }
-.lv-emoji { font-size: 5rem; line-height: 1.1; }
-.lv-pic img { max-width: min(100%, 22rem); max-height: 16rem; border-radius: 12px; border: 1px solid var(--line); }
-.lv-donebox { margin: .4rem 0 .6rem; }
-.lv-rows { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .8rem; }
-.lv-row { display: grid; gap: .5rem; padding: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.lv-row textarea { width: 100%; }
-.lv-prev { display: flex; align-items: center; gap: .8rem; margin-top: .4rem; }
-.lv-prev[hidden] { display: none; }
-.lv-pimg { max-width: 8rem; max-height: 6rem; border-radius: 8px; border: 1px solid var(--line); }
-.lv-feat { margin: .3rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
-@media (max-width: 640px) { .lv-act { min-height: 3.6rem; } .lv-emoji { font-size: 4rem; } }
 #view-living .check { display: flex; align-items: center; gap: .6rem; min-height: 44px; margin: 0; }
 #view-living .check input { width: 1.4rem; height: 1.4rem; min-height: 0; accent-color: var(--brand); flex: none; }
 
@@ -2104,3 +2085,105 @@ html[data-motion="reduce"] .ast-msg.streaming .ast-txt > :last-child::after { an
 .ast-chip button:hover { background: var(--surface); }
 .ast-chip button .ic { width: 1rem; height: 1rem; }
 .ast-send[data-mode="stop"] { background: var(--danger); border-color: var(--danger); color: #000; opacity: 1; }
+
+
+/* ===== Independent Living: four tabs (same colours as the rest of the site) ===== */
+.lv-body { padding: .2rem clamp(1rem, 4vw, 3rem) 2rem; }
+.lv-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin: .4rem 0 1.1rem; }
+.lv-tab { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.4rem; padding: .5rem .7rem; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; }
+.lv-tab:hover { border-color: var(--brand); }
+.lv-tab[aria-selected="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.lv-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.lv-tab-ic { font-size: 1.35em; line-height: 1; }
+.lv-panel { padding: 1.1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.lv-panel[hidden] { display: none; }
+.lv-h, .lv-h2 { margin: 1.1rem 0 .5rem; font-size: calc(1.15rem * var(--fs)); }
+.lv-h2 { margin-top: 0; font-size: calc(1.35rem * var(--fs)); }
+.lv-sub { margin: 0 0 .9rem; color: var(--muted); }
+.lv-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: .9rem 0 .3rem; }
+.lv-actions .btn { min-height: 3rem; }
+/* shopping */
+.lv-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .8rem; align-items: end; }
+.lv-add .field { margin: 0; }
+.lv-add input { min-height: 3.2rem; font-size: 1.1rem; }
+.lv-add-btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; }
+.lv-add-btns .btn, .btn.large { min-height: 3.3rem; }
+.lv-quick { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.lv-q { display: inline-flex; align-items: center; gap: .4rem; min-height: 3rem; padding: .4rem 1rem; border-radius: 999px; font-weight: 700; }
+.lv-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.lv-item { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .35rem .5rem .35rem .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--tint); }
+.lv-item.is-bought { opacity: .85; }
+.lv-item .lv-check { flex: 1 1 auto; min-height: 3rem; font-size: 1.1rem; align-items: center; }
+.lv-item-t small { color: var(--muted); }
+.lv-list .empty { padding: .8rem; border: 1px dashed var(--line); border-radius: 12px; text-align: center; color: var(--muted); list-style: none; }
+.lv-rm { min-height: 3rem; min-width: 3rem; padding: .3rem .8rem; flex: none; }
+.lv-rm .ic { width: 1.1rem; height: 1.1rem; }
+/* daily guides: cards */
+.lv-acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; }
+.lv-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; width: 100%; min-height: 9rem; padding: .9rem .6rem; border: 2px solid var(--line); border-radius: 18px; background: var(--tint); color: var(--ink); font: inherit; text-align: center; cursor: pointer; }
+.lv-act:hover { border-color: var(--brand); box-shadow: var(--shadow); }
+.lv-act:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.lv-act-ic { font-size: 3rem; line-height: 1; }
+.lv-act-n { font-size: calc(1.1rem * var(--fs)); font-weight: 800; }
+.lv-act-s { font-size: .9rem; color: var(--muted); }
+/* the one-step-at-a-time player */
+.lv-guide { margin: 0; }
+.lv-gtop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.lv-gtop .btn { min-height: 3rem; }
+.lv-gtitle { margin: .8rem 0 .2rem; font-size: calc(1.5rem * var(--fs)); }
+.lv-gtitle:focus { outline: none; }
+.lv-safe { margin: 0 0 .6rem; padding: .5rem .8rem; border-left: 4px solid var(--accent); background: var(--tint); border-radius: 8px; }
+.lv-safe:empty { display: none; }
+.lv-progress { height: .9rem; margin: .5rem 0; border-radius: 999px; background: var(--line); overflow: hidden; }
+.lv-progress .bar { height: 100%; background: var(--brand); transition: width .25s; }
+.lv-stepn { margin: .2rem 0; font-weight: 800; color: var(--muted); }
+.lv-pic { display: flex; justify-content: center; align-items: center; min-height: 9rem; margin: .4rem 0; padding: .8rem; border-radius: 16px; background: var(--tint); }
+.lv-emoji { font-size: 6rem; line-height: 1.1; }
+.lv-pic img { max-width: min(100%, 24rem); max-height: 18rem; border-radius: 12px; border: 1px solid var(--line); }
+.lv-steptxt { margin: .4rem 0 .8rem; font-size: calc(1.35rem * var(--fs)); line-height: 1.45; font-weight: 700; text-align: center; }
+.lv-step-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .8rem; margin-bottom: .8rem; }
+.lv-step-tools .btn { min-height: 3.2rem; }
+.lv-donebox { min-height: 3.2rem; padding: .3rem 1rem; border: 2px solid var(--line); border-radius: 12px; font-weight: 700; align-items: center; }
+.lv-donebox:has(input:checked) { border-color: var(--brand); background: var(--tint); }
+.lv-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.lv-nav .btn { min-height: 4rem; font-size: 1.15rem; justify-content: center; }
+.lv-nav-ar { font-size: 1.3em; line-height: 1; }
+.lv-more { margin-top: 1rem; }
+.lv-more summary { min-height: 3rem; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.lv-more summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* my own guide */
+.lv-rows { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .8rem; }
+.lv-row { display: grid; gap: .5rem; padding: .9rem; border: 1px solid var(--line); border-radius: 14px; background: var(--tint); }
+.lv-row textarea { width: 100%; min-height: 4.5rem; font-size: 1.05rem; }
+.lv-row input[type="file"] { width: 100%; padding: .4rem; font-size: 1rem; }
+.lv-row .btn { min-height: 3rem; justify-self: start; }
+.lv-prev { display: flex; align-items: center; gap: .8rem; margin-top: .4rem; }
+.lv-prev[hidden] { display: none; }
+.lv-pimg { max-width: 8rem; max-height: 6rem; border-radius: 8px; border: 1px solid var(--line); }
+.lv-mine .btn { min-height: 3rem; }
+/* daily routine */
+.lv-rou { display: grid; gap: .9rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lv-rou-card { padding: .9rem; border: 2px solid var(--line); border-radius: 16px; background: var(--tint); }
+.lv-rou-card.is-now { border-color: var(--brand); }
+.lv-rou-card h3 { margin: 0 0 .2rem; font-size: calc(1.2rem * var(--fs)); }
+.lv-now { display: inline-block; margin-left: .3rem; padding: .05rem .6rem; border-radius: 999px; background: var(--brand); color: var(--brand-ink); font-size: .8rem; font-weight: 800; vertical-align: middle; }
+.lv-rou-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .3rem; }
+.lv-rou-list .lv-check { min-height: 3.2rem; padding: .2rem .4rem; border-radius: 10px; align-items: center; }
+.lv-rou-ic { font-size: 1.4em; }
+.lv-panel .is-done { text-decoration: line-through; color: var(--muted); }
+@media (max-width: 62rem) { .lv-rou { grid-template-columns: 1fr; } }
+@media (max-width: 40rem) {
+  .lv-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lv-tab { min-height: 3.6rem; }
+  .lv-panel { padding: .8rem; }
+  .lv-add { grid-template-columns: 1fr; }
+  .lv-add-btns .btn { flex: 1 1 100%; }
+  .lv-actions .btn { flex: 1 1 calc(50% - .6rem); justify-content: center; }
+  .lv-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lv-act { min-height: 8rem; }
+  .lv-emoji { font-size: 4.6rem; }
+  .lv-nav .btn { flex-direction: column; gap: .1rem; min-height: 4.4rem; padding: .4rem .2rem; font-size: 1rem; }
+  .lv-rm-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) { .lv-progress .bar { transition: none; } }
+html[data-motion="reduce"] .lv-progress .bar { transition: none; }

@@ -346,7 +346,7 @@
     // older tasks that were saved only for one day, long ago, are tidied away
     const old = day(new Date(Date.now() - 60 * 864e5)); const s = ld();
     if (s.tasks.some((k) => k.repeat === 'once' && k.date && k.date < old)) update((x) => { x.tasks = x.tasks.filter((k) => !(k.repeat === 'once' && k.date && k.date < old)); });
-    buildForm(); labels(); renderList(); if (IA.pl.routinesRender) IA.pl.routinesRender(); renderRem();
+    buildForm(); labels(); renderList(); if (IA.pl.routinesRender) IA.pl.routinesRender(); if (IA.pl.calRender) IA.pl.calRender(); renderRem();
     if (!editId) { $('#plFormT').textContent = t('pl_add'); $('#plSave').textContent = t('pl_save'); } else { $('#plFormT').textContent = t('pl_edit_h'); $('#plSave').textContent = t('pl_save_changes'); }
   }
   document.addEventListener('ia:view', (e) => { if (e.detail === 'planner') { lastDay = day(); renderAll(); } else if ($('#plFormCard').open) { resetForm(); closeForm(false); } });

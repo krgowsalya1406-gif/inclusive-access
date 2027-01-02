@@ -559,3 +559,65 @@ if (I18N.hi) Object.assign(I18N.hi, {
  "pl_notif_off": "अनुस्मारक चालू हैं। ब्राउज़र सूचनाएँ रोकी गई हैं, इसलिए सिर्फ़ इस पेज पर दृश्य चेतावनी दिखेगी।",
  "pl_notif_na": "यह ब्राउज़र सूचनाओं का समर्थन नहीं करता। इस पेज पर दृश्य चेतावनियाँ फिर भी काम करेंगी।"
 });
+
+/* Planner: calendar views, progress and streaks */
+Object.assign(I18N.en, {
+ "pl_cal_h": "Calendar and progress",
+ "pl_v_day": "Day", "pl_v_week": "Week", "pl_v_month": "Month", "pl_v_stats": "Progress",
+ "pl_cal_views": "Calendar view",
+ "pl_cal_today": "Today", "pl_cal_prev": "Previous", "pl_cal_next": "Next",
+ "pl_cal_empty": "No tasks on this day.",
+ "pl_cal_empty_h": "A free day",
+ "pl_cal_ofdone": "{d} of {n} done",
+ "pl_cal_more": "+{n} more",
+ "pl_cal_open": "Open {d}",
+ "pl_cal_none": "No tasks",
+ "pl_cal_is_today": "today",
+ "pl_st_streak": "Current streak", "pl_st_best": "Best streak", "pl_st_days": "{n} days", "pl_st_day1": "1 day",
+ "pl_st_streak_h": "A streak counts each day when every task was done. Days with no tasks do not break it.",
+ "pl_st_rate": "Last 30 days", "pl_st_done30": "{d} of {n} tasks done",
+ "pl_st_week": "Last 7 days", "pl_st_cat": "By type, last 30 days",
+ "pl_st_none": "Nothing to show yet. Add tasks and tick them as you finish; your progress will appear here.",
+ "pl_st_chart": "Tasks done each day over the last 7 days: {s}",
+ "pl_st_pct": "{n}%"
+});
+Object.assign(I18N.ta, {
+ "pl_cal_h": "நாள்காட்டியும் முன்னேற்றமும்",
+ "pl_v_day": "நாள்", "pl_v_week": "வாரம்", "pl_v_month": "மாதம்", "pl_v_stats": "முன்னேற்றம்",
+ "pl_cal_views": "நாள்காட்டி காட்சி",
+ "pl_cal_today": "இன்று", "pl_cal_prev": "முந்தையது", "pl_cal_next": "அடுத்தது",
+ "pl_cal_empty": "இந்த நாளில் பணிகள் இல்லை.",
+ "pl_cal_empty_h": "ஓய்வு நாள்",
+ "pl_cal_ofdone": "{n} இல் {d} முடிந்தது",
+ "pl_cal_more": "+{n} மேலும்",
+ "pl_cal_open": "{d} ஐத் திற",
+ "pl_cal_none": "பணிகள் இல்லை",
+ "pl_cal_is_today": "இன்று",
+ "pl_st_streak": "தற்போதைய தொடர்", "pl_st_best": "சிறந்த தொடர்", "pl_st_days": "{n} நாட்கள்", "pl_st_day1": "1 நாள்",
+ "pl_st_streak_h": "அனைத்துப் பணிகளும் முடிந்த ஒவ்வொரு நாளும் தொடரில் சேரும். பணிகள் இல்லாத நாட்கள் தொடரை முறிக்காது.",
+ "pl_st_rate": "கடந்த 30 நாட்கள்", "pl_st_done30": "{n} பணிகளில் {d} முடிந்தன",
+ "pl_st_week": "கடந்த 7 நாட்கள்", "pl_st_cat": "வகை வாரியாக, கடந்த 30 நாட்கள்",
+ "pl_st_none": "காட்டுவதற்கு இன்னும் எதுவும் இல்லை. பணிகளைச் சேர்த்து முடித்தவுடன் குறியுங்கள்; உங்கள் முன்னேற்றம் இங்கே தெரியும்.",
+ "pl_st_chart": "கடந்த 7 நாட்களில் ஒவ்வொரு நாளும் முடிந்த பணிகள்: {s}",
+ "pl_st_pct": "{n}%"
+});
+if (I18N.hi) Object.assign(I18N.hi, {
+ "pl_cal_h": "कैलेंडर और प्रगति",
+ "pl_v_day": "दिन", "pl_v_week": "सप्ताह", "pl_v_month": "महीना", "pl_v_stats": "प्रगति",
+ "pl_cal_views": "कैलेंडर दृश्य",
+ "pl_cal_today": "आज", "pl_cal_prev": "पिछला", "pl_cal_next": "अगला",
+ "pl_cal_empty": "इस दिन कोई कार्य नहीं है।",
+ "pl_cal_empty_h": "खाली दिन",
+ "pl_cal_ofdone": "{n} में से {d} पूरे",
+ "pl_cal_more": "+{n} और",
+ "pl_cal_open": "{d} खोलें",
+ "pl_cal_none": "कोई कार्य नहीं",
+ "pl_cal_is_today": "आज",
+ "pl_st_streak": "मौजूदा सिलसिला", "pl_st_best": "सबसे लंबा सिलसिला", "pl_st_days": "{n} दिन", "pl_st_day1": "1 दिन",
+ "pl_st_streak_h": "जिस दिन सभी कार्य पूरे हों, वह सिलसिले में गिना जाता है। बिना कार्य वाले दिन सिलसिला नहीं तोड़ते।",
+ "pl_st_rate": "पिछले 30 दिन", "pl_st_done30": "{n} में से {d} कार्य पूरे",
+ "pl_st_week": "पिछले 7 दिन", "pl_st_cat": "प्रकार के अनुसार, पिछले 30 दिन",
+ "pl_st_none": "अभी दिखाने के लिए कुछ नहीं है। कार्य जोड़ें और पूरे होने पर टिक करें; आपकी प्रगति यहाँ दिखेगी।",
+ "pl_st_chart": "पिछले 7 दिनों में हर दिन पूरे हुए कार्य: {s}",
+ "pl_st_pct": "{n}%"
+});

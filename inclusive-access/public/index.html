@@ -1469,6 +1469,20 @@
             <div id="plList" class="pl-sections"></div>
           </section>
 
+          <section class="pl-cal" id="plCal" aria-labelledby="plCalT">
+            <h2 id="plCalT" class="pl-h" data-i18n="pl_cal_h">Calendar and progress</h2>
+            <div class="pl-ctabs" id="plCalTabs" role="tablist" aria-label="Calendar view" data-i18n-aria="pl_cal_views">
+              <button type="button" role="tab" id="plCalTab-day" data-v="day" aria-selected="true"></button><button type="button" role="tab" id="plCalTab-week" data-v="week" aria-selected="false" tabindex="-1"></button><button type="button" role="tab" id="plCalTab-month" data-v="month" aria-selected="false" tabindex="-1"></button><button type="button" role="tab" id="plCalTab-stats" data-v="stats" aria-selected="false" tabindex="-1"></button>
+            </div>
+            <div class="pl-cnav" id="plCalNav">
+              <button type="button" class="pl-ib" id="plCalPrev"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chev-l"/></svg></button>
+              <p class="pl-clbl" id="plCalLbl" role="status" aria-live="polite"></p>
+              <button type="button" class="pl-ib" id="plCalNext"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chev-r"/></svg></button>
+              <button type="button" class="btn ghost sm" id="plCalToday"></button>
+            </div>
+            <div id="plCalBody" role="tabpanel" class="pl-cbody"></div>
+          </section>
+
           <section class="pl-rt" aria-labelledby="plTplT">
             <h2 id="plTplT" class="pl-h" data-i18n="pl_tpl_h">Ready-made routines</h2>
             <p class="meta" data-i18n="pl_tpl_lead">Pick a routine to see its tasks first. Nothing is added until you press the button.</p>
@@ -1923,6 +1937,7 @@
   <script src="checker.js"></script>
   <script src="planner.js"></script>
   <script src="planner-routines.js"></script>
+  <script src="planner-cal.js"></script>
   <script src="planner-sync.js"></script>
   <script src="routes.js"></script>
   <script src="alerts.js"></script>
